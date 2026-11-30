@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { watch } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
@@ -49,10 +49,18 @@ export function serve(root, { port = 0, host, livereload = false, handler } = {}
   let watcher = null;
   if (livereload) {
     let timer = null;
+    // Chaque message porte les fichiers modifiés (séparés par des virgules) : les pages se rechargent,
+    // l'éditeur s'en sert pour repérer les fichiers changés sur le disque.
+    const changedFiles = new Set();
     watcher = watch(root, { recursive: true }, (_ev, file) => {
       if (file && IGNORED.test(file)) return;
+      if (file) changedFiles.add(String(file).split(sep).join('/'));
       clearTimeout(timer);
-      timer = setTimeout(() => { for (const c of clients) c.write('data: reload\n\n'); }, 120);
+      timer = setTimeout(() => {
+        const msg = [...changedFiles].join(',') || 'reload';
+        changedFiles.clear();
+        for (const c of clients) c.write(`data: ${msg}\n\n`);
+      }, 120);
     });
   }
   const close = () => { watcher?.close(); for (const c of clients) c.end(); server.close(); };

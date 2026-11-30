@@ -13,41 +13,53 @@
   <header class="ed-top">
     <strong class="ed-brand">wf <span>edit</span></strong>
     <span class="ed-project" id="project"></span>
-    <span class="ed-file" id="filename">—</span>
-    <span class="ed-dirty" id="dirty" hidden>● modifié</span>
     <span class="ed-spacer"></span>
     <button type="button" id="btn-new" title="Nouvel écran">+ Nouvel écran</button>
     <button type="button" id="btn-save" class="ed-primary" title="Enregistrer (Ctrl+S)" disabled>Enregistrer</button>
   </header>
 
   <aside class="ed-side">
+    <section class="ed-search-box">
+      <input type="search" id="search" placeholder="Rechercher dans le projet… (Ctrl+Maj+F)" aria-label="Rechercher dans le projet">
+      <ul class="ed-results" id="results" hidden></ul>
+    </section>
     <section>
       <h2>Fichiers</h2>
       <ul class="ed-files" id="files"></ul>
     </section>
+    <section class="ed-inspector" id="inspector" hidden></section>
     <section class="ed-palette-box">
-      <h2>Composants</h2>
+      <h2>Composants <small>clic : insérer · glisser : déposer dans l'aperçu</small></h2>
       <input type="search" id="palette-filter" placeholder="Filtrer… (Ctrl+K)" aria-label="Filtrer les composants">
       <div id="palette" class="ed-palette"><p class="ed-muted">Ouvrez une page pour charger les composants.</p></div>
     </section>
   </aside>
 
   <main class="ed-code">
+    <nav class="ed-tabs" id="tabs" aria-label="Fichiers ouverts"></nav>
     <div class="ed-banner" id="banner" hidden></div>
     <div id="editor" class="ed-editor"></div>
   </main>
 
   <section class="ed-preview">
     <div class="ed-preview-bar">
+      <button type="button" id="btn-select" class="ed-toggle is-active" title="Sélection : un clic dans l'aperçu sélectionne le composant (désactiver pour tester les clics du prototype)">⌖ Sélection</button>
       <select id="screen" aria-label="Écran" hidden></select>
       <select id="theme" aria-label="Thème"></select>
       <span class="ed-devices" role="group" aria-label="Appareil">
-        <button type="button" data-device="390" title="Mobile">Mobile</button>
-        <button type="button" data-device="768" title="Tablette">Tablette</button>
-        <button type="button" data-device="" class="is-active" title="Bureau">Bureau</button>
+        <button type="button" data-device="390" title="Mobile (390 px)">Mobile</button>
+        <button type="button" data-device="768" title="Tablette (768 px)">Tablette</button>
+        <button type="button" data-device="" class="is-active" title="Bureau (1280 px)">Bureau</button>
       </span>
       <span class="ed-spacer"></span>
       <button type="button" id="btn-refresh" title="Rafraîchir l'aperçu (Ctrl+Entrée)">↻</button>
+      <select id="export" aria-label="Exporter" title="Exporter (Playwright requis)">
+        <option value="">Exporter…</option>
+        <option value="png">PNG de la page</option>
+        <option value="pdf">PDF de la page</option>
+        <option value="single">PDF unique du dossier</option>
+      </select>
+      <button type="button" id="btn-share" title="Voir sur un téléphone (réseau local)">📱</button>
       <a id="btn-open" target="_blank" rel="noopener" title="Ouvrir la page dans un onglet">↗</a>
     </div>
     <div class="ed-frame-wrap"><iframe id="preview" title="Aperçu"></iframe></div>
@@ -74,6 +86,15 @@
         <button value="ok" class="ed-primary">Créer</button>
       </menu>
     </form>
+  </dialog>
+
+  <dialog id="dlg-share">
+    <h2>Voir sur un téléphone</h2>
+    <div id="share-body"></div>
+    <menu>
+      <button type="button" id="btn-share-stop">Arrêter le partage</button>
+      <button type="button" class="ed-primary" onclick="this.closest('dialog').close()">Fermer</button>
+    </menu>
   </dialog>
 </body>
 </html>

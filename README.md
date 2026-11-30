@@ -97,15 +97,28 @@ cd mes-maquettes
 wf edit --open        # http://localhost:3100/__wf/editor/
 ```
 
-- **Fichiers** du projet (pages, `app.json`, CSS, JS), groupés par dossier ; les pages générées sont signalées.
-- **Palette de composants** (ceux de wf et ceux du projet), filtrable avec Ctrl+K : un clic insère l'exemple au curseur, en HTML ou en JSON selon le fichier.
-- **Code** avec coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror).
-- **Aperçu en direct** à chaque frappe, sans enregistrer ; sélecteurs de thème et d'appareil (mobile, tablette, bureau) ; erreurs et composants cassés signalés dans la barre d'état.
-- **Nouvel écran** depuis un modèle (vide, liste, formulaire, détail, tableau de bord) : la page reprend l'en-tête, les imports et le layout d'une page existante ; dans `app.json`, l'écran est ajouté au JSON.
-- **Mode JSON** : Ctrl+S enregistre `app.json` et régénère les pages ; on choisit l'écran à prévisualiser.
-- Ctrl+S enregistre, Ctrl+Entrée rafraîchit l'aperçu.
+**Édition visuelle**
+- **Sélection aperçu ↔ code** : un clic sur un composant dans l'aperçu sélectionne sa balise dans le code ; le composant sous le curseur est encadré dans l'aperçu. Le bouton « ⌖ Sélection » repasse en mode interaction pour tester les clics du prototype.
+- **Inspecteur** : attributs du composant sélectionné avec leur description, cases à cocher pour les attributs présents, listes pour les variantes ; chaque modification réécrit la balise.
+- **Actions sur un bloc** : monter, descendre, dupliquer, supprimer, envelopper dans une carte, **annoter** (pastille numérotée + ligne dans `wf-specs`) ; au clavier dans l'aperçu : Alt+↑/↓, Ctrl+D, Suppr.
+- **Palette de composants** (wf et projet), filtrable avec Ctrl+K : un clic insère au curseur, **glisser-déposer** dans l'aperçu place le composant avant ou après un bloc.
 
-L'éditeur n'écoute que sur `127.0.0.1` ; ses accès aux fichiers passent par un jeton propre à chaque lancement et restent limités au dossier du projet. CodeMirror est une dépendance **optionnelle de l'outil** (installée avec wf, servie en local) : sans lui, l'éditeur passe à une zone de texte simple. La bibliothèque `wf.js` reste sans aucune dépendance.
+**Code**
+- Coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror) ; **vérification** soulignée : composant ou attribut inconnu, lien vers une page absente, composant en erreur dans l'aperçu (F8 ou clic dans la barre d'état : problème suivant).
+- **Aperçu en direct** à chaque frappe, sans enregistrer ; thème et appareil (mobile, tablette, bureau, rendus à leur vraie largeur).
+- **JSON / YAML** : aperçu en direct (génération en mémoire), complétion des composants et de leurs attributs dans `app.json`, erreurs de syntaxe soulignées ; Ctrl+S enregistre et régénère les pages.
+
+**Fichiers**
+- **Onglets**, renommer, supprimer, **recherche dans tout le projet** (Ctrl+Maj+F), nouvel écran depuis un modèle (vide, liste, formulaire, détail, tableau de bord).
+- **Brouillon automatique** dans le navigateur (proposé à la réouverture) et **alerte si un fichier ouvert change sur le disque** (Git, Claude, autre éditeur) : rechargé s'il n'a pas de modification, sinon vous choisissez.
+
+**Sorties**
+- **Exporter** : PNG ou PDF de la page, PDF unique du dossier (Playwright requis).
+- **📱 Voir sur un téléphone** : QR code vers la page, servie en lecture seule sur le réseau local avec un jeton dans l'adresse, jusqu'à « Arrêter le partage ».
+
+Raccourcis : Ctrl+S enregistrer, Ctrl+Entrée rafraîchir l'aperçu, Ctrl+K palette, Ctrl+Maj+F recherche, F8 problème suivant.
+
+L'éditeur n'écoute que sur `127.0.0.1` ; ses accès aux fichiers passent par un jeton propre à chaque lancement et restent limités au dossier du projet. Le partage sur téléphone, seule exception, ne démarre que sur demande et ne sert que les fichiers, en lecture. CodeMirror (et le générateur de QR code `uqr`) sont des dépendances **optionnelles de l'outil** (installées avec wf, servies en local) : sans lui, l'éditeur passe à une zone de texte simple. La bibliothèque `wf.js` reste sans aucune dépendance.
 Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page sans import s'ouvre aussi en `file://`.
 
 ## Conventions

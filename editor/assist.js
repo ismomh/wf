@@ -1,0 +1,117 @@
+// Aides à la saisie de l'éditeur : vérification du HTML (composants, attributs, liens, composants cassés)
+// et complétion du format JSON (noms de composants, attributs, clés de l'application et des écrans).
+import { walk, isCustom, nodeByStart } from './html-tree.js';
+
+const GLOBAL = new Set(['id', 'class', 'style', 'slot', 'title', 'lang', 'hidden', 'role', 'tabindex', 'opens', 'closes', 'data-wf-src']);
+const NOT_COMPONENTS = new Set(['wf-slot']); // utilisés dans les gabarits <wf-define>
+
+/** Liens .html d'un attribut : href="x.html" ou listes « Libellé@x.html|… ». */
+function linksOf(a) {
+  if (!a.value) return [];
+  if (a.name === 'href') return [a.value];
+  return a.value.includes('@') ? a.value.split('|').map((p) => p.slice(p.lastIndexOf('@') + 1).trim()).filter((x) => x.includes('.html')) : [];
+}
+
+/**
+ * Diagnostics CodeMirror ({ from, to, severity, message }) pour une page HTML.
+ * ctx : { registry: [{ name, attrs }], files: Set(chemins), dir: dossier de la page, broken: [{ start, message }] }
+ */
+export function htmlDiagnostics(text, tree, { registry, files, dir, broken = [] }) {
+  const out = [];
+  if (!registry.length) return out;
+  const known = new Map(registry.map((m) => [m.name, m]));
+  const inTemplate = (n) => { for (let p = n.parent; p; p = p.parent) if (p.tag === 'template') return true; return false; };
+  walk(tree, (n) => {
+    for (const a of n.attrs) {
+      for (const href of linksOf(a)) {
+        const clean = href.replace(/[#?].*$/, '');
+        if (!clean.endsWith('.html') || /^([a-z]+:|\/\/)/i.test(clean)) continue;
+        const target = new URL(clean, `http://x/${dir}`).pathname.slice(1);
+        if (files.size && !files.has(target)) out.push({ from: a.start, to: a.end, severity: 'warning', message: `Lien vers ${target} : page introuvable dans le projet` });
+      }
+    }
+    if (!isCustom(n) || NOT_COMPONENTS.has(n.tag)) return;
+    const meta = known.get(n.tag);
+    const nameRange = { from: n.start + 1, to: n.start + 1 + n.tag.length };
+    if (!meta) {
+      if (n.tag.startsWith('wf-')) out.push({ ...nameRange, severity: 'error', message: `Composant inconnu : <${n.tag}> (voir la palette)` });
+      else if (!inTemplate(n)) out.push({ ...nameRange, severity: 'warning', message: `<${n.tag}> n'est défini ni par wf ni par le projet chargé` });
+      return;
+    }
+    for (const a of n.attrs) {
+      if (!(a.name in (meta.attrs || {})) && !GLOBAL.has(a.name) && !/^(data|aria)-/.test(a.name)) {
+        out.push({ from: a.start, to: a.end, severity: 'warning', message: `Attribut inconnu pour <${n.tag}> : ${a.name}` });
+      }
+    }
+  });
+  for (const b of broken) {
+    const n = nodeByStart(tree, b.start);
+    if (n) out.push({ from: n.start, to: n.openEnd, severity: 'error', message: `Erreur dans l'aperçu : ${b.message}` });
+  }
+  return out;
+}
+
+const APP_KEYS = {
+  name: 'Nom de l\'application', icon: 'Icône du logo', theme: 'Thème des pages', themes: 'Thèmes du projet', lang: 'Langue', user: 'Utilisateur connecté',
+  lib: '"cdn" ou chemin de wf', styles: 'Feuilles CSS', scripts: 'Scripts', imports: 'Composites à importer', shell: 'Nom du composite de layout',
+  layout: 'Attributs de wf-layout', header: 'Barre du haut (nœuds)', sidebar: 'Bas du menu (nœuds)', menu: 'Entrées de menu sans écran', toolbar: 'Barre d\'outils', flow: 'Carte des écrans',
+};
+const SCREEN_KEYS = {
+  file: 'Fichier généré', title: 'Titre', label: 'Libellé du menu', icon: 'Icône du menu', group: 'Groupe du menu', menu: 'Afficher dans le menu',
+  theme: 'Thème de l\'écran', crumbs: 'Fil d\'Ariane', content: 'Contenu (nœuds)',
+};
+
+/** Source de complétion CodeMirror pour app.json (s'appuie sur l'arbre syntaxique JSON de Lezer). */
+export function jsonCompletionSource(getRegistry, syntaxTree) {
+  return (ctx) => {
+    const word = ctx.matchBefore(/"?[\w-]*/);
+    if (!word || (word.from === word.to && !ctx.explicit)) return null;
+    let obj = syntaxTree(ctx.state).resolveInner(ctx.pos, -1);
+    while (obj && obj.name !== 'Object') obj = obj.parent;
+    if (!obj) return null;
+    // Position de clé : juste après « { » ou « , » (pas après « : »)
+    if (!/[{,]\s*$/.test(ctx.state.sliceDoc(obj.from, word.from))) return null;
+    const keyOf = (prop) => {
+      const pn = prop?.name === 'Property' ? prop.getChild('PropertyName') : null;
+      return pn ? ctx.state.sliceDoc(pn.from, pn.to).replace(/^"|"$/g, '') : null;
+    };
+    const reg = getRegistry();
+    const comp = (k) => k && reg.find((m) => m.name === k || m.name === `wf-${k}`);
+    const parent = obj.parent;
+    let options = [];
+    const componentNames = () => reg.filter((m) => !['wf-define', 'wf-import', 'wf-include', 'wf-tab', 'wf-state'].includes(m.name)).map((m) => ({
+      label: m.name.startsWith('wf-') ? m.name.slice(3) : m.name, detail: m.name, info: m.description, type: 'class', component: true,
+    }));
+    if (parent?.name === 'Property') {
+      const key = keyOf(parent);
+      const c = comp(key);
+      if (c) {
+        options = [...Object.entries(c.attrs || {}).map(([a, d]) => ({ label: a, info: d, type: 'property' })),
+          { label: 'content', info: 'Contenu : chaîne (HTML), nœud ou liste de nœuds', type: 'keyword' },
+          { label: 'slots', info: 'Slots nommés : { "actions": [ … ] }', type: 'keyword' }];
+      } else if (key === 'app') options = Object.entries(APP_KEYS).map(([a, d]) => ({ label: a, info: d, type: 'property' }));
+      else if (key === 'slots') options = [];
+    } else if (parent?.name === 'Array') {
+      const prop = parent.parent;
+      const key = keyOf(prop);
+      const grand = prop?.parent?.parent;
+      if (key === 'screens') options = Object.entries(SCREEN_KEYS).map(([a, d]) => ({ label: a, info: d, type: 'property' }));
+      else if (['content', 'header', 'sidebar'].includes(key) || keyOf(grand) === 'slots') options = componentNames();
+    } else if (parent?.name === 'JsonText') {
+      options = [{ label: 'app', info: 'Application : nom, thème, menu…', type: 'keyword' }, { label: 'screens', info: 'Liste des écrans', type: 'keyword' }, { label: '$schema', type: 'keyword' }];
+    }
+    if (!options.length) return null;
+    // Le libellé inclut les guillemets (le texte filtré commence par « " ») ; à l'insertion, on remplace aussi
+    // le guillemet fermant ajouté automatiquement et on place le curseur au bon endroit.
+    const apply = (key, component) => (view, _c, from, to) => {
+      const end = view.state.sliceDoc(to, to + 1) === '"' ? to + 1 : to;
+      const insert = component ? `"${key}": {  }` : `"${key}": `;
+      view.dispatch({ changes: { from, to: end, insert }, selection: { anchor: from + insert.length - (component ? 2 : 0) } });
+    };
+    return {
+      from: word.from,
+      options: options.map((o) => ({ ...o, label: `"${o.label}"`, displayLabel: o.label, apply: apply(o.label, o.component) })),
+      validFor: /^"?[\w-]*"?$/,
+    };
+  };
+}

@@ -7,7 +7,9 @@
 import { parseArgs } from 'node:util';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -19,12 +21,32 @@ const WF_ROOT = join(HERE, '..');
 const MARK = 'Généré par wf (npm run generate)';
 const EDITABLE = new Set(['.html', '.json', '.yaml', '.yml', '.css', '.js', '.md']);
 const SKIP = new Set(['node_modules', '.git', '.check', 'export']);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8',
+};
+/** Script ajouté aux pages d'aperçu : collecte les erreurs pour la barre d'état de l'éditeur. */
+const CAPTURE = '<script>window.__wfErrors=[];addEventListener("error",function(e){__wfErrors.push(e.message)});'
+  + '(function(){var c=console.error;console.error=function(){__wfErrors.push([].slice.call(arguments).join(" "));c.apply(console,arguments)}})();</script>';
+
+/** Fichier statique du projet (lecture seule), pour l'aperçu en mémoire et le partage. */
+async function sendStatic(res, root, rel) {
+  let file = resolve(root, rel);
+  if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403).end();
+  try {
+    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' }).end(await readFile(file));
+  } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('introuvable'); }
+}
+
+/** Adresse IPv4 du réseau local (pour l'aperçu sur téléphone). */
+const lanAddress = () => Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address || null;
 
 /* ---------------------------------------------------------------------------- */
 /* CodeMirror : import map construite depuis les paquets installés               */
 /* ---------------------------------------------------------------------------- */
-const ROOT_PKGS = ['codemirror', '@codemirror/lang-html', '@codemirror/lang-json', '@codemirror/lang-css', '@codemirror/lang-javascript'];
+const ROOT_PKGS = ['codemirror', '@codemirror/lang-html', '@codemirror/lang-json', '@codemirror/lang-css', '@codemirror/lang-javascript', '@codemirror/lang-yaml'];
 
 function entryOf(pkg) {
   let e = pkg.exports;
@@ -77,6 +99,26 @@ async function listFiles(root, dir = root, out = []) {
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+/** Fichier ou dossier sous le projet (sans contrôle d'extension : pages ou dossiers à exporter). */
+function insideDir(root, p) {
+  const abs = resolve(root, String(p || '.'));
+  if (abs !== root && !abs.startsWith(root + sep)) throw Object.assign(new Error('chemin hors du projet'), { status: 403 });
+  return abs;
+}
+
+/** Partage en lecture seule sur le réseau local : fichiers du projet servis sous /<jeton>/…, rien d'autre. */
+function startShare(root) {
+  const token = randomBytes(12).toString('hex');
+  return new Promise((ok, ko) => {
+    const server = createServer((req, res) => {
+      const url = new URL(req.url, 'http://x');
+      const parts = url.pathname.split('/');
+      if (parts[1] !== token || req.method !== 'GET') return res.writeHead(404).end();
+      sendStatic(res, root, decodeURIComponent(parts.slice(2).join('/')));
+    }).listen(0, '0.0.0.0', () => ok({ server, token, port: server.address().port })).on('error', ko);
+  });
+}
+
 function insideRoot(root, p) {
   const abs = resolve(root, String(p || ''));
   if (abs !== root && !abs.startsWith(root + sep)) throw Object.assign(new Error('chemin hors du projet'), { status: 403 });
@@ -96,6 +138,8 @@ const body = (req) => new Promise((ok, ko) => {
 /* ---------------------------------------------------------------------------- */
 export function startEditor(root, { port = 3100 } = {}) {
   const token = randomBytes(16).toString('hex');
+  const previews = new Map(); // id → Map(chemin relatif → contenu) : pages générées en mémoire (aperçu JSON / YAML)
+  let share = null; // serveur de partage sur le réseau local (lecture seule)
   const cm = codemirrorMap();
   const json = (res, status, data) => res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(data));
 
@@ -128,6 +172,18 @@ export function startEditor(root, { port = 3100 } = {}) {
       res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'max-age=3600' }).end(await readFile(file));
       return true;
     }
+    // Aperçu en mémoire d'une application JSON / YAML non enregistrée : fichiers générés, sinon fichiers du projet
+    if (p.startsWith('/__wf/preview/')) {
+      const [, , , id, ...rest] = p.split('/');
+      const rel = decodeURIComponent(rest.join('/'));
+      const files = previews.get(id);
+      if (files?.has(rel)) {
+        const html = files.get(rel);
+        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' })
+          .end(/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + CAPTURE) : CAPTURE + html);
+      } else await sendStatic(res, root, rel);
+      return true;
+    }
     if (!p.startsWith('/__wf/api/')) return false;
     if (req.headers['x-wf-token'] !== token) { json(res, 403, { error: 'jeton manquant ou invalide' }); return true; }
     try {
@@ -154,6 +210,64 @@ export function startEditor(root, { port = 3100 } = {}) {
         }
         for (const f of result.files) { await mkdir(dirname(f.path), { recursive: true }); await writeFile(f.path, f.content); }
         json(res, 200, { files: result.files.map((f) => relative(root, f.path).split(sep).join('/')), warnings: result.warnings });
+      } else if (p === '/__wf/api/file' && req.method === 'DELETE') {
+        const file = insideRoot(root, url.searchParams.get('path'));
+        await rm(file);
+        json(res, 200, { ok: true });
+      } else if (p === '/__wf/api/rename' && req.method === 'POST') {
+        const from = insideRoot(root, url.searchParams.get('from')), to = insideRoot(root, url.searchParams.get('to'));
+        if (existsSync(to)) throw Object.assign(new Error('un fichier porte déjà ce nom'), { status: 409 });
+        await mkdir(dirname(to), { recursive: true });
+        await rename(from, to);
+        json(res, 200, { ok: true, path: relative(root, to).split(sep).join('/') });
+      } else if (p === '/__wf/api/search' && req.method === 'GET') {
+        const q = (url.searchParams.get('q') || '').trim();
+        if (q.length < 2) return json(res, 200, { results: [] }), true;
+        const needle = q.toLowerCase(), results = [];
+        for (const f of await listFiles(root)) {
+          const lines = (await readFile(join(root, f.path), 'utf8')).split('\n');
+          lines.forEach((l, i) => { if (results.length < 300 && l.toLowerCase().includes(needle)) results.push({ path: f.path, line: i + 1, col: l.toLowerCase().indexOf(needle), text: l.trim().slice(0, 160) }); });
+        }
+        json(res, 200, { results, truncated: results.length >= 300 });
+      } else if (p === '/__wf/api/preview' && req.method === 'POST') {
+        const file = insideRoot(root, url.searchParams.get('path'));
+        const text = await body(req);
+        const { files, warnings } = await generateApp(file, { text });
+        const id = randomBytes(8).toString('hex');
+        previews.set(id, new Map(files.map((f) => [relative(root, f.path).split(sep).join('/'), f.content])));
+        while (previews.size > 6) previews.delete(previews.keys().next().value);
+        const spec = /\.ya?ml$/i.test(file) ? null : (() => { try { return JSON.parse(text); } catch { return null; } })();
+        const screens = files.filter((f) => !f.path.endsWith('layout.html')).map((f) => {
+          const name = relative(dirname(file), f.path).split(sep).join('/');
+          const s = spec?.screens?.find((x) => x.file === name);
+          return { file: name, title: s?.title || (name === 'flow.html' ? 'Carte des écrans' : f.content.match(/<title>([^<—]+)/)?.[1]?.trim() || name) };
+        });
+        json(res, 200, { id, base: `/__wf/preview/${id}/`, screens, warnings });
+      } else if (p === '/__wf/api/export' && req.method === 'POST') {
+        const opts = JSON.parse((await body(req)) || '{}');
+        const pages = (opts.pages || []).map((x) => relative(root, insideDir(root, x)) || '.');
+        if (!pages.length) throw Object.assign(new Error('aucune page à exporter'), { status: 400 });
+        const args = [join(HERE, 'export.mjs'), ...pages, '-f', opts.format === 'pdf' ? 'pdf' : 'png'];
+        if (opts.single) args.push('--single', '--name', String(opts.name || 'maquette').replace(/[^\w-]/g, '-'));
+        const out = await new Promise((ok) => {
+          const child = spawn(process.execPath, args, { cwd: root, env: process.env });
+          let log = '';
+          child.stdout.on('data', (d) => { log += d; });
+          child.stderr.on('data', (d) => { log += d; });
+          child.on('exit', (code) => ok({ code, log }));
+        });
+        const files = [...out.log.matchAll(/(?:→|\u2192)\s*([^\n]+)/g)].flatMap((m) => m[1].split(', ').map((x) => x.replace(/\s*\(.*\)$/, '').trim()))
+          .filter((x) => /^export\//.test(x));
+        json(res, out.code === 2 ? 400 : 200, { ok: out.code !== 2, code: out.code, files, log: out.log.trim() });
+      } else if (p === '/__wf/api/share' && req.method === 'POST') {
+        if (url.searchParams.get('stop')) { share?.server.close(); share = null; return json(res, 200, { stopped: true }), true; }
+        const page = url.searchParams.get('page') || '';
+        if (!share) share = await startShare(root);
+        const host = lanAddress();
+        const link = host ? `http://${host}:${share.port}/${share.token}/${page}` : null;
+        let svg = null;
+        try { if (link) svg = (await import('uqr')).renderSVG(link, { border: 2 }); } catch { /* QR code indisponible */ }
+        json(res, 200, { url: link, svg, port: share.port, lan: !!host });
       } else json(res, 404, { error: 'route inconnue' });
     } catch (e) {
       json(res, e.status || (e.code === 'ENOENT' ? 404 : 400), { error: e.code === 'ENOENT' ? 'fichier introuvable' : e.message });
@@ -161,7 +275,10 @@ export function startEditor(root, { port = 3100 } = {}) {
     return true;
   };
 
-  return serve(root, { port, host: '127.0.0.1', livereload: true, handler });
+  const s = serve(root, { port, host: '127.0.0.1', livereload: true, handler });
+  const close = s.close;
+  s.close = () => { share?.server.close(); close(); };
+  return s;
 }
 
 /* ---------------------------------------------------------------------------- */
