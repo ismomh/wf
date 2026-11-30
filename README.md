@@ -52,8 +52,8 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <!doctype html>
 <html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.4.0/lib/wf.css">
-<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.4.0/lib/wf.js" defer></script>   <!-- defer est important -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.5.0/lib/wf.css">
+<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.5.0/lib/wf.js" defer></script>   <!-- defer est important -->
 
 <wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
 <wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
@@ -62,7 +62,7 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <wf-toolbar></wf-toolbar>
 ```
 
-`@0.4.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.4` suit automatiquement les correctifs 0.4.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
+`@0.5.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.5` suit automatiquement les correctifs 0.5.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
 
 ### En local
 
@@ -79,7 +79,7 @@ Pour vérifier : `npm install` puis `PW_CHANNEL=chrome npm run check` (ou `npx p
 ### Nouveau projet : `wf init`
 
 ```bash
-npm install -g github:ismomh/wf   # installe la commande wf depuis GitHub (une fois ; npm install -g github:ismomh/wf#v0.4.0 pour une version précise)
+npm install -g github:ismomh/wf   # installe la commande wf depuis GitHub (une fois ; npm install -g github:ismomh/wf#v0.5.0 pour une version précise)
 wf init mes-maquettes --name "Mon app"
 cd mes-maquettes
 wf serve                          # aperçu avec rechargement automatique
