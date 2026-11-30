@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="Logo wf" width="96" height="96"></p>
+
 # wf — wireframes en HTML
 
 [![Démo](https://img.shields.io/badge/démo-GitHub%20Pages-2ea44f?logo=github)](https://ismomh.github.io/wf/)
