@@ -1,5 +1,14 @@
 # wf — wireframes en HTML
 
+[![Démo](https://img.shields.io/badge/démo-GitHub%20Pages-2ea44f?logo=github)](https://ismomh.github.io/wf/)
+[![Catalogue](https://img.shields.io/badge/catalogue-composants-blue)](https://ismomh.github.io/wf/catalog.html)
+[![Version](https://img.shields.io/badge/version-0.1.0-informational)](lib/wf.js)
+[![Licence MIT](https://img.shields.io/github/license/ismomh/wf)](LICENSE)
+[![Web Components](https://img.shields.io/badge/Web%20Components-vanilla%20JS-f7df1e?logo=javascript&logoColor=black)](lib/wf.js)
+[![Sans dépendance](https://img.shields.io/badge/dépendances-0-brightgreen)](package.json)
+[![Sans build](https://img.shields.io/badge/build-aucun-brightgreen)](#démarrer)
+[![Dernier commit](https://img.shields.io/github/last-commit/ismomh/wf)](https://github.com/ismomh/wf/commits)
+
 **Démo :** https://ismomh.github.io/wf/ (catalogue : [catalog.html](https://ismomh.github.io/wf/catalog.html))
 
 Bibliothèque de **Web Components en vanilla JS** (light DOM, sans dépendance, sans build) pour écrire des wireframes en HTML, les versionner dans Git et les faire générer par un LLM.
