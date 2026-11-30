@@ -154,7 +154,7 @@ npm run export -- examples/reservation -f pdf --single                      # un
 | Option | Rôle | Défaut |
 |---|---|---|
 | `-f, --format` | `png`, `pdf` ou `png,pdf` | `png` |
-| `-t, --theme` | `sketch`, `clean` ou `sketch,clean` (un fichier par thème, suffixé `-sketch` / `-clean`) | thème de la page |
+| `-t, --theme` | `sketch`, `clean`, un [thème du projet](#thème-dun-projet), ou plusieurs séparés par des virgules (un fichier par thème, suffixé `-sketch`, `-clean`…) | thème de la page |
 | `-o, --out` | dossier de sortie (arborescence des pages conservée) | `export/` |
 | `-w, --width` | largeur de la fenêtre, en px | `1280` |
 | `-s, --scale` | densité des PNG | `2` |
@@ -171,8 +171,30 @@ Depuis un autre projet : `node chemin/vers/wf/scripts/export.mjs mes-pages/` (ou
 
 ## Thèmes
 
-Choix par page : `<html data-wf-theme="sketch">`. Le lecteur peut changer via `<wf-toolbar>` (mémorisé dans le navigateur).
-Un nouveau thème = un bloc `[data-wf-theme="mon-theme"] { --wf-... }` + `WF.themes.push('mon-theme')`.
+Choix par page : `<html data-wf-theme="sketch">` (ou `clean`, par défaut). Le lecteur peut changer via `<wf-toolbar>` (mémorisé dans le navigateur).
+
+### Thème d'un projet
+
+Un thème n'est qu'un jeu de variables `--wf-*` (liste en tête de `lib/wf.css`) : un projet définit le sien dans sa propre CSS, sans toucher à la bibliothèque. Les variables non redéfinies gardent leur valeur clean.
+
+```css
+/* app.css, chargé après wf.css */
+[data-wf-theme~="marque"] {
+  --wf-primary: #0f766e; --wf-primary-fg: #fff;
+  --wf-font: "Inter", system-ui, sans-serif;
+  --wf-radius: 4px; --wf-radius-sm: 3px;
+}
+```
+
+```html
+<html lang="fr" data-wf-theme="marque" data-wf-themes="marque|sketch marque">
+```
+
+- `data-wf-theme` choisit le thème de la page ; `data-wf-themes` déclare les thèmes du projet, proposés en plus de sketch et clean dans `<wf-toolbar>` (ou `<wf-toolbar themes="clean|marque">` pour choisir la liste exacte).
+- **Partir de sketch** : `data-wf-theme="sketch marque"` applique sketch puis les surcharges de `marque` (d'où le sélecteur `~=`, qui reconnaît un mot parmi plusieurs).
+- Export : `npm run export -- page.html -t "marque,sketch marque"`.
+
+Exemple complet : thème `marque` de `examples/reservation/app.css`.
 
 ## Fonctionnement (à savoir)
 

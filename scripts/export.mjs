@@ -18,7 +18,8 @@ const HELP = `wf export — exporte des wireframes en PNG / PDF
 Usage : npm run export -- <page.html | dossier | URL>... [options]
 
   -f, --format <liste>   png, pdf ou png,pdf                     (défaut : png)
-  -t, --theme <liste>    sketch, clean ou sketch,clean           (défaut : celui de la page)
+  -t, --theme <liste>    sketch, clean, un thème du projet, ou plusieurs séparés par des virgules
+                         (ex. sketch,clean ou "sketch marque")   (défaut : celui de la page)
   -o, --out <dossier>    dossier de sortie                       (défaut : export)
   -w, --width <px>       largeur de la fenêtre                   (défaut : 1280)
   -s, --scale <n>        densité des PNG (2 = rétina)            (défaut : 2)
@@ -68,11 +69,12 @@ if (o.help) { console.log(HELP); process.exit(0); }
 if (!positionals.length) fail('indiquer au moins une page, un dossier ou une URL.');
 
 const formats = list(o.format);
-const themes = o.theme ? list(o.theme) : [null];
+const themes = o.theme ? String(o.theme).split(',').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean) : [null];
 const width = Number(o.width);
 const scale = Number(o.scale);
 for (const f of formats) if (!['png', 'pdf'].includes(f)) fail(`format inconnu : ${f} (png ou pdf)`);
-for (const t of themes) if (t && !['sketch', 'clean'].includes(t)) fail(`thème inconnu : ${t} (sketch ou clean)`);
+// Tout nom de thème est accepté (thèmes de projet) ; on vérifie seulement qu'il est utilisable comme valeur d'attribut et nom de fichier.
+for (const t of themes) if (t && !/^[\w-]+( [\w-]+)*$/.test(t)) fail(`nom de thème invalide : ${t} (lettres, chiffres, - et _ ; espaces pour combiner)`);
 if (!(width > 0)) fail(`largeur invalide : ${o.width}`);
 if (!(scale > 0)) fail(`densité invalide : ${o.scale}`);
 if (o.single && !formats.includes('pdf')) fail('--single produit un PDF : ajouter -f pdf (ou -f png,pdf).');
@@ -156,7 +158,7 @@ try {
       const broken = await p.locator('.wf-broken').count();
       if (broken) problems.push(`${broken} composant(s) en erreur (.wf-broken)`);
 
-      const base = join(OUT, page.name + (theme ? `-${theme}` : ''));
+      const base = join(OUT, page.name + (theme ? `-${theme.replace(/ /g, '-')}` : ''));
       await mkdir(dirname(base), { recursive: true });
       const written = [];
       if (formats.includes('png')) {

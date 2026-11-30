@@ -1,4 +1,16 @@
-/* Styles des composants de projet : uniquement les variables du thème, donc compatibles sketch et clean. */
+/* Styles des composants de projet : uniquement les variables du thème, donc compatibles avec tous les thèmes. */
+
+/* Thème du projet « marque » : seulement des variables. Les pages le déclarent avec
+   <html data-wf-themes="marque|sketch marque"> ; « sketch marque » garde le trait sketch avec ces couleurs. */
+[data-wf-theme~="marque"] {
+  --wf-primary: #0f766e; --wf-primary-fg: #fff;
+  --wf-info: #0f766e; --wf-info-bg: #ccfbf1;
+  --wf-note-bg: #ecfeff; --wf-note-line: #0891b2;
+}
+[data-wf-theme="marque"] {
+  --wf-bg: #f4f7f6; --wf-radius: 4px; --wf-radius-sm: 3px;
+}
+
 app-page-header, app-stepper, app-shell, app-filter-bar { display: block; }
 app-stepper { margin-bottom: var(--wf-gap); }
 
