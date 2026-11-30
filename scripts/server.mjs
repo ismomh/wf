@@ -18,13 +18,15 @@ const IGNORED = /(^|[/\\])(node_modules|\.git|\.check|export)([/\\]|$)/;
 
 /**
  * Sert le dossier `root` en HTTP ; renvoie { base, close }.
- * Options : port (défaut : port libre), livereload (recharge les pages quand un fichier change).
+ * Options : port (défaut : port libre), host (défaut : toutes les interfaces), livereload (recharge les pages
+ * quand un fichier change), handler(req, res, url) : routes supplémentaires, renvoie true si la requête est traitée.
  */
-export function serve(root, { port = 0, livereload = false } = {}) {
+export function serve(root, { port = 0, host, livereload = false, handler } = {}) {
   const clients = new Set();
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/favicon.ico') return res.writeHead(204).end();
+    if (handler && (await handler(req, res, url))) return;
     if (livereload && url.pathname === '/__wf/reload') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' }).write(': wf\n\n');
       clients.add(res);
@@ -43,7 +45,7 @@ export function serve(root, { port = 0, livereload = false } = {}) {
       }
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
     } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('introuvable'); }
-  }).listen(port);
+  }).listen(port, host);
   let watcher = null;
   if (livereload) {
     let timer = null;

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wf edit</title>
+  <!--wf:token-->
+  <!--wf:importmap-->
+  <link rel="stylesheet" href="/__wf/editor/editor.css">
+  <script type="module" src="/__wf/editor/editor.js"></script>
+</head>
+<body>
+  <header class="ed-top">
+    <strong class="ed-brand">wf <span>edit</span></strong>
+    <span class="ed-project" id="project"></span>
+    <span class="ed-file" id="filename">—</span>
+    <span class="ed-dirty" id="dirty" hidden>● modifié</span>
+    <span class="ed-spacer"></span>
+    <button type="button" id="btn-new" title="Nouvel écran">+ Nouvel écran</button>
+    <button type="button" id="btn-save" class="ed-primary" title="Enregistrer (Ctrl+S)" disabled>Enregistrer</button>
+  </header>
+
+  <aside class="ed-side">
+    <section>
+      <h2>Fichiers</h2>
+      <ul class="ed-files" id="files"></ul>
+    </section>
+    <section class="ed-palette-box">
+      <h2>Composants</h2>
+      <input type="search" id="palette-filter" placeholder="Filtrer… (Ctrl+K)" aria-label="Filtrer les composants">
+      <div id="palette" class="ed-palette"><p class="ed-muted">Ouvrez une page pour charger les composants.</p></div>
+    </section>
+  </aside>
+
+  <main class="ed-code">
+    <div class="ed-banner" id="banner" hidden></div>
+    <div id="editor" class="ed-editor"></div>
+  </main>
+
+  <section class="ed-preview">
+    <div class="ed-preview-bar">
+      <select id="screen" aria-label="Écran" hidden></select>
+      <select id="theme" aria-label="Thème"></select>
+      <span class="ed-devices" role="group" aria-label="Appareil">
+        <button type="button" data-device="390" title="Mobile">Mobile</button>
+        <button type="button" data-device="768" title="Tablette">Tablette</button>
+        <button type="button" data-device="" class="is-active" title="Bureau">Bureau</button>
+      </span>
+      <span class="ed-spacer"></span>
+      <button type="button" id="btn-refresh" title="Rafraîchir l'aperçu (Ctrl+Entrée)">↻</button>
+      <a id="btn-open" target="_blank" rel="noopener" title="Ouvrir la page dans un onglet">↗</a>
+    </div>
+    <div class="ed-frame-wrap"><iframe id="preview" title="Aperçu"></iframe></div>
+    <footer class="ed-status" id="status">Prêt.</footer>
+  </section>
+
+  <dialog id="dlg-new">
+    <form method="dialog" id="form-new">
+      <h2>Nouvel écran</h2>
+      <label>Titre <input name="title" required placeholder="Ex. Fiche client"></label>
+      <label>Fichier <input name="file" required pattern=".+\.html" placeholder="fiche-client.html"></label>
+      <label>Modèle
+        <select name="template">
+          <option value="vide">Vide</option>
+          <option value="liste">Liste (recherche, tableau)</option>
+          <option value="formulaire">Formulaire (étapes, carte)</option>
+          <option value="detail">Détail (infos, historique)</option>
+          <option value="tableau">Tableau de bord (indicateurs)</option>
+        </select>
+      </label>
+      <p class="ed-muted" id="new-hint"></p>
+      <menu>
+        <button value="cancel" formnovalidate>Annuler</button>
+        <button value="ok" class="ed-primary">Créer</button>
+      </menu>
+    </form>
+  </dialog>
+</body>
+</html>
