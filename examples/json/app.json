@@ -4,20 +4,55 @@
     "name": "Réservations",
     "icon": "building",
     "theme": "sketch",
-    "themes": ["marque", "sketch marque"],
+    "themes": [
+      "marque",
+      "sketch marque"
+    ],
     "user": "M. Diallo",
     "lib": "../../lib/",
-    "styles": ["../reservation/app.css"],
-    "scripts": ["../reservation/app.js"],
-    "imports": ["../reservation/components.html"],
-    "header": [
-      { "button": { "ghost": true, "icon": "search" } },
-      { "button": { "ghost": true, "icon": "bell" } }
+    "styles": [
+      "../reservation/app.css"
     ],
-    "sidebar": [{ "button": { "ghost": true, "icon": "logout", "content": "Déconnexion" } }],
+    "scripts": [
+      "../reservation/app.js"
+    ],
+    "imports": [
+      "../reservation/components.html"
+    ],
+    "header": [
+      {
+        "button": {
+          "ghost": true,
+          "icon": "search"
+        }
+      },
+      {
+        "button": {
+          "ghost": true,
+          "icon": "bell"
+        }
+      }
+    ],
+    "sidebar": [
+      {
+        "button": {
+          "ghost": true,
+          "icon": "logout",
+          "content": "Déconnexion"
+        }
+      }
+    ],
     "menu": [
-      { "label": "Rapports", "icon": "chart", "group": "Administration" },
-      { "label": "Paramètres", "icon": "settings", "group": "Administration" }
+      {
+        "label": "Rapports",
+        "icon": "chart",
+        "group": "Administration"
+      },
+      {
+        "label": "Paramètres",
+        "icon": "settings",
+        "group": "Administration"
+      }
     ]
   },
   "screens": [
@@ -27,29 +62,117 @@
       "icon": "home",
       "group": "Réservations",
       "content": [
-        { "heading": {
-          "title": "Mes réservations", "subtitle": "Semaine du 30 novembre",
-          "content": [{ "button": { "primary": true, "icon": "plus", "href": "reservation.html", "content": "Nouvelle réservation" } }]
-        } },
-        { "columns": { "cols": 4, "card": true, "content": [
-          { "kpi": { "icon": "calendar", "label": "Aujourd'hui", "value": "3", "trend": "réservations" } },
-          { "kpi": { "icon": "clock", "label": "En attente", "value": "2", "trend": "à valider" } },
-          { "kpi": { "icon": "check", "label": "Confirmées", "value": "14", "trend": "+3 vs semaine dernière" } },
-          { "kpi": { "icon": "map-pin", "label": "Salles libres", "value": "5 / 12", "trend": "maintenant" } }
-        ] } },
-        { "app-filter-bar": {
-          "rooms": ["Toutes les salles", "Salle du Conseil", "Salle A1", "Salle B2"],
-          "statuses": ["Tous les statuts", "En attente", "Confirmée", "Annulée"]
-        } },
-        { "note": { "author": "Produit", "content": "Tri par défaut : date de début croissante." } },
-        { "table": {
-          "columns": ["Date", "Salle", "Objet", "Statut"], "selectable": true, "paged": true, "total": 23,
-          "content": [
-            ["30/11", "Salle du Conseil", "Comité de pilotage", "<wf-badge variant=\"success\">Confirmée</wf-badge>"],
-            ["30/11", "Salle A1", "Revue de sprint", "<wf-badge variant=\"warning\">En attente</wf-badge>"],
-            ["01/12", "Salle B2", "Atelier UX", "<wf-badge variant=\"success\">Confirmée</wf-badge>"]
-          ]
-        } }
+        {
+          "heading": {
+            "title": "Mes réservations",
+            "subtitle": "Semaine du 30 novembre",
+            "content": [
+              {
+                "button": {
+                  "primary": true,
+                  "icon": "plus",
+                  "href": "reservation.html",
+                  "content": "Nouvelle réservation"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "columns": {
+            "cols": 4,
+            "card": true,
+            "content": [
+              {
+                "kpi": {
+                  "icon": "calendar",
+                  "label": "Aujourd'hui",
+                  "value": "3",
+                  "trend": "réservations"
+                }
+              },
+              {
+                "kpi": {
+                  "icon": "clock",
+                  "label": "En attente",
+                  "value": "2",
+                  "trend": "à valider"
+                }
+              },
+              {
+                "kpi": {
+                  "icon": "check",
+                  "label": "Confirmées",
+                  "value": "14",
+                  "trend": "+3 vs semaine dernière"
+                }
+              },
+              {
+                "kpi": {
+                  "icon": "map-pin",
+                  "label": "Salles libres",
+                  "value": "5 / 12",
+                  "trend": "maintenant"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "app-filter-bar": {
+            "rooms": [
+              "Toutes les salles",
+              "Salle du Conseil",
+              "Salle A1",
+              "Salle B2"
+            ],
+            "statuses": [
+              "Tous les statuts",
+              "En attente",
+              "Confirmée",
+              "Annulée"
+            ]
+          }
+        },
+        {
+          "note": {
+            "author": "Produit",
+            "content": "Tri par défaut : date de début croissante."
+          }
+        },
+        {
+          "table": {
+            "columns": [
+              "Date",
+              "Salle",
+              "Objet",
+              "Statut"
+            ],
+            "selectable": true,
+            "paged": true,
+            "total": 23,
+            "content": [
+              [
+                "30/11",
+                "Salle du Conseil",
+                "Comité de pilotage",
+                "<wf-badge variant=\"success\">Confirmée</wf-badge>"
+              ],
+              [
+                "30/11",
+                "Salle A1",
+                "Revue de sprint",
+                "<wf-badge variant=\"warning\">En attente</wf-badge>"
+              ],
+              [
+                "01/12",
+                "Salle B2",
+                "Atelier UX",
+                "<wf-badge variant=\"success\">Confirmée</wf-badge>"
+              ]
+            ]
+          }
+        }
       ]
     },
     {
@@ -57,26 +180,141 @@
       "title": "Nouvelle réservation",
       "icon": "plus",
       "group": "Réservations",
-      "crumbs": ["Tableau de bord@index.html", "Nouvelle réservation"],
+      "crumbs": [
+        "Tableau de bord@index.html",
+        "Nouvelle réservation"
+      ],
       "content": [
-        { "heading": { "title": "Nouvelle réservation" } },
-        { "app-stepper": { "steps": ["Informations", "Équipements", "Confirmation"], "current": 1 } },
-        { "columns": { "cols": 2, "content": [
-          { "card": { "title": "Informations", "content": [
-            { "input": { "label": "Objet de la réunion", "placeholder": "Ex. Comité de pilotage", "required": true } },
-            { "select": { "label": "Salle", "placeholder": "Choisir une salle", "options": ["Salle du Conseil", "Salle A1", "Salle B2"], "required": true } },
-            { "input": { "label": "Date", "type": "date", "required": true } }
-          ] } },
-          { "card": { "title": "Équipements", "content": [
-            { "checkbox": { "label": "Vidéoprojecteur", "checked": true } },
-            { "checkbox": { "label": "Visioconférence" } },
-            { "switch": { "label": "M'avertir par e-mail", "checked": true } }
-          ] } }
-        ] } },
-        { "row": { "align": "end", "content": [
-          { "button": { "href": "index.html", "content": "Annuler" } },
-          { "button": { "primary": true, "icon": "arrow-right", "content": "Suivant" } }
-        ] } }
+        {
+          "heading": {
+            "title": "Nouvelle réservation"
+          }
+        },
+        {
+          "stepper": {
+            "steps": [
+              "Informations",
+              "Équipements",
+              "Confirmation"
+            ],
+            "current": 1
+          }
+        },
+        {
+          "columns": {
+            "cols": 2,
+            "content": [
+              {
+                "card": {
+                  "title": "Informations",
+                  "content": [
+                    {
+                      "input": {
+                        "label": "Objet de la réunion",
+                        "placeholder": "Ex. Comité de pilotage",
+                        "required": true
+                      }
+                    },
+                    {
+                      "select": {
+                        "label": "Salle",
+                        "placeholder": "Choisir une salle",
+                        "options": [
+                          "Salle du Conseil",
+                          "Salle A1",
+                          "Salle B2"
+                        ],
+                        "required": true
+                      }
+                    },
+                    {
+                      "input": {
+                        "label": "Date",
+                        "type": "date",
+                        "required": true
+                      }
+                    },
+                    {
+                      "app-timeslots": {
+                        "label": "Créneaux de la salle le 30/11",
+                        "slots": [
+                          "08:00",
+                          "*09:00",
+                          "*10:00",
+                          "+11:00",
+                          "14:00",
+                          "15:00"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "card": {
+                  "title": "Équipements",
+                  "content": [
+                    {
+                      "checkbox": {
+                        "label": "Vidéoprojecteur",
+                        "checked": true
+                      }
+                    },
+                    {
+                      "checkbox": {
+                        "label": "Visioconférence"
+                      }
+                    },
+                    {
+                      "switch": {
+                        "label": "M'avertir par e-mail",
+                        "checked": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "row": {
+            "align": "end",
+            "content": [
+              {
+                "button": {
+                  "href": "index.html",
+                  "content": "Annuler"
+                }
+              },
+              {
+                "button": {
+                  "primary": true,
+                  "icon": "arrow-right",
+                  "content": "Suivant",
+                  "opens": "confirmation"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "modal": {
+            "id": "confirmation",
+            "closed": true,
+            "title": "Réservation envoyée",
+            "content": [
+              "Votre demande est transmise au gestionnaire.",
+              {
+                "button": {
+                  "slot": "actions",
+                  "href": "index.html",
+                  "content": "Retour au tableau de bord"
+                }
+              }
+            ]
+          }
+        }
       ]
     },
     {
@@ -84,21 +322,308 @@
       "title": "Salles",
       "icon": "map-pin",
       "group": "Administration",
-      "crumbs": ["Tableau de bord@index.html", "Salles"],
+      "crumbs": [
+        "Tableau de bord@index.html",
+        "Salles"
+      ],
       "content": [
-        { "heading": { "title": "Salles", "subtitle": "12 salles, 3 sites",
-          "content": [{ "button": { "icon": "plus", "content": "Ajouter une salle" } }] } },
-        { "columns": { "cols": 3, "content": [
-          { "card": { "title": "Salle du Conseil", "subtitle": "30 places · Siège",
-            "slots": { "actions": [{ "badge": { "variant": "success", "content": "Libre" } }] },
-            "content": [{ "placeholder": { "kind": "image", "height": 120 } }] } },
-          { "card": { "title": "Salle A1", "subtitle": "12 places · Siège",
-            "slots": { "actions": [{ "badge": { "variant": "warning", "content": "Occupée" } }] },
-            "content": [{ "placeholder": { "kind": "image", "height": 120 } }] } },
-          { "card": { "title": "Salle B2", "subtitle": "8 places · Annexe",
-            "slots": { "actions": [{ "badge": { "variant": "success", "content": "Libre" } }] },
-            "content": [{ "placeholder": { "kind": "image", "height": 120 } }] } }
-        ] } }
+        {
+          "heading": {
+            "title": "Salles",
+            "subtitle": "12 salles, 3 sites",
+            "content": [
+              {
+                "button": {
+                  "icon": "plus",
+                  "content": "Ajouter une salle"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "states": {
+            "content": [
+              {
+                "state": {
+                  "label": "Rempli",
+                  "active": true,
+                  "content": [
+                    {
+                      "columns": {
+                        "cols": 3,
+                        "content": [
+                          {
+                            "card": {
+                              "title": "Salle du Conseil",
+                              "subtitle": "30 places · Siège",
+                              "slots": {
+                                "actions": [
+                                  {
+                                    "badge": {
+                                      "variant": "success",
+                                      "content": "Libre"
+                                    }
+                                  }
+                                ]
+                              },
+                              "content": [
+                                {
+                                  "placeholder": {
+                                    "kind": "image",
+                                    "height": 120
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "card": {
+                              "title": "Salle A1",
+                              "subtitle": "12 places · Siège",
+                              "slots": {
+                                "actions": [
+                                  {
+                                    "badge": {
+                                      "variant": "warning",
+                                      "content": "Occupée"
+                                    }
+                                  }
+                                ]
+                              },
+                              "content": [
+                                {
+                                  "placeholder": {
+                                    "kind": "image",
+                                    "height": 120
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "card": {
+                              "title": "Salle B2",
+                              "subtitle": "8 places · Annexe",
+                              "slots": {
+                                "actions": [
+                                  {
+                                    "badge": {
+                                      "variant": "success",
+                                      "content": "Libre"
+                                    }
+                                  }
+                                ]
+                              },
+                              "content": [
+                                {
+                                  "placeholder": {
+                                    "kind": "image",
+                                    "height": 120
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "state": {
+                  "label": "Vide",
+                  "content": [
+                    {
+                      "empty": {
+                        "title": "Aucune salle",
+                        "icon": "map-pin",
+                        "content": "Ajoutez une première salle pour ouvrir les réservations.",
+                        "slots": {
+                          "actions": [
+                            {
+                              "button": {
+                                "primary": true,
+                                "icon": "plus",
+                                "content": "Ajouter une salle"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "mobile.html",
+      "title": "Application mobile",
+      "icon": "phone",
+      "group": "Maquette",
+      "crumbs": [
+        "Tableau de bord@index.html",
+        "Application mobile"
+      ],
+      "content": [
+        {
+          "heading": {
+            "title": "Application mobile",
+            "subtitle": "Consultation et suivi des réservations en déplacement"
+          }
+        },
+        {
+          "columns": {
+            "cols": 2,
+            "content": [
+              {
+                "device": {
+                  "type": "mobile",
+                  "label": "Mes réservations",
+                  "content": [
+                    {
+                      "row": {
+                        "align": "between",
+                        "content": [
+                          {
+                            "avatar": {
+                              "name": "M. Diallo",
+                              "status": "online"
+                            }
+                          },
+                          {
+                            "dropdown": {
+                              "align": "right",
+                              "ghost": true,
+                              "items": [
+                                "[user]Mon profil",
+                                "[settings]Préférences",
+                                "-",
+                                "![logout]Déconnexion"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "heading": {
+                        "title": "Aujourd'hui",
+                        "level": 2
+                      }
+                    },
+                    {
+                      "list": {
+                        "chevron": true,
+                        "content": [
+                          [
+                            "Comité de pilotage",
+                            "Salle du Conseil · 09:00",
+                            "<wf-badge variant=\"success\">Confirmée</wf-badge>"
+                          ],
+                          [
+                            "Revue de sprint",
+                            "Salle A1 · 14:00",
+                            "<wf-badge variant=\"warning\">En attente</wf-badge>"
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "progress": {
+                        "label": "Occupation du site",
+                        "value": 62,
+                        "show-value": true
+                      }
+                    },
+                    {
+                      "toast": {
+                        "variant": "success",
+                        "title": "Réservation confirmée",
+                        "content": "Salle A1 le 30/11 à 14:00."
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "device": {
+                  "type": "mobile",
+                  "label": "Détail d'une réservation",
+                  "content": [
+                    {
+                      "heading": {
+                        "title": "Revue de sprint",
+                        "subtitle": "Salle A1 · 30/11 · 14:00 – 15:30",
+                        "level": 2
+                      }
+                    },
+                    {
+                      "timeline": {
+                        "content": [
+                          [
+                            "30/11 09:12",
+                            "Demande créée",
+                            "par M. Diallo"
+                          ],
+                          [
+                            "30/11 10:40",
+                            "Salle proposée",
+                            "Salle A1"
+                          ],
+                          [
+                            "*Aujourd'hui",
+                            "En attente de validation"
+                          ]
+                        ]
+                      }
+                    },
+                    {
+                      "accordion": {
+                        "title": "Participants",
+                        "subtitle": "8 personnes",
+                        "content": [
+                          {
+                            "list": {
+                              "avatar": true,
+                              "content": [
+                                [
+                                  "Awa Diop"
+                                ],
+                                [
+                                  "Koffi Mensah"
+                                ]
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "accordion": {
+                        "title": "Équipements",
+                        "content": "Vidéoprojecteur, visioconférence."
+                      }
+                    },
+                    {
+                      "button": {
+                        "danger": true,
+                        "block": true,
+                        "icon": "x",
+                        "content": "Annuler la réservation"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
       ]
     }
   ]

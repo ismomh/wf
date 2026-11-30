@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Génère les pages HTML d'une application décrite en JSON (app.json).
 //
-// Usage : npm run generate -- <app.json> [-o dossier] [--force]
-//   - un fichier par écran + layout.html (composite de layout : menu latéral, barre du haut) ;
+// Usage : npm run generate -- <app.json | app.yaml> [-o dossier] [--watch] [--force]
+//   - un fichier par écran + layout.html (composite de layout : menu latéral, barre du haut) + flow.html (carte) ;
 //   - le JSON est la source : les pages générées portent une mention et sont réécrites à chaque fois.
 // Format : voir le README (« Écrans en JSON ») et wf-app.schema.json (complétion dans l'éditeur via "$schema").
 import { parseArgs } from 'node:util';
-import { existsSync } from 'node:fs';
+import { existsSync, watch } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GLOBAL_ATTRS } from './schema.mjs';
 
@@ -41,9 +41,19 @@ export async function generateApp(appFile, { out } = {}) {
   const warnings = [];
   const fail = (msg) => { throw new Error(msg); };
   let spec;
-  try { spec = JSON.parse(await readFile(appFile, 'utf8')); } catch (e) { fail(`${appFile} : JSON invalide ou illisible (${e.message})`); }
+  const isYaml = /\.ya?ml$/i.test(appFile);
+  let text;
+  try { text = await readFile(appFile, 'utf8'); } catch (e) { fail(`${appFile} : illisible (${e.message})`); }
+  if (isYaml) {
+    let YAML;
+    try { YAML = await import('yaml'); } catch { fail('le format YAML nécessite le paquet « yaml » : npm install yaml (ou utiliser app.json)'); }
+    try { spec = YAML.parse(text); } catch (e) { fail(`${appFile} : YAML invalide (${e.message})`); }
+  } else {
+    try { spec = JSON.parse(text); } catch (e) { fail(`${appFile} : JSON invalide (${e.message})`); }
+  }
+  if (!spec || typeof spec !== 'object') fail(`${appFile} : la racine doit être un objet { app, screens }`);
   const app = spec.app || fail('clé « app » manquante');
-  const screens = spec.screens || fail('clé « screens » manquante');
+  let screens = spec.screens || fail('clé « screens » manquante');
   if (!app.name) fail('app.name manquant');
   if (!Array.isArray(screens) || !screens.length) fail('« screens » doit être une liste non vide');
   const outDir = resolve(out || dirname(appFile));
@@ -55,6 +65,9 @@ export async function generateApp(appFile, { out } = {}) {
   const shell = app.shell || 'app-layout';
   if (!/^[a-z][a-z0-9]*-[a-z0-9-]+$/.test(shell) || shell.startsWith('wf-')) fail(`app.shell invalide : ${shell} (ex. app-layout)`);
 
+  // Carte des écrans (flow.html), déduite des liens entre écrans : app.flow = false pour s'en passer.
+  const flowOpt = app.flow === false ? null : { file: 'flow.html', title: 'Carte des écrans', icon: 'flow', group: 'Maquette', ...(typeof app.flow === 'object' ? app.flow : {}) };
+  if (flowOpt) screens = [...screens, { ...flowOpt, _flow: true }];
   const files = new Set();
   for (const [i, s] of screens.entries()) {
     if (!s.file || !/\.html$/.test(s.file)) fail(`screens[${i}].file manquant ou sans .html`);
@@ -63,6 +76,17 @@ export async function generateApp(appFile, { out } = {}) {
     if (s.file === 'layout.html') fail('layout.html est réservé au layout généré');
     files.add(s.file);
   }
+
+  // Liens entre écrans (pour la carte) : « source>cible » → libellé
+  const edges = new Map();
+  let current = null;
+  const strip = (h) => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const addEdge = (href, label) => {
+    const file = String(href).replace(/#.*$/, '');
+    if (!current || !files.has(file) || file === current) return;
+    const key = `${current}>${file}`;
+    if (!edges.has(key) || (!edges.get(key) && label)) edges.set(key, strip(label || '').slice(0, 40));
+  };
 
   // --- Nœuds JSON → HTML ------------------------------------------------------
   const attrHtml = (k, v, where) => {
@@ -105,7 +129,17 @@ export async function generateApp(appFile, { out } = {}) {
       if (k === 'content' || k === 'slots') continue;
       if (!/^[a-z][a-z0-9-]*$/.test(k)) { warnings.push(`${here} : nom d'attribut invalide « ${k} »`); continue; }
       if (known && !known.has(k) && !GLOBAL_ATTRS.includes(k) && !/^(data|aria)-/.test(k)) warnings.push(`${here} : attribut inconnu « ${k} »`);
-      if (typeof v === 'string' && /\.html(#|$)/.test(v) && k === 'href') checkLink(v, here);
+      if (typeof v === 'string' && /\.html(#|$)/.test(v) && k === 'href') {
+        checkLink(v, here);
+        addEdge(v, typeof body.content === 'string' ? body.content : (body.title || body.label || ''));
+      }
+      const sv = Array.isArray(v) ? v.join('|') : v;
+      if (typeof sv === 'string' && sv.includes('@')) {
+        for (const part of sv.split('|')) {
+          const m = part.trim().match(/^\*?(?:\[[\w-]+\])?\s*(.*)@([^@\s]+\.html)(#.*)?$/);
+          if (m) addEdge(m[2], m[1]);
+        }
+      }
       attrs += attrHtml(k, v, here);
     }
     let inner = '';
@@ -159,6 +193,16 @@ ${nodes(app.header, 'app.header', 4)}      </wf-nav>
   // --- Une page par écran -------------------------------------------------------
   const out_ = [{ path: join(outDir, 'layout.html'), content: layout }];
   for (const s of screens) {
+    current = s.file;
+    if (s._flow) {
+      const title = (f) => { const x = screens.find((y) => y.file === f); return esc(x.label || x.title); };
+      const lines = [...edges].map(([k, label]) => { const [a, b] = k.split('>'); return `${title(a)}@${a} > ${title(b)}@${b}${label ? ` : ${esc(label)}` : ''}`; });
+      const isolated = screens.filter((x) => !x._flow && ![...edges.keys()].some((k) => k.split('>').includes(x.file))).map((x) => `${title(x.file)}@${x.file}`);
+      s.content = [
+        { heading: { title: s.title, subtitle: 'Liens entre les écrans, déduits de leur contenu (boutons, liens, listes).' } },
+        { flow: [...lines, ...isolated] },
+      ];
+    }
     const crumbs = Array.isArray(s.crumbs) ? s.crumbs.join('|') : (s.crumbs || '');
     const theme = s.theme || app.theme;
     const html = `<!doctype html>
@@ -185,44 +229,67 @@ ${app.toolbar === false ? '' : '\n  <wf-toolbar></wf-toolbar>\n'}</body>
 }
 
 // --- CLI ------------------------------------------------------------------------
+async function writeResult(result, force) {
+  // Ne jamais écraser un fichier écrit à la main
+  for (const f of result.files) {
+    if (!force && existsSync(f.path) && !(await readFile(f.path, 'utf8')).includes(MARK)) {
+      console.error(`✗ ${relative(process.cwd(), f.path)} existe et n'a pas été généré par wf : rien n'a été écrit (--force pour l'écraser).`);
+      return 2;
+    }
+  }
+  let changed = 0;
+  for (const f of result.files) {
+    if (existsSync(f.path) && (await readFile(f.path, 'utf8')) === f.content) continue;
+    await mkdir(dirname(f.path), { recursive: true });
+    await writeFile(f.path, f.content);
+    changed++;
+    console.log(`✓ ${relative(process.cwd(), f.path)}`);
+  }
+  result.warnings.forEach((w) => console.log(`! ${w}`));
+  console.log(`${result.files.length} fichier(s), ${changed} modifié(s)${result.warnings.length ? ` — ${result.warnings.length} avertissement(s)` : ''}`);
+  return result.warnings.length ? 1 : 0;
+}
+
 async function main() {
-  const HELP = `wf generate — génère les pages d'une application décrite en JSON
+  const HELP = `wf generate — génère les pages d'une application décrite en JSON (ou YAML)
 
-Usage : npm run generate -- <app.json> [options]
+Usage : npm run generate -- <app.json | app.yaml> [options]
 
-  -o, --out <dossier>   dossier de sortie            (défaut : celui du JSON)
+  -o, --out <dossier>   dossier de sortie            (défaut : celui du fichier)
+  -w, --watch           régénère à chaque modification du fichier
       --force           écrase aussi des fichiers qui n'ont pas été générés par wf
   -h, --help            affiche cette aide
 
-Produit layout.html (menu latéral + barre du haut) et une page par écran.
+Produit layout.html (menu latéral + barre du haut), une page par écran et flow.html
+(carte des écrans ; "flow": false dans app pour s'en passer).
+YAML : nécessite le paquet « yaml » (npm install yaml).
 Format : README, section « Écrans en JSON » ; schéma : wf-app.schema.json.`;
   let args;
   try {
     args = parseArgs({ allowPositionals: true, options: {
-      out: { type: 'string', short: 'o' }, force: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false },
+      out: { type: 'string', short: 'o' }, watch: { type: 'boolean', short: 'w', default: false },
+      force: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false },
     } });
   } catch (e) { console.error(`✗ ${e.message}`); process.exit(2); }
   const { values: o, positionals } = args;
   if (o.help) { console.log(HELP); return; }
   if (positionals.length !== 1) { console.error('✗ indiquer un fichier app.json\n\nAide : npm run generate -- --help'); process.exit(2); }
+  const file = resolve(positionals[0]);
 
-  let result;
-  try { result = await generateApp(resolve(positionals[0]), { out: o.out }); } catch (e) { console.error(`✗ ${e.message}`); process.exit(2); }
-  // Ne jamais écraser un fichier écrit à la main
-  for (const f of result.files) {
-    if (!o.force && existsSync(f.path) && !(await readFile(f.path, 'utf8')).includes(MARK)) {
-      console.error(`✗ ${relative(process.cwd(), f.path)} existe et n'a pas été généré par wf : rien n'a été écrit (--force pour l'écraser).`);
-      process.exit(2);
-    }
-  }
-  for (const f of result.files) {
-    await mkdir(dirname(f.path), { recursive: true });
-    await writeFile(f.path, f.content);
-    console.log(`✓ ${relative(process.cwd(), f.path)}`);
-  }
-  result.warnings.forEach((w) => console.log(`! ${w}`));
-  console.log(`\n${result.files.length} fichier(s) générés${result.warnings.length ? ` — ${result.warnings.length} avertissement(s)` : ''}`);
-  process.exit(result.warnings.length ? 1 : 0);
+  const run = async () => {
+    try { return await writeResult(await generateApp(file, { out: o.out }), o.force); } catch (e) { console.error(`✗ ${e.message}`); return 2; }
+  };
+  const code = await run();
+  if (!o.watch) process.exit(code);
+
+  // Surveillance : on observe le dossier (les éditeurs remplacent souvent le fichier au lieu de l'écrire).
+  console.log(`\nSurveillance de ${relative(process.cwd(), file)}… (Ctrl+C pour arrêter)`);
+  let timer = null;
+  watch(dirname(file), (_ev, name) => {
+    if (name !== basename(file)) return;
+    clearTimeout(timer);
+    timer = setTimeout(async () => { console.log(`\n[${new Date().toLocaleTimeString('fr-FR')}] ${basename(file)} modifié`); await run(); }, 150);
+  });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main();

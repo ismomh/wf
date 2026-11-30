@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch" data-wf-themes="marque|sketch marque">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carte des écrans — Réservations</title>
+  <link rel="stylesheet" href="../../lib/wf.css">
+  <link rel="stylesheet" href="../reservation/app.css">
+  <script src="../../lib/wf.js" defer></script>
+  <script src="../reservation/app.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+  <wf-import src="../reservation/components.html"></wf-import>
+
+  <app-layout active="Carte des écrans">
+    <wf-heading title="Carte des écrans" subtitle="Liens entre les écrans, déduits de leur contenu (boutons, liens, listes)."></wf-heading>
+    <wf-flow>
+      Tableau de bord@index.html > Nouvelle réservation@reservation.html : Nouvelle réservation
+      Nouvelle réservation@reservation.html > Tableau de bord@index.html : Annuler
+      Salles@salles.html
+      Application mobile@mobile.html
+    </wf-flow>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>
