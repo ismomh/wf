@@ -11,17 +11,12 @@
   --wf-bg: #f4f7f6; --wf-radius: 4px; --wf-radius-sm: 3px;
 }
 
-app-page-header, app-stepper, app-shell, app-filter-bar { display: block; }
-app-stepper { margin-bottom: var(--wf-gap); }
+app-page-header, app-timeslots, app-shell, app-filter-bar { display: block; }
+app-timeslots { margin-bottom: var(--wf-gap); }
 
-.app-stepper { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; counter-reset: s; }
-.app-stepper li { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--wf-muted); font-weight: 600; }
-.app-stepper li:not(:last-child)::after { content: ""; flex: 1; height: var(--wf-bw); background: var(--wf-line); }
-.app-stepper-dot {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 28px; height: 28px; border-radius: 50%;
-  border: var(--wf-bw) solid var(--wf-line-strong); background: var(--wf-surface);
-}
-.app-stepper li.is-current { color: var(--wf-fg); }
-.app-stepper li.is-current .app-stepper-dot,
-.app-stepper li.is-done .app-stepper-dot { background: var(--wf-primary); border-color: var(--wf-primary); color: var(--wf-primary-fg); }
+/* app-timeslots : grille de créneaux (libre / occupé / choisi) */
+.app-timeslots-label { display: block; margin-bottom: 6px; font-weight: 600; }
+.app-timeslots { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.app-timeslots li { padding: 6px 4px; text-align: center; font-size: .88em; border: var(--wf-bw) solid var(--wf-line); border-radius: var(--wf-radius-sm); background: var(--wf-surface); }
+.app-timeslots li.is-busy { color: var(--wf-muted); background: repeating-linear-gradient(45deg, var(--wf-subtle) 0 5px, transparent 5px 10px); text-decoration: line-through; }
+.app-timeslots li.is-selected { border-color: var(--wf-primary); background: var(--wf-primary); color: var(--wf-primary-fg); font-weight: 700; }

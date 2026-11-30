@@ -1,7 +1,7 @@
 /*
  * Composants du projet écrits en JavaScript (préfixe app-).
  * - app-page-header : composite (n'assemble que des wf-*)
- * - app-stepper     : nouvelle primitive, avec ses styles dans app.css
+ * - app-timeslots   : nouvelle primitive, avec ses styles dans app.css
  */
 
 WF.define('app-page-header', {
@@ -15,16 +15,18 @@ WF.define('app-page-header', {
     </wf-heading>`,
 });
 
-WF.define('app-stepper', {
-  description: 'Indicateur d\'étapes d\'un formulaire en plusieurs temps.',
-  attrs: { steps: 'Étapes : Infos|Options|Confirmation', current: 'Numéro de l\'étape en cours (à partir de 1)' },
-  example: '<app-stepper steps="Informations|Équipements|Confirmation" current="2"></app-stepper>',
+WF.define('app-timeslots', {
+  description: 'Créneaux horaires d\'une salle : libres, occupés (barrés) et choisis.',
+  attrs: {
+    label: 'Libellé au-dessus de la grille',
+    slots: 'Créneaux : 08:00|09:00|10:00 ; « * » devant = occupé, « + » devant = choisi',
+  },
+  example: '<app-timeslots label="Créneaux du 30/11" slots="08:00|*09:00|*10:00|+11:00|14:00|15:00"></app-timeslots>',
   render(el) {
-    const cur = el.num('current', 1);
-    return `<ol class="app-stepper">${el.list('steps').map((s, i) => {
-      const n = i + 1;
-      const state = n < cur ? 'is-done' : n === cur ? 'is-current' : '';
-      return `<li class="${state}"><span class="app-stepper-dot">${n < cur ? WF.icon('check') : n}</span>${WF.esc(s)}</li>`;
-    }).join('')}</ol>`;
+    const cells = el.list('slots').map((s) => {
+      const state = s.startsWith('*') ? 'is-busy' : s.startsWith('+') ? 'is-selected' : '';
+      return `<li class="${state}">${WF.esc(s.replace(/^[*+]/, ''))}</li>`;
+    }).join('');
+    return `${el.attr('label') ? `<span class="app-timeslots-label">${WF.esc(el.attr('label'))}</span>` : ''}<ul class="app-timeslots">${cells}</ul>`;
   },
 });
