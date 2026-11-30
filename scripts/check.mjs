@@ -5,28 +5,16 @@
 //
 // Usage : npm run check
 // Navigateur : PW_CHANNEL=chrome npm run check  (pour utiliser Chrome installé),
-// sinon `npx playwright install chromium` une fois.
-import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
+// ou PW_EXECUTABLE_PATH=/chemin/vers/chromium, sinon `npx playwright install chromium` une fois.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { serve, launch } from './server.mjs';
 
-const ROOT = process.cwd();
 const PAGES = ['index.html', 'catalog.html', 'examples/reservation/index.html', 'examples/reservation/reservation.html'];
 const THEMES = ['sketch', 'clean'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.md': 'text/markdown', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
-const server = createServer(async (req, res) => {
-  if (req.url === '/favicon.ico') return res.writeHead(204).end();
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-  try {
-    const body = await readFile(join(ROOT, path || 'index.html'));
-    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(body);
-  } catch { res.writeHead(404).end('not found'); }
-}).listen(0);
-const base = `http://localhost:${server.address().port}/`;
-
-const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+const server = serve(process.cwd());
+const base = server.base;
+const browser = await launch();
 await mkdir('.check', { recursive: true });
 let failures = 0;
 

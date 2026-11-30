@@ -11,6 +11,7 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `wf-reference.md` — référence pour LLM, **générée** par `npm run check` (ne pas l'éditer à la main).
 - `examples/reservation/` — projet d'exemple : composites déclaratifs (`components.html`), composants JS (`app.js`, `app.css`), deux écrans.
 - `scripts/check.mjs` — vérification Playwright.
+- `scripts/export.mjs` — CLI d'export PNG / PDF (`npm run export`) ; `scripts/server.mjs` — serveur HTTP et lancement de Chromium partagés par les deux scripts.
 
 ## Décisions d'architecture (à respecter)
 
@@ -42,6 +43,7 @@ Langue du projet : français (code commenté en français, libellés en françai
 npm install
 PW_CHANNEL=chrome npm run check     # ou : npx playwright install chromium && npm run check
 npm run serve                       # http://localhost:3000
+npm run export -- examples/reservation -f png,pdf   # export dans export/ (ignoré par Git)
 ```
 
 `npm run check` doit finir sans ✗ (aucune erreur console, aucun `.wf-broken`). Il régénère `wf-reference.md` : committer ce fichier avec le changement.
