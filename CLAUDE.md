@@ -63,9 +63,11 @@ npm run export -- examples/reservation -f png,pdf   # export dans export/ (ignor
 ## Release
 
 Versions en semver, tag `vX.Y.Z` ; le CDN jsDelivr sert ensuite `https://cdn.jsdelivr.net/gh/ismomh/wf@X.Y.Z/lib/...`.
+La publication est **automatique** : `.github/workflows/release.yml` crée le tag et la release dès qu'une version sans tag arrive sur `main`.
 
-1. Sur une branche, mettre la nouvelle version dans `lib/wf.js` (`WF.version` et l'en-tête `/*!`), `lib/wf.css` (en-tête `/*!`) et `package.json`.
+1. Sur une branche, mettre la nouvelle version dans `lib/wf.js` (`WF.version` et l'en-tête `/*!`), `lib/wf.css` (en-tête `/*!`), `package.json` et `package-lock.json`.
 2. Remplacer `@<ancienne version>` par `@X.Y.Z` dans les liens CDN de la section « Démarrer » du `README.md` (le badge de version se met à jour seul depuis la dernière release).
-3. `npm run check` (régénère `wf-reference.md`, qui porte le numéro de version), committer, PR, fusion dans `main`.
-4. Publier la release depuis GitHub (Releases → Draft a new release, tag `vX.Y.Z` sur `main`) ou avec `gh release create vX.Y.Z --target main`.
-   Une session Claude Code cloud ne peut ni pousser de tag ni créer de release : rédiger les notes et laisser l'utilisateur publier.
+3. Écrire les notes dans `releases/vX.Y.Z.md` (nouveautés, extrait CDN, changements cassants, lien `compare/vA.B.C...vX.Y.Z`).
+4. `npm run check` (régénère `wf-reference.md` et `wf-app.schema.json`, qui portent le numéro de version), committer, PR.
+5. La fusion dans `main` publie la release. Le workflow vérifie d'abord que la version est partout la même et que les notes existent ; sinon il échoue sans rien publier. Vérifier ensuite son exécution (`gh api repos/ismomh/wf/actions/runs`) et la release (`gh api repos/ismomh/wf/releases/latest`).
+   Une session Claude Code cloud ne peut pas créer de tag ni de release elle-même : c'est le workflow qui le fait.
