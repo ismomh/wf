@@ -146,6 +146,7 @@ Pour partager une maquette ou l'insérer dans un document. Prérequis : `npm ins
 npm run export -- examples/reservation                                      # toutes les pages du dossier, en PNG
 npm run export -- examples/reservation/index.html -f png,pdf -t sketch,clean
 npm run export -- maquette.html -f pdf --paper a4 --landscape --no-notes
+npm run export -- examples -f pdf --base-url https://ismomh.github.io/wf/  # PDF aux liens cliquables
 ```
 
 | Option | Rôle | Défaut |
@@ -157,10 +158,11 @@ npm run export -- maquette.html -f pdf --paper a4 --landscape --no-notes
 | `-s, --scale` | densité des PNG | `2` |
 | `--paper` | PDF paginé (`a4`, `a3`, `letter`…) au lieu d'une seule page à la taille du contenu | — |
 | `--landscape` | PDF paginé en paysage | — |
+| `--base-url` | PDF : les liens vers les pages de la maquette pointent vers cette adresse (ex. le site GitHub Pages) | liens retirés |
 | `--no-notes` | masque les `<wf-note>` | notes affichées |
 | `--toolbar` | garde la barre `<wf-toolbar>` | masquée |
 
-Les pages sont servies en HTTP depuis le dossier courant (donc `<wf-import>` fonctionne) ; on peut aussi passer une URL. Un dossier exporte ses pages `.html` en ignorant les fragments sans `<html>` (ceux chargés par `<wf-import>`). La commande sort en erreur (code 1) si une page a une erreur JavaScript ou un composant `.wf-broken`, sans empêcher l'export.
+Les pages sont servies en HTTP depuis le dossier courant (donc `<wf-import>` fonctionne) ; on peut aussi passer une URL. Dans les PDF, les liens externes restent cliquables ; ceux vers les pages de la maquette ne le sont qu'avec `--base-url` (le serveur local de l'export n'existe plus ensuite). Un dossier exporte ses pages `.html` en ignorant les fragments sans `<html>` (ceux chargés par `<wf-import>`). La commande sort en erreur (code 1) si une page a une erreur JavaScript ou un composant `.wf-broken`, sans empêcher l'export.
 Depuis un autre projet : `node chemin/vers/wf/scripts/export.mjs mes-pages/` (ou `npm link` dans `wf`, puis `wf-export mes-pages/`).
 
 ## Thèmes

@@ -23,6 +23,8 @@ Usage : npm run export -- <page.html | dossier | URL>... [options]
   -s, --scale <n>        densité des PNG (2 = rétina)            (défaut : 2)
       --paper <format>   PDF paginé : a4, a3, letter…            (défaut : une seule page à la taille du contenu)
       --landscape        PDF paginé en paysage
+      --base-url <url>   PDF : les liens vers les pages locales pointent vers cette adresse
+                         (ex. https://moi.github.io/maquettes/) ; sans elle, ils sont retirés
       --no-notes         masque les <wf-note>
       --toolbar          garde la barre <wf-toolbar> (masquée par défaut)
   -h, --help             affiche cette aide
@@ -47,6 +49,7 @@ try {
       scale: { type: 'string', short: 's', default: '2' },
       paper: { type: 'string' },
       landscape: { type: 'boolean', default: false },
+      'base-url': { type: 'string' },
       'no-notes': { type: 'boolean', default: false },
       toolbar: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -66,6 +69,10 @@ for (const f of formats) if (!['png', 'pdf'].includes(f)) fail(`format inconnu :
 for (const t of themes) if (t && !['sketch', 'clean'].includes(t)) fail(`thème inconnu : ${t} (sketch ou clean)`);
 if (!(width > 0)) fail(`largeur invalide : ${o.width}`);
 if (!(scale > 0)) fail(`densité invalide : ${o.scale}`);
+let baseUrl = null;
+if (o['base-url']) {
+  try { baseUrl = new URL(o['base-url'].replace(/\/?$/, '/')).href; } catch { fail(`URL invalide : ${o['base-url']}`); }
+}
 
 const ROOT = process.cwd();
 const OUT = resolve(o.out);
@@ -146,6 +153,16 @@ try {
       }
       if (formats.includes('pdf')) {
         await p.emulateMedia({ media: 'screen' }); // garder le rendu écran (couleurs, fonds)
+        // Les liens vers les pages locales visent le serveur temporaire : les réécrire vers --base-url
+        // ou les retirer, pour ne pas laisser de liens morts dans le PDF. Les liens externes restent.
+        const links = await p.evaluate(({ local, baseUrl }) => {
+          let kept = 0;
+          for (const a of document.querySelectorAll('a[href]')) {
+            if (!a.href.startsWith(local)) { if (/^(https?|mailto):/.test(a.href)) kept++; continue; }
+            if (baseUrl) { a.href = baseUrl + a.href.slice(local.length); kept++; } else a.removeAttribute('href');
+          }
+          return kept;
+        }, { local: server.base, baseUrl });
         const pdf = { path: `${base}.pdf`, printBackground: true };
         if (o.paper) Object.assign(pdf, { format: o.paper, landscape: o.landscape, margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
         else {
@@ -153,7 +170,7 @@ try {
           Object.assign(pdf, { width: `${width}px`, height: `${h + 1}px`, pageRanges: '1' });
         }
         await p.pdf(pdf);
-        written.push(`${base}.pdf`);
+        written.push(`${base}.pdf${links ? ` (${links} lien(s))` : ''}`);
       }
       count += written.length;
       console.log(`${problems.length ? '!' : '✓'} ${label} → ${written.map((w) => relative(ROOT, w)).join(', ')}`);
