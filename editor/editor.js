@@ -91,6 +91,7 @@ function renderFiles() {
 async function refreshFiles() {
   const info = await api('info');
   state.files = info.files;
+  state.version = info.version;
   $('#project').textContent = `${info.project} · wf ${info.version}`;
   renderFiles();
   return info;
@@ -385,7 +386,7 @@ async function createScreen(title, file, tpl) {
     page = `${head}\n${imports ? `${imports}\n\n` : ''}${shell ? `  <${shell[1]} active="${esc(title)}">\n${inner}\n  </${shell[1]}>` : inner.replace(/^ {2}/gm, '')}\n${toolbar ? `\n${toolbar}\n` : ''}</body>\n</html>\n`;
   } else {
     page = `<!doctype html>\n<html lang="fr" data-wf-theme="sketch">\n<head>\n  <meta charset="utf-8">\n  <title>${esc(title)}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.4.0/lib/wf.css">\n  <script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.4.0/lib/wf.js" defer></script>\n</head>\n<body>\n${content}\n\n<wf-toolbar></wf-toolbar>\n</body>\n</html>\n`;
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/wf.css">\n  <script src="https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/wf.js" defer></script>\n</head>\n<body>\n${content}\n\n<wf-toolbar></wf-toolbar>\n</body>\n</html>\n`;
   }
   await api(`file?path=${encodeURIComponent(target)}`, { method: 'PUT', body: page });
   await refreshFiles();
