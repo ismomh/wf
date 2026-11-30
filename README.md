@@ -4,7 +4,7 @@
 
 [![Démo](https://img.shields.io/badge/démo-GitHub%20Pages-2ea44f?logo=github)](https://ismomh.github.io/wf/)
 [![Catalogue](https://img.shields.io/badge/catalogue-composants-blue)](https://ismomh.github.io/wf/catalog.html)
-[![Version](https://img.shields.io/badge/version-0.1.0-informational)](lib/wf.js)
+[![Version](https://img.shields.io/github/v/release/ismomh/wf?label=version)](https://github.com/ismomh/wf/releases/latest)
 [![Licence MIT](https://img.shields.io/github/license/ismomh/wf)](LICENSE)
 [![Web Components](https://img.shields.io/badge/Web%20Components-vanilla%20JS-f7df1e?logo=javascript&logoColor=black)](lib/wf.js)
 [![Sans dépendance](https://img.shields.io/badge/dépendances-0-brightgreen)](package.json)
@@ -40,8 +40,8 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <!doctype html>
 <html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@main/lib/wf.css">
-<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@main/lib/wf.js" defer></script>   <!-- defer est important -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.1.0/lib/wf.css">
+<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.1.0/lib/wf.js" defer></script>   <!-- defer est important -->
 
 <wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
 <wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
@@ -50,7 +50,7 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <wf-toolbar></wf-toolbar>
 ```
 
-`@main` suit la dernière version du dépôt (jsDelivr la met en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
+`@0.1.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.1` suit automatiquement les correctifs 0.1.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
 
 ### En local
 
