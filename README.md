@@ -22,9 +22,12 @@ wf/
 ├── lib/wf.css             # thèmes clean (défaut) et sketch
 ├── catalog.html           # catalogue généré depuis le registre
 ├── export.html            # documentation de l'export PNG / PDF (site)
+├── generate.html          # documentation des écrans en JSON (site)
+├── wf-app.schema.json     # schéma du format JSON (généré par npm run check)
 ├── wf-reference.md        # référence pour LLM (générée par npm run check)
 ├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
 ├── scripts/export.mjs     # CLI d'export PNG / PDF
+├── scripts/generate.mjs   # génération des pages depuis un JSON
 └── examples/reservation/  # projet d'exemple
     ├── components.html    # composites déclaratifs (<wf-define>)
     ├── app.js / app.css   # composants de projet en JS (app-*)
@@ -170,6 +173,29 @@ Chaque composant déclaré (bibliothèque, `<wf-define>` ou `WF.define()`) s'ins
 
 - `catalog.html` liste tous les composants avec attributs, rendu et code ;
 - `WF.reference()` produit `wf-reference.md` (bouton dans le catalogue) : donnez ce fichier à un LLM pour qu'il écrive des maquettes avec **vos** composants.
+
+## Écrans en JSON
+
+Toute une application dans un fichier `app.json` (layout, menu, écrans), puis `npm run generate -- app.json` génère `layout.html` et une page par écran ([documentation complète](https://ismomh.github.io/wf/generate.html), exemple : [`examples/json/app.json`](examples/json/app.json)).
+
+```json
+{
+  "$schema": "https://ismomh.github.io/wf/wf-app.schema.json",
+  "app": { "name": "Mon app", "icon": "home", "theme": "sketch", "user": "A. Ndiaye" },
+  "screens": [
+    { "file": "index.html", "title": "Clients", "icon": "user", "group": "Gestion", "content": [
+      { "heading": { "title": "Clients", "content": [{ "button": { "primary": true, "content": "Ajouter" } }] } },
+      { "table": { "columns": ["Nom", "Ville"], "content": [["Awa Diop", "Dakar"]] } }
+    ] }
+  ]
+}
+```
+
+- Un nœud = une chaîne (HTML) ou un objet à **une seule clé**, le nom du composant (`wf-` optionnel ; composants de projet `app-*` acceptés) ; ses attributs, plus `content` (enfants) et `slots`.
+- `true` = attribut booléen, liste = valeurs jointes par `|`, liste dans `content` = ligne de tableau.
+- Le menu latéral est construit depuis les écrans (`icon`, `group`, `label`, `menu: false`) et `app.menu` ; l'entrée active et le fil d'Ariane (`crumbs`) sont posés sur chaque page.
+- `wf-app.schema.json` donne la complétion dans l'éditeur ; le générateur signale composants, attributs et liens inconnus (code 1), et n'écrase jamais une page écrite à la main (sauf `--force`).
+- `app.lib` : `"cdn"` par défaut (jsDelivr, version courante de wf) ou un chemin vers `lib/`.
 
 ## Export PNG / PDF
 

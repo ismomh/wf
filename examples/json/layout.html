@@ -1,0 +1,21 @@
+<!-- Généré par wf (npm run generate) depuis app.json : ne pas modifier à la main. -->
+<wf-define name="app-layout" params="active, crumbs"
+           description="Layout de Réservations : menu latéral, barre du haut, fil d'Ariane, contenu (généré depuis le JSON).">
+  <template>
+    <wf-layout>
+      <wf-sidebar slot="sidebar" brand="Réservations" icon="building" active="{{active}}"
+                  items="# Réservations|[home]Tableau de bord@index.html|[plus]Nouvelle réservation@reservation.html|# Administration|[map-pin]Salles@salles.html|[chart]Rapports|[settings]Paramètres">
+        <wf-button ghost icon="logout">Déconnexion</wf-button>
+      </wf-sidebar>
+      <wf-nav slot="header" user="M. Diallo">
+        <wf-button ghost icon="search"></wf-button>
+        <wf-button ghost icon="bell"></wf-button>
+      </wf-nav>
+      <wf-breadcrumb items="{{crumbs}}"></wf-breadcrumb>
+      <wf-slot></wf-slot>
+    </wf-layout>
+  </template>
+  <template data-example>
+    <app-layout active="Tableau de bord"><wf-placeholder kind="text" lines="2"></wf-placeholder></app-layout>
+  </template>
+</wf-define>

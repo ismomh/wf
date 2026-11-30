@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr" data-wf-theme="clean">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wf — écrans en JSON</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logo.png" type="image/png" sizes="512x512">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="stylesheet" href="lib/wf.css">
+  <script src="lib/wf.js" defer></script>
+  <style>
+    body { max-width: 960px; margin: 0 auto; }
+    pre { margin: 0 0 var(--wf-gap); padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.55; background: #1f2430; color: #e6e6e6; border-radius: 8px; }
+    wf-tab pre { margin: 0; }
+    .doc-text { margin: 0 0 var(--wf-gap); max-width: 72ch; }
+    wf-table code { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <wf-nav brand="wf" icon="edit" items="Accueil@index.html|Catalogue@catalog.html|*Écrans en JSON@generate.html|Export@export.html|Exemple@examples/reservation/index.html"></wf-nav>
+
+  <wf-heading title="Écrans en JSON"
+              subtitle="Décrire toute une application dans un fichier : layout, menu et écrans. wf génère les pages HTML.">
+    <wf-button primary icon="arrow-right" href="examples/json/index.html">Voir l'exemple généré</wf-button>
+  </wf-heading>
+
+  <wf-columns cols="3" card>
+    <wf-col title="Un seul fichier">Nom, thème, menu et écrans au même endroit. Le menu latéral, l'entrée active et le layout commun sont déduits de la liste des écrans.</wf-col>
+    <wf-col title="Tous les composants">Une règle unique : <code>{ "card": { "title": "…", "content": [ … ] } }</code>. Les composants du projet (<code>app-*</code>) fonctionnent de la même façon.</wf-col>
+    <wf-col title="Validé">Le schéma <code>wf-app.schema.json</code> donne la complétion dans l'éditeur ; le générateur signale composants, attributs et liens inconnus.</wf-col>
+  </wf-columns>
+
+  <wf-heading level="2" title="Démarrer"></wf-heading>
+
+<pre><code>npm run generate -- app.json            # pages générées à côté du JSON
+npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
+
+  <p class="doc-text">Le générateur écrit <code>layout.html</code> (le composite de layout : menu latéral et barre du haut) et une page par écran. Ce sont des pages wf ordinaires : on les ouvre dans le navigateur, on les vérifie avec <code>npm run check</code> et on les exporte avec <code>npm run export</code>. Le JSON devient la source : les pages portent une mention « généré » et sont réécrites à chaque génération ; un fichier écrit à la main n'est jamais écrasé (sauf <code>--force</code>).</p>
+
+  <wf-heading level="2" title="Le fichier app.json"></wf-heading>
+
+  <wf-tabs>
+    <wf-tab label="Exemple minimal" active>
+<pre><code>{
+  "$schema": "https://ismomh.github.io/wf/wf-app.schema.json",
+  "app": { "name": "Mon app", "icon": "home", "theme": "sketch", "user": "A. Ndiaye" },
+  "screens": [
+    {
+      "file": "index.html", "title": "Clients", "icon": "user", "group": "Gestion",
+      "content": [
+        { "heading": { "title": "Clients", "content": [
+          { "button": { "primary": true, "icon": "plus", "href": "client.html", "content": "Ajouter" } }
+        ] } },
+        { "table": { "columns": ["Nom", "Ville", "Statut"], "paged": true, "content": [
+          ["Awa Diop", "Dakar", "&lt;wf-badge variant=\"success\"&gt;Actif&lt;/wf-badge&gt;"],
+          ["Koffi Mensah", "Lomé", "&lt;wf-badge variant=\"warning\"&gt;En attente&lt;/wf-badge&gt;"]
+        ] } }
+      ]
+    },
+    {
+      "file": "client.html", "title": "Nouveau client", "icon": "plus", "group": "Gestion",
+      "crumbs": ["Clients@index.html", "Nouveau client"],
+      "content": [
+        { "card": { "title": "Identité", "content": [
+          { "input": { "label": "Nom", "required": true } },
+          { "select": { "label": "Ville", "options": ["Dakar", "Lomé", "Abidjan"] } }
+        ], "slots": { "footer": [{ "button": { "primary": true, "content": "Enregistrer" } }] } } }
+      ]
+    }
+  ]
+}</code></pre>
+    </wf-tab>
+    <wf-tab label="Ce qui est généré">
+<pre><code>&lt;!-- layout.html --&gt;
+&lt;wf-define name="app-layout" params="active, crumbs"&gt;
+  &lt;template&gt;
+    &lt;wf-layout&gt;
+      &lt;wf-sidebar slot="sidebar" brand="Mon app" icon="home" active="{{active}}"
+                  items="# Gestion|[user]Clients@index.html|[plus]Nouveau client@client.html"&gt;&lt;/wf-sidebar&gt;
+      &lt;wf-nav slot="header" user="A. Ndiaye"&gt;&lt;/wf-nav&gt;
+      &lt;wf-breadcrumb items="{{crumbs}}"&gt;&lt;/wf-breadcrumb&gt;
+      &lt;wf-slot&gt;&lt;/wf-slot&gt;
+    &lt;/wf-layout&gt;
+  &lt;/template&gt;
+&lt;/wf-define&gt;
+
+&lt;!-- index.html (extrait) --&gt;
+&lt;wf-import src="layout.html"&gt;&lt;/wf-import&gt;
+&lt;app-layout active="Clients"&gt;
+  &lt;wf-heading title="Clients"&gt;
+    &lt;wf-button primary icon="plus" href="client.html"&gt;Ajouter&lt;/wf-button&gt;
+  &lt;/wf-heading&gt;
+  &lt;wf-table columns="Nom|Ville|Statut" paged&gt;
+    Awa Diop | Dakar | &lt;wf-badge variant="success"&gt;Actif&lt;/wf-badge&gt;
+    …
+  &lt;/wf-table&gt;
+&lt;/app-layout&gt;</code></pre>
+    </wf-tab>
+  </wf-tabs>
+
+  <wf-heading level="2" title="Écrire un composant"></wf-heading>
+
+  <wf-table columns="JSON|HTML généré">
+    <code>{ "card": { "title": "Profil" } }</code> | <code>&lt;wf-card title="Profil"&gt;&lt;/wf-card&gt;</code> — le préfixe <code>wf-</code> est optionnel
+    <code>{ "app-stepper": { "current": 2 } }</code> | <code>&lt;app-stepper current="2"&gt;</code> — composant du projet, nom complet
+    <code>"primary": true</code> | <code>primary</code> — booléen présent ; <code>false</code> l'omet
+    <code>"options": ["A", "B"]</code> | <code>options="A|B"</code> — une liste est jointe par <code>|</code>
+    <code>{ "button": "Valider" }</code> | <code>&lt;wf-button&gt;Valider&lt;/wf-button&gt;</code> — chaîne = contenu
+    <code>"content": [ … ]</code> | enfants, dans l'ordre (chaînes = HTML)
+    <code>["30/11", "Salle A"]</code> | <code>30/11 | Salle A</code> — ligne de <code>wf-table</code>
+    <code>"slots": { "actions": [ … ] }</code> | enfants avec <code>slot="actions"</code>
+  </wf-table>
+
+  <wf-heading level="2" title="Options de l'application et des écrans"></wf-heading>
+
+  <wf-columns cols="2">
+    <wf-col title="app">
+      <wf-table columns="Clé|Rôle">
+        <code>name</code>, <code>icon</code> | nom et logo (menu, titre des pages)
+        <code>theme</code>, <code>themes</code> | thème des pages, thèmes du projet proposés
+        <code>user</code> | utilisateur dans la barre du haut
+        <code>header</code>, <code>sidebar</code> | nœuds : barre du haut (à droite), bas du menu
+        <code>menu</code> | entrées sans écran : <code>{ "label", "icon", "href", "group" }</code>
+        <code>layout</code> | attributs de <code>wf-layout</code> (<code>sidebar-width</code>…)
+        <code>lib</code> | <code>"cdn"</code> (défaut) ou chemin de <code>wf.js</code> / <code>wf.css</code>
+        <code>styles</code>, <code>scripts</code>, <code>imports</code> | CSS, JS et composites du projet
+      </wf-table>
+    </wf-col>
+    <wf-col title="screens[]">
+      <wf-table columns="Clé|Rôle">
+        <code>file</code>, <code>title</code> | fichier généré et titre (obligatoires)
+        <code>icon</code>, <code>group</code> | icône et groupe dans le menu
+        <code>label</code> | libellé du menu, si différent du titre
+        <code>menu</code> | <code>false</code> : écran absent du menu
+        <code>crumbs</code> | fil d'Ariane : <code>["Accueil@index.html", "Page"]</code>
+        <code>theme</code> | thème de cet écran
+        <code>content</code> | nœuds de l'écran
+      </wf-table>
+    </wf-col>
+  </wf-columns>
+
+  <wf-alert variant="info" title="Complétion dans l'éditeur :">la ligne <code>"$schema": "https://ismomh.github.io/wf/wf-app.schema.json"</code> suffit à VS Code pour proposer les composants et leurs attributs, avec leur description. Le schéma est généré depuis le registre des composants à chaque <code>npm run check</code>.</wf-alert>
+
+  <wf-heading level="2" title="Avertissements"></wf-heading>
+
+  <p class="doc-text">La génération se fait toujours ; elle sort avec le code 1 si quelque chose est suspect, 2 si le JSON est invalide ou incomplet.</p>
+
+  <wf-table columns="Avertissement|Exemple">
+    composant inconnu de la bibliothèque | <code>{ "cardd": … }</code>
+    attribut inconnu | <code>{ "card": { "titel": "…" } }</code>
+    lien vers une page qui n'est ni un écran ni un fichier existant | <code>"href": "absent.html"</code>
+    nœud à plusieurs clés | <code>{ "card": {}, "button": {} }</code>
+    libellé de menu contenant <code>|</code> ou <code>@</code> | <code>"title": "A|B"</code>
+  </wf-table>
+
+  <wf-note>Pour un LLM : donnez-lui <code>wf-reference.md</code> (section « Application entière en JSON ») et demandez un <code>app.json</code> ; le schéma peut aussi contraindre sa sortie.</wf-note>
+
+  <wf-toolbar catalog="catalog.html"></wf-toolbar>
+</body>
+</html>

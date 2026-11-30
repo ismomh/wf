@@ -1,0 +1,105 @@
+{
+  "$schema": "../../wf-app.schema.json",
+  "app": {
+    "name": "Réservations",
+    "icon": "building",
+    "theme": "sketch",
+    "themes": ["marque", "sketch marque"],
+    "user": "M. Diallo",
+    "lib": "../../lib/",
+    "styles": ["../reservation/app.css"],
+    "scripts": ["../reservation/app.js"],
+    "imports": ["../reservation/components.html"],
+    "header": [
+      { "button": { "ghost": true, "icon": "search" } },
+      { "button": { "ghost": true, "icon": "bell" } }
+    ],
+    "sidebar": [{ "button": { "ghost": true, "icon": "logout", "content": "Déconnexion" } }],
+    "menu": [
+      { "label": "Rapports", "icon": "chart", "group": "Administration" },
+      { "label": "Paramètres", "icon": "settings", "group": "Administration" }
+    ]
+  },
+  "screens": [
+    {
+      "file": "index.html",
+      "title": "Tableau de bord",
+      "icon": "home",
+      "group": "Réservations",
+      "content": [
+        { "heading": {
+          "title": "Mes réservations", "subtitle": "Semaine du 30 novembre",
+          "content": [{ "button": { "primary": true, "icon": "plus", "href": "reservation.html", "content": "Nouvelle réservation" } }]
+        } },
+        { "columns": { "cols": 4, "card": true, "content": [
+          { "kpi": { "icon": "calendar", "label": "Aujourd'hui", "value": "3", "trend": "réservations" } },
+          { "kpi": { "icon": "clock", "label": "En attente", "value": "2", "trend": "à valider" } },
+          { "kpi": { "icon": "check", "label": "Confirmées", "value": "14", "trend": "+3 vs semaine dernière" } },
+          { "kpi": { "icon": "map-pin", "label": "Salles libres", "value": "5 / 12", "trend": "maintenant" } }
+        ] } },
+        { "app-filter-bar": {
+          "rooms": ["Toutes les salles", "Salle du Conseil", "Salle A1", "Salle B2"],
+          "statuses": ["Tous les statuts", "En attente", "Confirmée", "Annulée"]
+        } },
+        { "note": { "author": "Produit", "content": "Tri par défaut : date de début croissante." } },
+        { "table": {
+          "columns": ["Date", "Salle", "Objet", "Statut"], "selectable": true, "paged": true, "total": 23,
+          "content": [
+            ["30/11", "Salle du Conseil", "Comité de pilotage", "<wf-badge variant=\"success\">Confirmée</wf-badge>"],
+            ["30/11", "Salle A1", "Revue de sprint", "<wf-badge variant=\"warning\">En attente</wf-badge>"],
+            ["01/12", "Salle B2", "Atelier UX", "<wf-badge variant=\"success\">Confirmée</wf-badge>"]
+          ]
+        } }
+      ]
+    },
+    {
+      "file": "reservation.html",
+      "title": "Nouvelle réservation",
+      "icon": "plus",
+      "group": "Réservations",
+      "crumbs": ["Tableau de bord@index.html", "Nouvelle réservation"],
+      "content": [
+        { "heading": { "title": "Nouvelle réservation" } },
+        { "app-stepper": { "steps": ["Informations", "Équipements", "Confirmation"], "current": 1 } },
+        { "columns": { "cols": 2, "content": [
+          { "card": { "title": "Informations", "content": [
+            { "input": { "label": "Objet de la réunion", "placeholder": "Ex. Comité de pilotage", "required": true } },
+            { "select": { "label": "Salle", "placeholder": "Choisir une salle", "options": ["Salle du Conseil", "Salle A1", "Salle B2"], "required": true } },
+            { "input": { "label": "Date", "type": "date", "required": true } }
+          ] } },
+          { "card": { "title": "Équipements", "content": [
+            { "checkbox": { "label": "Vidéoprojecteur", "checked": true } },
+            { "checkbox": { "label": "Visioconférence" } },
+            { "switch": { "label": "M'avertir par e-mail", "checked": true } }
+          ] } }
+        ] } },
+        { "row": { "align": "end", "content": [
+          { "button": { "href": "index.html", "content": "Annuler" } },
+          { "button": { "primary": true, "icon": "arrow-right", "content": "Suivant" } }
+        ] } }
+      ]
+    },
+    {
+      "file": "salles.html",
+      "title": "Salles",
+      "icon": "map-pin",
+      "group": "Administration",
+      "crumbs": ["Tableau de bord@index.html", "Salles"],
+      "content": [
+        { "heading": { "title": "Salles", "subtitle": "12 salles, 3 sites",
+          "content": [{ "button": { "icon": "plus", "content": "Ajouter une salle" } }] } },
+        { "columns": { "cols": 3, "content": [
+          { "card": { "title": "Salle du Conseil", "subtitle": "30 places · Siège",
+            "slots": { "actions": [{ "badge": { "variant": "success", "content": "Libre" } }] },
+            "content": [{ "placeholder": { "kind": "image", "height": 120 } }] } },
+          { "card": { "title": "Salle A1", "subtitle": "12 places · Siège",
+            "slots": { "actions": [{ "badge": { "variant": "warning", "content": "Occupée" } }] },
+            "content": [{ "placeholder": { "kind": "image", "height": 120 } }] } },
+          { "card": { "title": "Salle B2", "subtitle": "8 places · Annexe",
+            "slots": { "actions": [{ "badge": { "variant": "success", "content": "Libre" } }] },
+            "content": [{ "placeholder": { "kind": "image", "height": 120 } }] } }
+        ] } }
+      ]
+    }
+  ]
+}

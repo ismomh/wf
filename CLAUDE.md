@@ -9,9 +9,13 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `lib/wf.css` — thèmes : `:root` = clean (défaut), `[data-wf-theme~="sketch"]` (`~=` pour qu'un thème de projet puisse s'y combiner : `data-wf-theme="sketch marque"`). Les thèmes ne définissent **que des variables** `--wf-*`. Les thèmes de projet vivent dans la CSS du projet et se déclarent avec `<html data-wf-themes="…">`.
 - `catalog.html` — catalogue généré à l'exécution depuis `WF.registry`.
 - `export.html` — page du site documentant `npm run export` : la tenir à jour quand les options de `scripts/export.mjs` changent.
+- `generate.html` — page du site documentant les écrans en JSON (`npm run generate`) : la tenir à jour avec `scripts/generate.mjs`.
 - `wf-reference.md` — référence pour LLM, **générée** par `npm run check` (ne pas l'éditer à la main).
+- `wf-app.schema.json` — JSON Schema du format « application en JSON », **généré** par `npm run check` depuis le registre (`scripts/schema.mjs`).
 - `examples/reservation/` — projet d'exemple : composites déclaratifs (`components.html`), composants JS (`app.js`, `app.css`), deux écrans.
+- `examples/json/` — la même application décrite en JSON (`app.json`) ; les pages sont **générées** (`npm run generate -- examples/json/app.json`) et committées : `npm run check` échoue si elles ne sont pas à jour.
 - `scripts/check.mjs` — vérification Playwright.
+- `scripts/generate.mjs` — génération des pages depuis un JSON (`npm run generate`).
 - `scripts/export.mjs` — CLI d'export PNG / PDF (`npm run export`) ; `scripts/server.mjs` — serveur HTTP et lancement de Chromium partagés par les deux scripts.
 
 ## Décisions d'architecture (à respecter)

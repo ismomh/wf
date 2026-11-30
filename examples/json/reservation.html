@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch" data-wf-themes="marque|sketch marque">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nouvelle réservation — Réservations</title>
+  <link rel="stylesheet" href="../../lib/wf.css">
+  <link rel="stylesheet" href="../reservation/app.css">
+  <script src="../../lib/wf.js" defer></script>
+  <script src="../reservation/app.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+  <wf-import src="../reservation/components.html"></wf-import>
+
+  <app-layout active="Nouvelle réservation" crumbs="Tableau de bord@index.html|Nouvelle réservation">
+    <wf-heading title="Nouvelle réservation"></wf-heading>
+    <app-stepper steps="Informations|Équipements|Confirmation" current="1"></app-stepper>
+    <wf-columns cols="2">
+      <wf-card title="Informations">
+        <wf-input label="Objet de la réunion" placeholder="Ex. Comité de pilotage" required></wf-input>
+        <wf-select label="Salle" placeholder="Choisir une salle" options="Salle du Conseil|Salle A1|Salle B2" required></wf-select>
+        <wf-input label="Date" type="date" required></wf-input>
+      </wf-card>
+      <wf-card title="Équipements">
+        <wf-checkbox label="Vidéoprojecteur" checked></wf-checkbox>
+        <wf-checkbox label="Visioconférence"></wf-checkbox>
+        <wf-switch label="M'avertir par e-mail" checked></wf-switch>
+      </wf-card>
+    </wf-columns>
+    <wf-row align="end">
+      <wf-button href="index.html">Annuler</wf-button>
+      <wf-button primary icon="arrow-right">Suivant</wf-button>
+    </wf-row>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

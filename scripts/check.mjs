@@ -1,15 +1,22 @@
 // Vérifie toutes les pages dans les deux thèmes :
 // - aucune erreur JavaScript ni console.error / console.warn ;
 // - captures pleine page dans .check/ (ignoré par Git) ;
-// - régénère wf-reference.md depuis le registre (via catalog.html).
+// - régénère wf-reference.md et wf-app.schema.json depuis le registre (via catalog.html) ;
+// - vérifie que les applications JSON d'exemple sont générées et à jour (npm run generate).
 //
 // Usage : npm run check
 // Navigateur : PW_CHANNEL=chrome npm run check  (pour utiliser Chrome installé),
 // ou PW_EXECUTABLE_PATH=/chemin/vers/chromium, sinon `npx playwright install chromium` une fois.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { relative } from 'node:path';
 import { serve, launch } from './server.mjs';
+import { buildSchema } from './schema.mjs';
+import { generateApp } from './generate.mjs';
 
-const PAGES = ['index.html', 'catalog.html', 'export.html', 'examples/reservation/index.html', 'examples/reservation/reservation.html'];
+const PAGES = ['index.html', 'catalog.html', 'export.html', 'generate.html',
+  'examples/reservation/index.html', 'examples/reservation/reservation.html',
+  'examples/json/index.html', 'examples/json/reservation.html', 'examples/json/salles.html'];
+const APPS = ['examples/json/app.json']; // applications JSON dont les pages générées sont committées
 const THEMES = ['sketch', 'clean'];
 
 const server = serve(process.cwd());
@@ -17,6 +24,17 @@ const base = server.base;
 const browser = await launch();
 await mkdir('.check', { recursive: true });
 let failures = 0;
+
+// Applications JSON : pages générées à jour et sans avertissement
+for (const app of APPS) {
+  const { files, warnings } = await generateApp(app);
+  const stale = [];
+  for (const f of files) if ((await readFile(f.path, 'utf8').catch(() => '')) !== f.content) stale.push(relative(process.cwd(), f.path));
+  const problems = [...warnings, ...(stale.length ? [`pages pas à jour : ${stale.join(', ')} → npm run generate -- ${app}`] : [])];
+  console.log(`${problems.length ? '✗' : '✓'} [generate] ${app} → ${files.length} fichier(s)`);
+  problems.forEach((x) => console.log(`    ${x}`));
+  failures += problems.length;
+}
 
 for (const theme of THEMES) {
   for (const page of PAGES) {
@@ -39,6 +57,10 @@ for (const theme of THEMES) {
     if (page === 'catalog.html' && theme === THEMES[0]) {
       await writeFile('wf-reference.md', await p.evaluate(() => WF.reference()) + '\n');
       console.log('  wf-reference.md régénéré');
+      const metas = await p.evaluate(() => [...WF.registry.values()].filter((m) => m.name.startsWith('wf-'))
+        .map(({ name, description, attrs, slots }) => ({ name, description, attrs, slots })));
+      await writeFile('wf-app.schema.json', JSON.stringify(buildSchema(metas, await p.evaluate(() => WF.version)), null, 2) + '\n');
+      console.log('  wf-app.schema.json régénéré');
     }
     await ctx.close();
   }

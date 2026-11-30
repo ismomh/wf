@@ -1,0 +1,4211 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ismomh.github.io/wf/wf-app.schema.json",
+  "title": "Application wf v0.2.0",
+  "description": "Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML.",
+  "type": "object",
+  "required": [
+    "app",
+    "screens"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "app": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nom de l'application (menu, titre des pages)"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Icône du logo"
+        },
+        "theme": {
+          "type": "string",
+          "description": "Thème des pages : sketch, clean ou thème du projet"
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Thèmes du projet proposés dans la barre d'outils"
+        },
+        "lang": {
+          "type": "string",
+          "description": "Langue des pages (défaut fr)"
+        },
+        "user": {
+          "type": "string",
+          "description": "Utilisateur connecté (barre du haut)"
+        },
+        "lib": {
+          "type": "string",
+          "description": "Dossier de wf.js / wf.css : \"cdn\" (défaut, jsDelivr) ou chemin, ex. \"../../lib/\""
+        },
+        "styles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Feuilles CSS du projet"
+        },
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Scripts du projet (composants JS)"
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fichiers de composites (<wf-define>) à importer"
+        },
+        "shell": {
+          "type": "string",
+          "description": "Nom du composite de layout généré (défaut app-layout)"
+        },
+        "layout": {
+          "type": "object",
+          "description": "Attributs de <wf-layout>",
+          "additionalProperties": false,
+          "properties": {
+            "sidebar-width": {
+              "type": "number"
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ]
+            },
+            "full-header": {
+              "type": "boolean"
+            },
+            "height": {
+              "type": "number"
+            }
+          }
+        },
+        "header": {
+          "$ref": "#/$defs/nodes",
+          "description": "Contenu de la barre du haut, à droite (boutons…)"
+        },
+        "sidebar": {
+          "$ref": "#/$defs/nodes",
+          "description": "Contenu du bas du menu latéral"
+        },
+        "menu": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string",
+                "description": "Groupe du menu latéral"
+              }
+            }
+          },
+          "description": "Entrées de menu sans écran (ajoutées après les écrans)"
+        },
+        "toolbar": {
+          "type": "boolean",
+          "description": "Ajouter <wf-toolbar> aux pages (défaut true)"
+        }
+      }
+    },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "\\.html$",
+            "description": "Fichier généré, ex. index.html"
+          },
+          "title": {
+            "type": "string",
+            "description": "Titre de l'écran (page, menu)"
+          },
+          "label": {
+            "type": "string",
+            "description": "Libellé dans le menu, si différent du titre"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Icône dans le menu"
+          },
+          "group": {
+            "type": "string",
+            "description": "Groupe du menu latéral"
+          },
+          "menu": {
+            "type": "boolean",
+            "description": "Afficher dans le menu (défaut true)"
+          },
+          "theme": {
+            "type": "string",
+            "description": "Thème de cet écran (sinon celui de l'application)"
+          },
+          "crumbs": {
+            "description": "Fil d'Ariane : \"Accueil@index.html|Page\" ou liste",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "content": {
+            "$ref": "#/$defs/nodes"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nodes": {
+      "description": "Liste de nœuds : chaînes (HTML) ou composants.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/node"
+        },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/node"
+              },
+              {
+                "$ref": "#/$defs/cells"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "cells": {
+      "description": "Ligne de tableau : cellules (HTML).",
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "number"
+        ]
+      }
+    },
+    "node": {
+      "description": "Chaîne = HTML ; objet à une seule clé = composant ({ \"card\": { \"title\": \"…\", \"content\": [...] } }). Le préfixe wf- est optionnel.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/component"
+        }
+      ]
+    },
+    "slots": {
+      "type": "object",
+      "description": "Slots nommés : { \"actions\": [...] }",
+      "additionalProperties": {
+        "$ref": "#/$defs/nodes"
+      }
+    },
+    "genericBody": {
+      "description": "Composant de projet (app-*…) : attributs libres, content, slots.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            }
+          }
+        }
+      ]
+    },
+    "wf-define": {
+      "description": "Déclare un composant composite en HTML, sans JavaScript. Le premier <template> est le gabarit ; un second <template data-example> sert d'exemple au catalogue. Dans le gabarit : {{param}} et <wf-slot name=\"x\">repli</wf-slot>.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "name": {
+              "description": "Nom du composant (avec un tiret, ex. app-filter-bar)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "params": {
+              "description": "Paramètres séparés par des virgules, valeur par défaut optionnelle : titre, bouton=Valider",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "description": {
+              "description": "Description affichée dans le catalogue",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "name",
+                  "params",
+                  "description",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-import": {
+      "description": "Charge un fichier HTML de définitions (<wf-define>) partagé entre plusieurs pages. Nécessite un serveur HTTP.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "src": {
+              "description": "Chemin du fichier",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "src",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-include": {
+      "description": "Insère le contenu d'un fragment HTML (en-tête, pied de page…). Nécessite un serveur HTTP.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "src": {
+              "description": "Chemin du fragment",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "src",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-icon": {
+      "description": "Icône SVG. Liste : WF.icons ; ajout : WF.icons.nom = '<path d=\"...\"/>'.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "name": {
+              "description": "Nom de l'icône",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "size": {
+              "description": "Taille en px",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "name",
+                  "size",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-nav": {
+      "description": "Barre de navigation principale. Le contenu est placé à droite.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "brand": {
+              "description": "Nom de l'application",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "icon": {
+              "description": "Icône du logo",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "items": {
+              "description": "Entrées : Accueil@index.html|*Actif|Autre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "active": {
+              "description": "Libellé de l'entrée active (alternative à *)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "user": {
+              "description": "Utilisateur connecté",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "brand",
+                  "icon",
+                  "items",
+                  "active",
+                  "user",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-sidebar": {
+      "description": "Menu latéral vertical : logo, groupes d'entrées avec icônes, entrée active, bas de menu (contenu et utilisateur). Se place dans le slot « sidebar » de wf-layout.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "items": {
+              "description": "Entrées : # Groupe|*[home]Tableau de bord@index.html|[user]Clients@clients.html (« # » = titre de groupe, [icône] optionnelle, * = active)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "active": {
+              "description": "Libellé de l'entrée active (alternative à *)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "brand": {
+              "description": "Nom de l'application en haut du menu",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "icon": {
+              "description": "Icône du logo",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "user": {
+              "description": "Utilisateur connecté, en bas du menu",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "collapsed": {
+              "description": "Menu replié : icônes seules (libellés en info-bulle)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "items",
+                  "active",
+                  "brand",
+                  "icon",
+                  "user",
+                  "collapsed",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-layout": {
+      "description": "Squelette d'écran d'application : barre du haut, menu latéral, contenu et pied de page optionnel. À placer une fois dans un composite (ex. app-shell) réutilisé par tous les écrans.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "header": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Barre du haut (ex. wf-nav)"
+                },
+                "sidebar": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Menu latéral (ex. wf-sidebar)"
+                },
+                "footer": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Pied de page"
+                }
+              }
+            },
+            "sidebar-width": {
+              "description": "Largeur du menu latéral en px (défaut 240)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "side": {
+              "description": "Côté du menu latéral : left (défaut) ou right",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "full-header": {
+              "description": "La barre du haut couvre toute la largeur, au-dessus du menu latéral",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "height": {
+              "description": "Hauteur minimale en px (défaut 560)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "sidebar-width",
+                  "side",
+                  "full-header",
+                  "height",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-breadcrumb": {
+      "description": "Fil d'Ariane. La dernière entrée est la page courante.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "items": {
+              "description": "Entrées : Accueil@index.html|Clients@clients.html|Fiche",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "items",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-heading": {
+      "description": "Titre de page ou de section. Le contenu (boutons…) est aligné à droite.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "title": {
+              "description": "Titre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "subtitle": {
+              "description": "Sous-titre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "level": {
+              "description": "Niveau 1 à 3 (défaut 1)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "title",
+                  "subtitle",
+                  "level",
+                  "id",
+                  "class",
+                  "style",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-button": {
+      "description": "Bouton. Le contenu est le libellé ; sans libellé, bouton icône.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "primary": {
+              "description": "Variante principale",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "secondary": {
+              "description": "Variante secondaire",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "danger": {
+              "description": "Variante danger",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "ghost": {
+              "description": "Variante discrète",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "icon": {
+              "description": "Icône",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "href": {
+              "description": "Lien (rend un <a>)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "disabled": {
+              "description": "Désactivé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "block": {
+              "description": "Pleine largeur",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "primary",
+                  "secondary",
+                  "danger",
+                  "ghost",
+                  "icon",
+                  "href",
+                  "disabled",
+                  "block",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-input": {
+      "description": "Champ de saisie avec libellé. Avec rows, devient une zone de texte.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "required": {
+              "description": "Obligatoire (booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "disabled": {
+              "description": "Désactivé (booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "error": {
+              "description": "Message d'erreur (ou booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "hint": {
+              "description": "Aide sous le champ",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "type": {
+              "description": "text, email, password, number, date, time, search, tel, url",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "placeholder": {
+              "description": "Texte indicatif",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "value": {
+              "description": "Valeur",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "rows": {
+              "description": "Nombre de lignes (zone de texte)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "required",
+                  "disabled",
+                  "error",
+                  "hint",
+                  "type",
+                  "placeholder",
+                  "value",
+                  "rows",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-select": {
+      "description": "Liste déroulante avec libellé.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "required": {
+              "description": "Obligatoire (booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "disabled": {
+              "description": "Désactivé (booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "error": {
+              "description": "Message d'erreur (ou booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "hint": {
+              "description": "Aide sous le champ",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "options": {
+              "description": "Options : A|*B (sélectionnée)|C",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "placeholder": {
+              "description": "Option vide indicative",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "required",
+                  "disabled",
+                  "error",
+                  "hint",
+                  "options",
+                  "placeholder",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-checkbox": {
+      "description": "Case à cocher. Libellé via label ou contenu.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "checked": {
+              "description": "Cochée",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "disabled": {
+              "description": "Désactivée",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "checked",
+                  "disabled",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-radio": {
+      "description": "Groupe de boutons radio.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé du groupe",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "options": {
+              "description": "Options : A|*B (sélectionnée)|C",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "inline": {
+              "description": "Sur une ligne",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "options",
+                  "inline",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-switch": {
+      "description": "Interrupteur on/off.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "checked": {
+              "description": "Activé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "disabled": {
+              "description": "Désactivé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "checked",
+                  "disabled",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-card": {
+      "description": "Carte / panneau.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "actions": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Boutons en haut à droite"
+                },
+                "footer": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Pied de carte"
+                }
+              }
+            },
+            "title": {
+              "description": "Titre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "subtitle": {
+              "description": "Sous-titre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "title",
+                  "subtitle",
+                  "id",
+                  "class",
+                  "style",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-columns": {
+      "description": "Grille de colonnes égales ; chaque enfant est une colonne. Passe sur une colonne en écran étroit.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "cols": {
+              "description": "Nombre de colonnes (défaut 2)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "card": {
+              "description": "Chaque colonne prend un style de carte",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "gap": {
+              "description": "Espacement en px",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "cols",
+                  "card",
+                  "gap",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-col": {
+      "description": "Colonne optionnelle dans wf-columns, avec titre et étendue.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "title": {
+              "description": "Titre de la colonne",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "span": {
+              "description": "Nombre de colonnes occupées",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "title",
+                  "span",
+                  "id",
+                  "class",
+                  "style",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-row": {
+      "description": "Ligne horizontale (barre d'outils, filtres, boutons).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "align": {
+              "description": "start (défaut), center, end, between",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "align",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-table": {
+      "description": "Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et composants autorisés). Sans contenu : rangées fictives.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "columns": {
+              "description": "En-têtes : Nom|E-mail|Statut",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "rows": {
+              "description": "Nombre de rangées fictives (défaut 3)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "selectable": {
+              "description": "Colonne de cases à cocher",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "paged": {
+              "description": "Pagination",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "total": {
+              "description": "Total affiché dans la pagination",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "empty": {
+              "description": "Message d'état vide (affiché si aucune ligne)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "columns",
+                  "rows",
+                  "selectable",
+                  "paged",
+                  "total",
+                  "empty",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-badge": {
+      "description": "Pastille de statut.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "variant": {
+              "description": "neutral (défaut), success, warning, error, info",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "variant",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-alert": {
+      "description": "Message d'alerte.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "variant": {
+              "description": "info (défaut), success, warning, error",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "title": {
+              "description": "Titre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "variant",
+                  "title",
+                  "id",
+                  "class",
+                  "style",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-note": {
+      "description": "Annotation de conception (post-it). Masquable via la barre d'outils.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "author": {
+              "description": "Auteur",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Étiquette (défaut « Note »)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "author",
+                  "label",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-kpi": {
+      "description": "Indicateur chiffré.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "value": {
+              "description": "Valeur",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "trend": {
+              "description": "Tendance : +8 %, -3 %, ou texte",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "icon": {
+              "description": "Icône",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "value",
+                  "trend",
+                  "icon",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-placeholder": {
+      "description": "Zone réservée (image, graphique, carte, vidéo, avatar) ou lignes de texte fictives.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "kind": {
+              "description": "image (défaut), chart, map, video, avatar, text",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Légende",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "height": {
+              "description": "Hauteur en px (défaut 140)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "lines": {
+              "description": "Nombre de lignes (kind=\"text\")",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "kind",
+                  "label",
+                  "height",
+                  "lines",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-tabs": {
+      "description": "Onglets cliquables. Enfants <wf-tab label=\"…\">, ou attribut items pour un simple sélecteur.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "items": {
+              "description": "Onglets sans panneau : A|*B|C",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "items",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-tab": {
+      "description": "Panneau d'onglet (enfant de wf-tabs).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Libellé de l'onglet",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "active": {
+              "description": "Onglet affiché au départ",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "active",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-modal": {
+      "description": "Fenêtre modale, dessinée dans la page (illustration d'état).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "actions": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Boutons du pied"
+                }
+              }
+            },
+            "title": {
+              "description": "Titre",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "title",
+                  "id",
+                  "class",
+                  "style",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-toolbar": {
+      "description": "Barre d'outils flottante du lecteur : thème, affichage des notes, lien vers le catalogue.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "catalog": {
+              "description": "Lien vers le catalogue",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "themes": {
+              "description": "Thèmes proposés : sketch|clean|marque (défaut : sketch, clean et ceux de <html data-wf-themes>)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "catalog",
+                  "themes",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "component": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "define": {
+          "$ref": "#/$defs/wf-define"
+        },
+        "wf-define": {
+          "$ref": "#/$defs/wf-define"
+        },
+        "import": {
+          "$ref": "#/$defs/wf-import"
+        },
+        "wf-import": {
+          "$ref": "#/$defs/wf-import"
+        },
+        "include": {
+          "$ref": "#/$defs/wf-include"
+        },
+        "wf-include": {
+          "$ref": "#/$defs/wf-include"
+        },
+        "icon": {
+          "$ref": "#/$defs/wf-icon"
+        },
+        "wf-icon": {
+          "$ref": "#/$defs/wf-icon"
+        },
+        "nav": {
+          "$ref": "#/$defs/wf-nav"
+        },
+        "wf-nav": {
+          "$ref": "#/$defs/wf-nav"
+        },
+        "sidebar": {
+          "$ref": "#/$defs/wf-sidebar"
+        },
+        "wf-sidebar": {
+          "$ref": "#/$defs/wf-sidebar"
+        },
+        "layout": {
+          "$ref": "#/$defs/wf-layout"
+        },
+        "wf-layout": {
+          "$ref": "#/$defs/wf-layout"
+        },
+        "breadcrumb": {
+          "$ref": "#/$defs/wf-breadcrumb"
+        },
+        "wf-breadcrumb": {
+          "$ref": "#/$defs/wf-breadcrumb"
+        },
+        "heading": {
+          "$ref": "#/$defs/wf-heading"
+        },
+        "wf-heading": {
+          "$ref": "#/$defs/wf-heading"
+        },
+        "button": {
+          "$ref": "#/$defs/wf-button"
+        },
+        "wf-button": {
+          "$ref": "#/$defs/wf-button"
+        },
+        "input": {
+          "$ref": "#/$defs/wf-input"
+        },
+        "wf-input": {
+          "$ref": "#/$defs/wf-input"
+        },
+        "select": {
+          "$ref": "#/$defs/wf-select"
+        },
+        "wf-select": {
+          "$ref": "#/$defs/wf-select"
+        },
+        "checkbox": {
+          "$ref": "#/$defs/wf-checkbox"
+        },
+        "wf-checkbox": {
+          "$ref": "#/$defs/wf-checkbox"
+        },
+        "radio": {
+          "$ref": "#/$defs/wf-radio"
+        },
+        "wf-radio": {
+          "$ref": "#/$defs/wf-radio"
+        },
+        "switch": {
+          "$ref": "#/$defs/wf-switch"
+        },
+        "wf-switch": {
+          "$ref": "#/$defs/wf-switch"
+        },
+        "card": {
+          "$ref": "#/$defs/wf-card"
+        },
+        "wf-card": {
+          "$ref": "#/$defs/wf-card"
+        },
+        "columns": {
+          "$ref": "#/$defs/wf-columns"
+        },
+        "wf-columns": {
+          "$ref": "#/$defs/wf-columns"
+        },
+        "col": {
+          "$ref": "#/$defs/wf-col"
+        },
+        "wf-col": {
+          "$ref": "#/$defs/wf-col"
+        },
+        "row": {
+          "$ref": "#/$defs/wf-row"
+        },
+        "wf-row": {
+          "$ref": "#/$defs/wf-row"
+        },
+        "table": {
+          "$ref": "#/$defs/wf-table"
+        },
+        "wf-table": {
+          "$ref": "#/$defs/wf-table"
+        },
+        "badge": {
+          "$ref": "#/$defs/wf-badge"
+        },
+        "wf-badge": {
+          "$ref": "#/$defs/wf-badge"
+        },
+        "alert": {
+          "$ref": "#/$defs/wf-alert"
+        },
+        "wf-alert": {
+          "$ref": "#/$defs/wf-alert"
+        },
+        "note": {
+          "$ref": "#/$defs/wf-note"
+        },
+        "wf-note": {
+          "$ref": "#/$defs/wf-note"
+        },
+        "kpi": {
+          "$ref": "#/$defs/wf-kpi"
+        },
+        "wf-kpi": {
+          "$ref": "#/$defs/wf-kpi"
+        },
+        "placeholder": {
+          "$ref": "#/$defs/wf-placeholder"
+        },
+        "wf-placeholder": {
+          "$ref": "#/$defs/wf-placeholder"
+        },
+        "tabs": {
+          "$ref": "#/$defs/wf-tabs"
+        },
+        "wf-tabs": {
+          "$ref": "#/$defs/wf-tabs"
+        },
+        "tab": {
+          "$ref": "#/$defs/wf-tab"
+        },
+        "wf-tab": {
+          "$ref": "#/$defs/wf-tab"
+        },
+        "modal": {
+          "$ref": "#/$defs/wf-modal"
+        },
+        "wf-modal": {
+          "$ref": "#/$defs/wf-modal"
+        },
+        "toolbar": {
+          "$ref": "#/$defs/wf-toolbar"
+        },
+        "wf-toolbar": {
+          "$ref": "#/$defs/wf-toolbar"
+        }
+      },
+      "patternProperties": {
+        "^[a-z][a-z0-9]*-[a-z0-9-]+$": {
+          "$ref": "#/$defs/genericBody"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
