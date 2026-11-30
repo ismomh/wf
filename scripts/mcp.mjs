@@ -3,7 +3,7 @@
 // Donne à un assistant IA (Claude Code, Claude Desktop…) la référence des composants, la génération
 // d'écrans depuis un JSON et l'export PNG / PDF. Les fichiers sont lus et écrits sous le dossier courant.
 //
-// Claude Code : claude mcp add wf -- node /chemin/vers/wf/scripts/mcp.mjs
+// Claude Code : claude mcp add wf -- wf mcp   (après npm install -g github:ismomh/wf)
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

@@ -14,7 +14,7 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `wf-app.schema.json` — JSON Schema du format « application en JSON », **généré** par `npm run check` depuis le registre (`scripts/schema.mjs`).
 - `examples/reservation/` — projet d'exemple : composites déclaratifs (`components.html`), composants JS (`app.js`, `app.css`), deux écrans.
 - `examples/json/` — la même application décrite en JSON (`app.json`) ; les pages sont **générées** (`npm run generate -- examples/json/app.json`) et committées : `npm run check` échoue si elles ne sont pas à jour.
-- `scripts/wf.mjs` — commande unique `wf <init|generate|serve|export|mcp>` (bin du paquet npm `wf-wireframes`) ; chaque sous-commande est un script autonome :
+- `scripts/wf.mjs` — commande unique `wf <init|generate|serve|export|mcp>` (installable sans npm publié : `npm install -g github:ismomh/wf`, ou `npx --package github:ismomh/wf wf …`) ; chaque sous-commande est un script autonome :
   `init.mjs` (nouveau projet), `generate.mjs` (pages depuis JSON / YAML, `--watch`, carte `flow.html`), `serve.mjs` (serveur avec rechargement),
   `export.mjs` (PNG / PDF), `mcp.mjs` (serveur MCP sans dépendance : JSON-RPC sur stdio).
 - `scripts/check.mjs` — vérification Playwright ; `scripts/server.mjs` — serveur HTTP (rechargement optionnel) et lancement de Chromium (Playwright chargé à la demande) ; `scripts/schema.mjs` — construction du schéma.

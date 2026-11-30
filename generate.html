@@ -158,7 +158,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
     libellé de menu contenant <code>|</code> ou <code>@</code> | <code>"title": "A|B"</code>
   </wf-table>
 
-  <wf-alert variant="info" title="Avec un assistant IA :">le serveur MCP de wf (<code>claude mcp add wf -- node chemin/vers/wf/scripts/mcp.mjs</code>) lui donne la référence et un outil <code>wf_generate</code> qui écrit le JSON, génère les pages et renvoie les avertissements à corriger.</wf-alert>
+  <wf-alert variant="info" title="Avec un assistant IA :">le serveur MCP de wf (<code>claude mcp add wf -- wf mcp</code>, après <code>npm install -g github:ismomh/wf</code>) lui donne la référence et un outil <code>wf_generate</code> qui écrit le JSON, génère les pages et renvoie les avertissements à corriger.</wf-alert>
 
   <wf-note>Pour un LLM : donnez-lui <code>wf-reference.md</code> (section « Application entière en JSON ») et demandez un <code>app.json</code> ; le schéma peut aussi contraindre sa sortie.</wf-note>
 
