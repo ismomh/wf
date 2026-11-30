@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr" data-wf-theme="clean">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wf — export PNG / PDF</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logo.png" type="image/png" sizes="512x512">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="stylesheet" href="lib/wf.css">
+  <script src="lib/wf.js" defer></script>
+  <style>
+    body { max-width: 960px; margin: 0 auto; }
+    pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.55; background: #1f2430; color: #e6e6e6; border-radius: 8px; }
+    .doc-text { margin: 0 0 var(--wf-gap); max-width: 72ch; }
+    wf-table code { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <wf-nav brand="wf" icon="edit" items="Accueil@index.html|Catalogue@catalog.html|*Export@export.html|Exemple@examples/reservation/index.html"></wf-nav>
+
+  <wf-heading title="Export PNG / PDF"
+              subtitle="Transformer des wireframes en images ou en PDF pour les partager, les commenter ou les joindre à un document.">
+    <wf-button href="https://github.com/ismomh/wf#export-png--pdf">Voir le README</wf-button>
+  </wf-heading>
+
+  <wf-alert variant="info" title="Prérequis :">l'export tourne en local avec Node.js et Playwright (pas dans le navigateur). Dans le dépôt : <code>npm install</code>, puis un Chromium : <code>npx playwright install chromium</code>, ou Chrome déjà installé avec <code>PW_CHANNEL=chrome</code>, ou n'importe quel Chromium avec <code>PW_EXECUTABLE_PATH=/chemin/vers/chromium</code>.</wf-alert>
+
+  <wf-columns cols="3" card>
+    <wf-col title="PNG">Une image pleine page par écran, en densité ×2 par défaut. Idéal pour un ticket, une revue ou un message.</wf-col>
+    <wf-col title="PDF">Un PDF par écran, sur une seule page à la taille du contenu, ou paginé en A4, A3, letter…</wf-col>
+    <wf-col title="PDF unique">Avec <code>--single</code> : un seul PDF, une page par écran, des signets et des liens entre écrans cliquables dans le PDF.</wf-col>
+  </wf-columns>
+
+  <wf-heading level="2" title="Exemples"></wf-heading>
+
+  <wf-tabs>
+    <wf-tab label="Un dossier en PNG" active>
+<pre><code># toutes les pages .html du dossier (les fragments chargés par &lt;wf-import&gt; sont ignorés)
+npm run export -- examples/reservation
+
+# → export/examples/reservation/index.png, export/examples/reservation/reservation.png</code></pre>
+    </wf-tab>
+    <wf-tab label="PNG + PDF, deux thèmes">
+<pre><code>npm run export -- examples/reservation/index.html -f png,pdf -t sketch,clean
+
+# → index-sketch.png, index-sketch.pdf, index-clean.png, index-clean.pdf</code></pre>
+    </wf-tab>
+    <wf-tab label="PDF unique navigable">
+<pre><code>npm run export -- examples/reservation -f pdf --single --name reservation
+
+# → export/reservation.pdf : une page par écran, liens internes, signets</code></pre>
+    </wf-tab>
+    <wf-tab label="A4 pour impression">
+<pre><code>npm run export -- maquette.html -f pdf --paper a4 --landscape --no-notes</code></pre>
+    </wf-tab>
+    <wf-tab label="Liens vers le site">
+<pre><code># les liens entre pages pointent vers la version en ligne de la maquette
+npm run export -- examples -f pdf --base-url https://ismomh.github.io/wf/</code></pre>
+    </wf-tab>
+  </wf-tabs>
+
+  <wf-heading level="2" title="Options"></wf-heading>
+
+  <wf-table columns="Option|Rôle|Défaut">
+    <code>-f, --format</code> | <code>png</code>, <code>pdf</code> ou <code>png,pdf</code> | <code>png</code>
+    <code>-t, --theme</code> | <code>sketch</code>, <code>clean</code> ou <code>sketch,clean</code> ; un fichier par thème, suffixé <code>-sketch</code> / <code>-clean</code> | thème de la page
+    <code>-o, --out</code> | dossier de sortie ; l'arborescence des pages est conservée | <code>export/</code>
+    <code>-w, --width</code> | largeur de la fenêtre, en pixels | <code>1280</code>
+    <code>-s, --scale</code> | densité des PNG (2 = rétina) | <code>2</code>
+    <code>--paper</code> | PDF paginé : <code>a4</code>, <code>a3</code>, <code>letter</code>… | une page à la taille du contenu
+    <code>--landscape</code> | PDF paginé en paysage | portrait
+    <code>--single</code> | un seul PDF pour toutes les pages | un PDF par page
+    <code>--name</code> | nom du PDF unique | <code>maquette</code>
+    <code>--base-url</code> | adresse en ligne vers laquelle pointent les liens entre pages | liens retirés
+    <code>--no-notes</code> | masque les <code>&lt;wf-note&gt;</code> | notes affichées
+    <code>--toolbar</code> | garde la barre <code>&lt;wf-toolbar&gt;</code> | masquée
+    <code>-h, --help</code> | affiche l'aide | —
+  </wf-table>
+
+  <wf-heading level="2" title="Ce qui est exporté"></wf-heading>
+
+  <p class="doc-text">Les pages passées en argument (fichiers, dossiers ou URL) sont servies en HTTP depuis le dossier courant : <code>&lt;wf-import&gt;</code> et <code>&lt;wf-include&gt;</code> fonctionnent donc comme dans le navigateur. L'export attend que tous les composants soient rendus, puis capture la page telle qu'elle s'affiche.</p>
+
+  <wf-columns cols="2">
+    <wf-col title="Inclus">Le rendu de chaque écran dans son thème, les styles du projet (<code>app.css</code>…), les composites <code>&lt;wf-define&gt;</code> et les composants JS.</wf-col>
+    <wf-col title="Non inclus">L'interactivité : onglets non actifs, modale fermée, saisies… Le PDF montre l'état affiché au chargement. La barre <code>&lt;wf-toolbar&gt;</code> est masquée par défaut.</wf-col>
+  </wf-columns>
+
+  <wf-heading level="2" title="Liens dans les PDF"></wf-heading>
+
+  <p class="doc-text">Le serveur local utilisé pendant l'export n'existe plus ensuite : les liens entre pages sont donc réécrits selon les options.</p>
+
+  <wf-table columns="Lien vers…|Par défaut|--base-url|--single">
+    un écran inclus dans l'export | retiré | page en ligne | <wf-badge variant="success">page du PDF</wf-badge>
+    une autre page de la maquette | retiré | page en ligne | page en ligne si <code>--base-url</code>, sinon retiré
+    un site externe, un e-mail | <wf-badge variant="success">conservé</wf-badge> | <wf-badge variant="success">conservé</wf-badge> | <wf-badge variant="success">conservé</wf-badge>
+  </wf-table>
+
+  <wf-note>Avec <code>--single</code>, les signets du PDF reprennent le titre de chaque écran (le <code>&lt;h1&gt;</code> de <code>wf-heading</code>, sinon le <code>&lt;title&gt;</code> de la page) et ses sous-titres.</wf-note>
+
+  <wf-heading level="2" title="Codes de sortie"></wf-heading>
+
+  <wf-table columns="Code|Signification">
+    <code>0</code> | tout est exporté, sans erreur
+    <code>1</code> | export fait, mais au moins une page a une erreur JavaScript, un composant en erreur (<code>.wf-broken</code>) ou n'a pas pu être chargée
+    <code>2</code> | erreur d'usage : argument manquant, option invalide, fichier introuvable
+  </wf-table>
+
+  <wf-heading level="2" title="Depuis un autre projet"></wf-heading>
+
+  <p class="doc-text">La commande sert les pages depuis le dossier où elle est lancée : placez-vous à la racine de votre projet de maquettes.</p>
+
+<pre><code># en appelant le script du dépôt wf (cloné, avec npm install)
+node chemin/vers/wf/scripts/export.mjs maquettes/ -f png,pdf
+
+# ou une fois pour toutes : npm link dans le dépôt wf, puis partout
+wf-export maquettes/ -f pdf --single</code></pre>
+
+  <wf-toolbar catalog="catalog.html"></wf-toolbar>
+</body>
+</html>
