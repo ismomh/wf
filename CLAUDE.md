@@ -50,4 +50,15 @@ npm run serve                       # http://localhost:3000
 ## Git
 
 - Une branche par changement, messages de commit en français à l'impératif (« Ajoute wf-stepper »).
-- Mettre à jour `README.md` quand l'API publique change, et la version dans `lib/wf.js`, `lib/wf.css`, `package.json` lors d'une release.
+- Mettre à jour `README.md` quand l'API publique change.
+- Le site GitHub Pages est construit par `.github/workflows/pages.yml`, qui copie une liste fixe de fichiers et dossiers : y ajouter tout nouveau dossier à publier (ex. `assets/`).
+
+## Release
+
+Versions en semver, tag `vX.Y.Z` ; le CDN jsDelivr sert ensuite `https://cdn.jsdelivr.net/gh/ismomh/wf@X.Y.Z/lib/...`.
+
+1. Sur une branche, mettre la nouvelle version dans `lib/wf.js` (`WF.version` et l'en-tête `/*!`), `lib/wf.css` (en-tête `/*!`) et `package.json`.
+2. Remplacer `@<ancienne version>` par `@X.Y.Z` dans les liens CDN de la section « Démarrer » du `README.md` (le badge de version se met à jour seul depuis la dernière release).
+3. `npm run check` (régénère `wf-reference.md`, qui porte le numéro de version), committer, PR, fusion dans `main`.
+4. Publier la release depuis GitHub (Releases → Draft a new release, tag `vX.Y.Z` sur `main`) ou avec `gh release create vX.Y.Z --target main`.
+   Une session Claude Code cloud ne peut ni pousser de tag ni créer de release : rédiger les notes et laisser l'utilisateur publier.
