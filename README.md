@@ -41,8 +41,8 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <!doctype html>
 <html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.1.0/lib/wf.css">
-<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.1.0/lib/wf.js" defer></script>   <!-- defer est important -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.2.0/lib/wf.css">
+<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.2.0/lib/wf.js" defer></script>   <!-- defer est important -->
 
 <wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
 <wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
@@ -51,7 +51,7 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <wf-toolbar></wf-toolbar>
 ```
 
-`@0.1.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.1` suit automatiquement les correctifs 0.1.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
+`@0.2.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.2` suit automatiquement les correctifs 0.2.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
 
 ### En local
 
