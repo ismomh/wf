@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Point d'entrée unique : wf <commande> [options]  (npx wf-wireframes <commande> une fois publié sur npm)
+// Point d'entrée unique : wf <commande> [options]
+// Installation : npm install -g github:ismomh/wf ; sans installation : npx --package github:ismomh/wf wf <commande>
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

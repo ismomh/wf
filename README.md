@@ -78,11 +78,14 @@ Pour vérifier : `npm install` puis `PW_CHANNEL=chrome npm run check` (ou `npx p
 ### Nouveau projet : `wf init`
 
 ```bash
-node chemin/vers/wf/scripts/wf.mjs init mes-maquettes --name "Mon app"   # ou : npx wf-wireframes init …, une fois publié sur npm
+npm install -g github:ismomh/wf   # installe la commande wf depuis GitHub (une fois ; npm install -g github:ismomh/wf#v0.4.0 pour une version précise)
+wf init mes-maquettes --name "Mon app"
 cd mes-maquettes
 wf serve                          # aperçu avec rechargement automatique
 wf generate app.json --watch      # régénère les pages à chaque modification du JSON
 ```
+
+Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` (npm télécharge wf depuis GitHub pour l'occasion).
 
 `wf init` crée `app.json` (deux écrans d'exemple : annotations, étapes, modale cliquable), `theme.css` (thème du projet) et génère les pages.
 Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page sans import s'ouvre aussi en `file://`.
@@ -280,7 +283,7 @@ Depuis un autre projet : `node chemin/vers/wf/scripts/export.mjs mes-pages/` (ou
 
 ## Commandes
 
-Une seule commande, `wf` (`node scripts/wf.mjs`, ou `npx wf-wireframes` une fois le paquet publié sur npm) :
+Une seule commande, `wf` : installée avec `npm install -g github:ismomh/wf`, lancée sans installation avec `npx --package github:ismomh/wf wf <commande>`, ou depuis un clone avec `node scripts/wf.mjs` :
 
 | Commande | Rôle |
 |---|---|
@@ -297,7 +300,8 @@ Dans ce dépôt, les mêmes commandes existent en `npm run init|generate|serve|e
 `wf mcp` est un serveur [MCP](https://modelcontextprotocol.io) sans dépendance : un assistant (Claude Code, Claude Desktop…) peut lire la référence des composants, écrire une application en JSON, la générer et l'exporter, dans le dossier où il est lancé.
 
 ```bash
-claude mcp add wf -- node /chemin/vers/wf/scripts/mcp.mjs
+claude mcp add wf -- wf mcp                                          # après npm install -g github:ismomh/wf
+claude mcp add wf -- npx --yes --package github:ismomh/wf wf mcp     # ou sans installation
 ```
 
 Outils : `wf_reference` (référence complète), `wf_components` (liste ou détail d'un composant), `wf_generate` (écrit `app.json` et génère les pages ; renvoie les avertissements à corriger), `wf_export` (PNG / PDF).
