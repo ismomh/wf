@@ -23,6 +23,7 @@ wf/
 ├── catalog.html           # catalogue généré depuis le registre
 ├── wf-reference.md        # référence pour LLM (générée par npm run check)
 ├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
+├── scripts/export.mjs     # CLI d'export PNG / PDF
 └── examples/reservation/  # projet d'exemple
     ├── components.html    # composites déclaratifs (<wf-define>)
     ├── app.js / app.css   # composants de projet en JS (app-*)
@@ -136,6 +137,31 @@ Chaque composant déclaré (bibliothèque, `<wf-define>` ou `WF.define()`) s'ins
 
 - `catalog.html` liste tous les composants avec attributs, rendu et code ;
 - `WF.reference()` produit `wf-reference.md` (bouton dans le catalogue) : donnez ce fichier à un LLM pour qu'il écrive des maquettes avec **vos** composants.
+
+## Export PNG / PDF
+
+Pour partager une maquette ou l'insérer dans un document. Prérequis : `npm install` et un Chromium (comme pour `npm run check`).
+
+```bash
+npm run export -- examples/reservation                                      # toutes les pages du dossier, en PNG
+npm run export -- examples/reservation/index.html -f png,pdf -t sketch,clean
+npm run export -- maquette.html -f pdf --paper a4 --landscape --no-notes
+```
+
+| Option | Rôle | Défaut |
+|---|---|---|
+| `-f, --format` | `png`, `pdf` ou `png,pdf` | `png` |
+| `-t, --theme` | `sketch`, `clean` ou `sketch,clean` (un fichier par thème, suffixé `-sketch` / `-clean`) | thème de la page |
+| `-o, --out` | dossier de sortie (arborescence des pages conservée) | `export/` |
+| `-w, --width` | largeur de la fenêtre, en px | `1280` |
+| `-s, --scale` | densité des PNG | `2` |
+| `--paper` | PDF paginé (`a4`, `a3`, `letter`…) au lieu d'une seule page à la taille du contenu | — |
+| `--landscape` | PDF paginé en paysage | — |
+| `--no-notes` | masque les `<wf-note>` | notes affichées |
+| `--toolbar` | garde la barre `<wf-toolbar>` | masquée |
+
+Les pages sont servies en HTTP depuis le dossier courant (donc `<wf-import>` fonctionne) ; on peut aussi passer une URL. Un dossier exporte ses pages `.html` en ignorant les fragments sans `<html>` (ceux chargés par `<wf-import>`). La commande sort en erreur (code 1) si une page a une erreur JavaScript ou un composant `.wf-broken`, sans empêcher l'export.
+Depuis un autre projet : `node chemin/vers/wf/scripts/export.mjs mes-pages/` (ou `npm link` dans `wf`, puis `wf-export mes-pages/`).
 
 ## Thèmes
 

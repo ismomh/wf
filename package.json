@@ -5,9 +5,13 @@
   "license": "MIT",
   "private": true,
   "type": "module",
+  "bin": {
+    "wf-export": "scripts/export.mjs"
+  },
   "scripts": {
     "serve": "npx --yes serve -l 3000 .",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "export": "node scripts/export.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"
