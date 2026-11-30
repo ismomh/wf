@@ -7,6 +7,7 @@
 //   npm run export -- examples/reservation
 //   npm run export -- examples/reservation/index.html -f png,pdf -t sketch,clean
 //   npm run export -- maquette.html -f pdf --paper a4 --landscape --no-notes
+//   npm run export -- examples/reservation -f pdf --single     (un seul PDF navigable)
 import { parseArgs } from 'node:util';
 import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -23,6 +24,9 @@ Usage : npm run export -- <page.html | dossier | URL>... [options]
   -s, --scale <n>        densité des PNG (2 = rétina)            (défaut : 2)
       --paper <format>   PDF paginé : a4, a3, letter…            (défaut : une seule page à la taille du contenu)
       --landscape        PDF paginé en paysage
+      --single           un seul PDF pour toutes les pages (une page PDF par écran, signets,
+                         liens entre écrans cliquables à l'intérieur du PDF)
+      --name <nom>       nom du PDF unique                       (défaut : maquette)
       --base-url <url>   PDF : les liens vers les pages locales pointent vers cette adresse
                          (ex. https://moi.github.io/maquettes/) ; sans elle, ils sont retirés
       --no-notes         masque les <wf-note>
@@ -50,6 +54,8 @@ try {
       paper: { type: 'string' },
       landscape: { type: 'boolean', default: false },
       'base-url': { type: 'string' },
+      single: { type: 'boolean', default: false },
+      name: { type: 'string', default: 'maquette' },
       'no-notes': { type: 'boolean', default: false },
       toolbar: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -69,11 +75,13 @@ for (const f of formats) if (!['png', 'pdf'].includes(f)) fail(`format inconnu :
 for (const t of themes) if (t && !['sketch', 'clean'].includes(t)) fail(`thème inconnu : ${t} (sketch ou clean)`);
 if (!(width > 0)) fail(`largeur invalide : ${o.width}`);
 if (!(scale > 0)) fail(`densité invalide : ${o.scale}`);
+if (o.single && !formats.includes('pdf')) fail('--single produit un PDF : ajouter -f pdf (ou -f png,pdf).');
 let baseUrl = null;
 if (o['base-url']) {
   try { baseUrl = new URL(o['base-url'].replace(/\/?$/, '/')).href; } catch { fail(`URL invalide : ${o['base-url']}`); }
 }
 
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROOT = process.cwd();
 const OUT = resolve(o.out);
 
@@ -114,10 +122,14 @@ const server = serve(ROOT);
 const browser = await launch();
 let warnings = 0;
 let count = 0;
+const pageUrl = (page) => page.url || server.base + encodeURI(page.file);
+// --single : écrans rendus à assembler, et adresse de chaque page → son rang (pour les liens internes)
+const screens = [];
+const targets = Object.fromEntries(pages.map((page, i) => [new URL(pageUrl(page)).href.replace(/#.*$/, ''), i]));
 
 try {
-  for (const page of pages) {
-    for (const theme of themes) {
+  for (const [pi, page] of pages.entries()) {
+    for (const [ti, theme] of themes.entries()) {
       const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: scale });
       await ctx.addInitScript(({ theme, hideNotes }) => {
         try {
@@ -131,7 +143,7 @@ try {
       p.on('console', (m) => { if (m.type() === 'error') problems.push(`console : ${m.text()}`); });
 
       const label = `${page.file || page.url}${theme ? ` [${theme}]` : ''}`;
-      const res = await p.goto(page.url || server.base + encodeURI(page.file), { waitUntil: 'networkidle' }).catch((e) => e);
+      const res = await p.goto(pageUrl(page), { waitUntil: 'networkidle' }).catch((e) => e);
       if (res instanceof Error || (res && !res.ok())) {
         console.log(`✗ ${label} : ${res instanceof Error ? res.message : `HTTP ${res.status()}`}`);
         warnings++;
@@ -151,7 +163,12 @@ try {
         await p.screenshot({ path: `${base}.png`, fullPage: true });
         written.push(`${base}.png`);
       }
-      if (formats.includes('pdf')) {
+      if (formats.includes('pdf') && o.single) {
+        const id = `wf-ecran-${pi * themes.length + ti}`;
+        const screen = await p.evaluate(extractScreen, { id, local: server.base, baseUrl, targets, T: themes.length, ti, toolbar: o.toolbar });
+        screens.push({ id, ...screen });
+        written.push(`écran ${screens.length} de ${o.name}.pdf`);
+      } else if (formats.includes('pdf')) {
         await p.emulateMedia({ media: 'screen' }); // garder le rendu écran (couleurs, fonds)
         // Les liens vers les pages locales visent le serveur temporaire : les réécrire vers --base-url
         // ou les retirer, pour ne pas laisser de liens morts dans le PDF. Les liens externes restent.
@@ -172,12 +189,29 @@ try {
         await p.pdf(pdf);
         written.push(`${base}.pdf${links ? ` (${links} lien(s))` : ''}`);
       }
-      count += written.length;
-      console.log(`${problems.length ? '!' : '✓'} ${label} → ${written.map((w) => relative(ROOT, w)).join(', ')}`);
+      count += written.filter((w) => !w.startsWith('écran')).length;
+      console.log(`${problems.length ? '!' : '✓'} ${label} → ${written.map((w) => (w.startsWith('écran') ? w : relative(ROOT, w))).join(', ')}`);
       problems.forEach((x) => console.log(`    ${x}`));
       warnings += problems.length;
       await ctx.close();
     }
+  }
+  if (screens.length) {
+    const file = join(OUT, `${o.name.replace(/\.pdf$/i, '')}.pdf`);
+    await mkdir(dirname(file), { recursive: true });
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    const p = await ctx.newPage();
+    await p.setContent(assemble(screens), { waitUntil: 'load' });
+    await p.evaluate(() => document.fonts.ready);
+    await p.emulateMedia({ media: 'screen' });
+    const pdf = { path: file, printBackground: true, outline: true, tagged: true };
+    if (o.paper) Object.assign(pdf, { format: o.paper, landscape: o.landscape, margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
+    else pdf.preferCSSPageSize = true;
+    await p.pdf(pdf);
+    await ctx.close();
+    count++;
+    const internal = screens.reduce((n, sc) => n + sc.internal, 0);
+    console.log(`✓ ${screens.length} écran(s) → ${relative(ROOT, file)} (${internal} lien(s) interne(s))`);
   }
 } finally {
   await browser.close();
@@ -186,3 +220,77 @@ try {
 
 console.log(`\n${count} fichier(s) dans ${relative(ROOT, OUT) || '.'}${warnings ? ` — ${warnings} avertissement(s)` : ''}`);
 process.exit(warnings ? 1 : 0);
+
+// --- --single : extraction d'un écran (exécutée dans la page) ----------------
+// Le rendu est en light DOM avec une feuille CSS globale : le HTML rendu + les feuilles de style
+// suffisent à le reproduire. On ne recharge pas wf.js (les composants se re-rendraient).
+function extractScreen({ id, local, baseUrl, targets, T, ti, toolbar }) {
+  const prefix = `${id}-`;
+  const clone = document.body.cloneNode(true);
+  clone.querySelectorAll('script, template, wf-define').forEach((e) => e.remove());
+  if (!toolbar) clone.querySelectorAll('wf-toolbar').forEach((e) => e.remove());
+  if (document.documentElement.classList.contains('wf-hide-notes')) clone.querySelectorAll('wf-note').forEach((e) => e.remove());
+  clone.querySelectorAll('[src]').forEach((e) => e.setAttribute('src', new URL(e.getAttribute('src'), document.baseURI).href));
+  // Identifiants préfixés : plusieurs écrans cohabitent dans le même document.
+  clone.querySelectorAll('[id]').forEach((e) => { e.id = prefix + e.id; });
+  for (const a of ['for', 'list', 'aria-labelledby', 'aria-describedby', 'aria-controls']) {
+    clone.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, e.getAttribute(a).trim().split(/\s+/).map((x) => prefix + x).join(' ')));
+  }
+  // Liens : vers un écran exporté → lien interne au PDF ; autre page locale → --base-url ou retiré ; externe → conservé.
+  let internal = 0;
+  for (const a of clone.querySelectorAll('a[href]')) {
+    const raw = a.getAttribute('href');
+    if (raw.startsWith('#')) {
+      if (raw.length > 1) a.setAttribute('href', `#${prefix}${raw.slice(1)}`); else a.removeAttribute('href');
+      continue;
+    }
+    const u = new URL(raw, document.baseURI);
+    const hash = u.hash.slice(1);
+    u.hash = '';
+    let key = u.href;
+    if (key.endsWith('/')) key += 'index.html';
+    if (key in targets) {
+      const target = `wf-ecran-${targets[key] * T + ti}`;
+      a.setAttribute('href', `#${target}${hash ? `-${hash}` : ''}`);
+      internal++;
+    } else if (u.href.startsWith(local)) {
+      if (baseUrl) a.setAttribute('href', baseUrl + u.href.slice(local.length) + (hash ? `#${hash}` : ''));
+      else a.removeAttribute('href');
+    } else a.setAttribute('href', u.href + (hash ? `#${hash}` : ''));
+  }
+  const cs = getComputedStyle(document.body);
+  const props = ['padding', 'background-color', 'background-image', 'background-size', 'background-position', 'background-repeat',
+    'font-family', 'font-size', 'line-height', 'color'];
+  return {
+    html: clone.innerHTML,
+    sheets: [...document.querySelectorAll('link[rel~="stylesheet"]')].map((l) => l.href),
+    styles: [...document.querySelectorAll('style')].map((st) => st.textContent),
+    bodyStyle: props.map((k) => `${k}: ${cs.getPropertyValue(k)}`).join('; '),
+    theme: document.documentElement.dataset.wfTheme || '',
+    lang: document.documentElement.lang || '',
+    title: document.title,
+    hasH1: !!clone.querySelector('h1'),
+    height: Math.ceil(document.documentElement.scrollHeight),
+    internal,
+  };
+}
+
+// --- --single : document unique, une section (= une page PDF) par écran -------
+function assemble(list) {
+  const sheets = [...new Set(list.flatMap((sc) => sc.sheets))];
+  const styles = [...new Set(list.flatMap((sc) => sc.styles))];
+  const css = [
+    'html, body { margin: 0 !important; padding: 0 !important; background: none !important; }',
+    `.wf-ecran { box-sizing: border-box; position: relative; overflow: hidden; break-after: page; ${o.paper ? '' : `width: ${width}px;`} }`,
+    '.wf-ecran:last-child { break-after: auto; }',
+    // Signet (titre de l'écran) quand l'écran n'a pas de <h1> : présent pour le plan du PDF, invisible.
+    '.wf-signet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
+    ...(o.paper ? [] : list.map((sc) => `@page ${sc.id} { size: ${width}px ${sc.height + 1}px; margin: 0; } #${sc.id} { page: ${sc.id}; height: ${sc.height}px; }`)),
+  ].join('\n');
+  const sections = list.map((sc) => `<section class="wf-ecran" id="${sc.id}"${sc.theme ? ` data-wf-theme="${esc(sc.theme)}"` : ''}`
+    + `${sc.lang ? ` lang="${esc(sc.lang)}"` : ''} style="${esc(sc.bodyStyle)}">`
+    + `${sc.hasH1 ? '' : `<h1 class="wf-signet">${esc(sc.title || sc.id)}</h1>`}${sc.html}</section>`).join('\n');
+  return `<!doctype html><html lang="${esc(list[0].lang || 'fr')}"><head><meta charset="utf-8"><title>${esc(list[0].title || 'Maquette')}</title>`
+    + sheets.map((h) => `<link rel="stylesheet" href="${esc(h)}">`).join('')
+    + `<style>${styles.join('\n')}</style><style>${css}</style></head><body>${sections}</body></html>`;
+}
