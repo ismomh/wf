@@ -14,9 +14,12 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `wf-app.schema.json` — JSON Schema du format « application en JSON », **généré** par `npm run check` depuis le registre (`scripts/schema.mjs`).
 - `examples/reservation/` — projet d'exemple : composites déclaratifs (`components.html`), composants JS (`app.js`, `app.css`), deux écrans.
 - `examples/json/` — la même application décrite en JSON (`app.json`) ; les pages sont **générées** (`npm run generate -- examples/json/app.json`) et committées : `npm run check` échoue si elles ne sont pas à jour.
-- `scripts/check.mjs` — vérification Playwright.
-- `scripts/generate.mjs` — génération des pages depuis un JSON (`npm run generate`).
-- `scripts/export.mjs` — CLI d'export PNG / PDF (`npm run export`) ; `scripts/server.mjs` — serveur HTTP et lancement de Chromium partagés par les deux scripts.
+- `scripts/wf.mjs` — commande unique `wf <init|generate|serve|export|mcp>` (bin du paquet npm `wf-wireframes`) ; chaque sous-commande est un script autonome :
+  `init.mjs` (nouveau projet), `generate.mjs` (pages depuis JSON / YAML, `--watch`, carte `flow.html`), `serve.mjs` (serveur avec rechargement),
+  `export.mjs` (PNG / PDF), `mcp.mjs` (serveur MCP sans dépendance : JSON-RPC sur stdio).
+- `scripts/check.mjs` — vérification Playwright ; `scripts/server.mjs` — serveur HTTP (rechargement optionnel) et lancement de Chromium (Playwright chargé à la demande) ; `scripts/schema.mjs` — construction du schéma.
+- `test/` — tests `node:test` (`npm test`) : générateur, schéma, commandes, MCP. Pas de navigateur.
+- `.github/workflows/ci.yml` — sur chaque PR : `npm test`, `npm run check`, fichiers générés à jour. Une PR rouge ne se fusionne pas.
 
 ## Décisions d'architecture (à respecter)
 
@@ -27,6 +30,9 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `wf.js` se charge avec `defer` (les composants doivent être définis après l'analyse du document).
 
 ## Conventions des composants
+
+- Un composant interactif (onglets, menus, accordéon, états) doit rester lisible **figé** : l'export PNG / PDF montre l'état initial.
+- Les règles « petit écran » s'écrivent deux fois : `@media (max-width: 720px)` et `@container (max-width: 720px)` (pour `wf-device` et le PDF unique).
 
 - Préfixe `wf-` = bibliothèque ; `app-` = composants de projet / exemples.
 - Listes dans un attribut séparées par `|` ; `*` = actif/sélectionné ; `Libellé@lien` = entrée cliquable (`WF.item()`).
@@ -47,11 +53,13 @@ Langue du projet : français (code commenté en français, libellés en françai
 ```bash
 npm install
 PW_CHANNEL=chrome npm run check     # ou : npx playwright install chromium && npm run check
-npm run serve                       # http://localhost:3000
+npm test                            # tests sans navigateur
+npm run serve                       # http://localhost:3000, rechargement automatique
 npm run export -- examples/reservation -f png,pdf   # export dans export/ (ignoré par Git)
 ```
 
-`npm run check` doit finir sans ✗ (aucune erreur console, aucun `.wf-broken`). Il régénère `wf-reference.md` : committer ce fichier avec le changement.
+`npm run check` doit finir sans ✗ (aucune erreur console, aucun `.wf-broken`) et `npm test` sans échec. `check` régénère `wf-reference.md` et `wf-app.schema.json` : committer ces fichiers avec le changement (la CI échoue sinon).
+Après une PR, vérifier que la CI est verte (`gh api repos/ismomh/wf/commits/<sha>/check-runs`) avant de fusionner.
 `<wf-import>` exige un serveur HTTP : ne pas tester en `file://`.
 
 ## Git
@@ -71,3 +79,4 @@ La publication est **automatique** : `.github/workflows/release.yml` crée le ta
 4. `npm run check` (régénère `wf-reference.md` et `wf-app.schema.json`, qui portent le numéro de version), committer, PR.
 5. La fusion dans `main` publie la release. Le workflow vérifie d'abord que la version est partout la même et que les notes existent ; sinon il échoue sans rien publier. Vérifier ensuite son exécution (`gh api repos/ismomh/wf/actions/runs`) et la release (`gh api repos/ismomh/wf/releases/latest`).
    Une session Claude Code cloud ne peut pas créer de tag ni de release elle-même : c'est le workflow qui le fait.
+   Si le secret `NPM_TOKEN` existe dans le dépôt, le même workflow publie aussi la version sur npm (`wf-wireframes`).

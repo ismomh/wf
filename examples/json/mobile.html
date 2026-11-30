@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch" data-wf-themes="marque|sketch marque">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Application mobile — Réservations</title>
+  <link rel="stylesheet" href="../../lib/wf.css">
+  <link rel="stylesheet" href="../reservation/app.css">
+  <script src="../../lib/wf.js" defer></script>
+  <script src="../reservation/app.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+  <wf-import src="../reservation/components.html"></wf-import>
+
+  <app-layout active="Application mobile" crumbs="Tableau de bord@index.html|Application mobile">
+    <wf-heading title="Application mobile" subtitle="Consultation et suivi des réservations en déplacement"></wf-heading>
+    <wf-columns cols="2">
+      <wf-device type="mobile" label="Mes réservations">
+        <wf-row align="between">
+          <wf-avatar name="M. Diallo" status="online"></wf-avatar>
+          <wf-dropdown align="right" ghost items="[user]Mon profil|[settings]Préférences|-|![logout]Déconnexion"></wf-dropdown>
+        </wf-row>
+        <wf-heading title="Aujourd'hui" level="2"></wf-heading>
+        <wf-list chevron>
+          Comité de pilotage | Salle du Conseil · 09:00 | <wf-badge variant="success">Confirmée</wf-badge>
+          Revue de sprint | Salle A1 · 14:00 | <wf-badge variant="warning">En attente</wf-badge>
+        </wf-list>
+        <wf-progress label="Occupation du site" value="62" show-value></wf-progress>
+        <wf-toast variant="success" title="Réservation confirmée">Salle A1 le 30/11 à 14:00.</wf-toast>
+      </wf-device>
+      <wf-device type="mobile" label="Détail d'une réservation">
+        <wf-heading title="Revue de sprint" subtitle="Salle A1 · 30/11 · 14:00 – 15:30" level="2"></wf-heading>
+        <wf-timeline>
+          30/11 09:12 | Demande créée | par M. Diallo
+          30/11 10:40 | Salle proposée | Salle A1
+          *Aujourd'hui | En attente de validation
+        </wf-timeline>
+        <wf-accordion title="Participants" subtitle="8 personnes">
+          <wf-list avatar>
+            Awa Diop
+            Koffi Mensah
+          </wf-list>
+        </wf-accordion>
+        <wf-accordion title="Équipements">Vidéoprojecteur, visioconférence.</wf-accordion>
+        <wf-button danger block icon="x">Annuler la réservation</wf-button>
+      </wf-device>
+    </wf-columns>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

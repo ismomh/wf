@@ -1,0 +1,48 @@
+name: Vérification
+
+# Sur chaque PR (et sur main) : tests du générateur, npm run check (pages sans erreur dans les deux thèmes,
+# pages générées à jour), puis contrôle que les fichiers générés committés sont à jour.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Installer Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Tests (générateur, schéma, CLI)
+        run: npm test
+      - name: Vérification des pages (npm run check)
+        run: npm run check
+      - name: Fichiers générés à jour
+        run: |
+          if ! git diff --exit-code -- wf-reference.md wf-app.schema.json examples; then
+            echo "::error::Fichiers générés pas à jour : lancer npm run check (et npm run generate) puis committer le résultat."
+            exit 1
+          fi
+      - name: Captures en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-check
+          path: .check/
+          if-no-files-found: ignore

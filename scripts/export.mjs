@@ -22,6 +22,9 @@ Usage : npm run export -- <page.html | dossier | URL>... [options]
                          (ex. sketch,clean ou "sketch marque")   (défaut : celui de la page)
   -o, --out <dossier>    dossier de sortie                       (défaut : export)
   -w, --width <px>       largeur de la fenêtre                   (défaut : 1280)
+  -d, --device <liste>   mobile (390 px), tablet (768), desktop (1280), ou plusieurs séparés
+                         par des virgules ; un fichier par appareil  (défaut : --width)
+      --all-states       montre toutes les variantes des <wf-states> l'une sous l'autre
   -s, --scale <n>        densité des PNG (2 = rétina)            (défaut : 2)
       --paper <format>   PDF paginé : a4, a3, letter…            (défaut : une seule page à la taille du contenu)
       --landscape        PDF paginé en paysage
@@ -58,6 +61,8 @@ try {
       single: { type: 'boolean', default: false },
       name: { type: 'string', default: 'maquette' },
       'no-notes': { type: 'boolean', default: false },
+      device: { type: 'string', short: 'd' },
+      'all-states': { type: 'boolean', default: false },
       toolbar: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -71,6 +76,11 @@ if (!positionals.length) fail('indiquer au moins une page, un dossier ou une URL
 const formats = list(o.format);
 const themes = o.theme ? String(o.theme).split(',').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean) : [null];
 const width = Number(o.width);
+const DEVICE_W = { mobile: 390, tablet: 768, desktop: 1280 };
+const devices = o.device ? list(o.device) : [null];
+for (const d of devices) if (d && !DEVICE_W[d]) fail(`appareil inconnu : ${d} (mobile, tablet ou desktop)`);
+// Variantes exportées pour chaque page : thème × appareil
+const variants = themes.flatMap((theme) => devices.map((device) => ({ theme, device, width: device ? DEVICE_W[device] : width })));
 const scale = Number(o.scale);
 for (const f of formats) if (!['png', 'pdf'].includes(f)) fail(`format inconnu : ${f} (png ou pdf)`);
 // Tout nom de thème est accepté (thèmes de projet) ; on vérifie seulement qu'il est utilisable comme valeur d'attribut et nom de fichier.
@@ -131,7 +141,7 @@ const targets = Object.fromEntries(pages.map((page, i) => [new URL(pageUrl(page)
 
 try {
   for (const [pi, page] of pages.entries()) {
-    for (const [ti, theme] of themes.entries()) {
+    for (const [ti, { theme, device, width }] of variants.entries()) {
       const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: scale });
       await ctx.addInitScript(({ theme, hideNotes }) => {
         try {
@@ -144,7 +154,7 @@ try {
       p.on('pageerror', (e) => problems.push(`erreur JS : ${e.message}`));
       p.on('console', (m) => { if (m.type() === 'error') problems.push(`console : ${m.text()}`); });
 
-      const label = `${page.file || page.url}${theme ? ` [${theme}]` : ''}`;
+      const label = `${page.file || page.url}${[theme, device].some(Boolean) ? ` [${[theme, device].filter(Boolean).join(', ')}]` : ''}`;
       const res = await p.goto(pageUrl(page), { waitUntil: 'networkidle' }).catch((e) => e);
       if (res instanceof Error || (res && !res.ok())) {
         console.log(`✗ ${label} : ${res instanceof Error ? res.message : `HTTP ${res.status()}`}`);
@@ -154,11 +164,12 @@ try {
       }
       await p.evaluate(async () => { await window.WF?.ready?.(); await document.fonts.ready; });
       if (!o.toolbar) await p.addStyleTag({ content: 'wf-toolbar { display: none !important; }' });
+      if (o['all-states']) await p.evaluate(() => document.documentElement.classList.add('wf-states-all'));
       await p.waitForTimeout(200);
       const broken = await p.locator('.wf-broken').count();
       if (broken) problems.push(`${broken} composant(s) en erreur (.wf-broken)`);
 
-      const base = join(OUT, page.name + (theme ? `-${theme.replace(/ /g, '-')}` : ''));
+      const base = join(OUT, page.name + (theme ? `-${theme.replace(/ /g, '-')}` : '') + (device ? `-${device}` : ''));
       await mkdir(dirname(base), { recursive: true });
       const written = [];
       if (formats.includes('png')) {
@@ -166,9 +177,9 @@ try {
         written.push(`${base}.png`);
       }
       if (formats.includes('pdf') && o.single) {
-        const id = `wf-ecran-${pi * themes.length + ti}`;
-        const screen = await p.evaluate(extractScreen, { id, local: server.base, baseUrl, targets, T: themes.length, ti, toolbar: o.toolbar });
-        screens.push({ id, ...screen });
+        const id = `wf-ecran-${pi * variants.length + ti}`;
+        const screen = await p.evaluate(extractScreen, { id, local: server.base, baseUrl, targets, T: variants.length, ti, toolbar: o.toolbar });
+        screens.push({ id, width, ...screen });
         written.push(`écran ${screens.length} de ${o.name}.pdf`);
       } else if (formats.includes('pdf')) {
         await p.emulateMedia({ media: 'screen' }); // garder le rendu écran (couleurs, fonds)
@@ -201,7 +212,7 @@ try {
   if (screens.length) {
     const file = join(OUT, `${o.name.replace(/\.pdf$/i, '')}.pdf`);
     await mkdir(dirname(file), { recursive: true });
-    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    const ctx = await browser.newContext({ viewport: { width: Math.max(...screens.map((sc) => sc.width)), height: 900 } });
     const p = await ctx.newPage();
     await p.setContent(assemble(screens), { waitUntil: 'load' });
     await p.evaluate(() => document.fonts.ready);
@@ -235,6 +246,10 @@ function extractScreen({ id, local, baseUrl, targets, T, ti, toolbar }) {
   clone.querySelectorAll('[src]').forEach((e) => e.setAttribute('src', new URL(e.getAttribute('src'), document.baseURI).href));
   // Identifiants préfixés : plusieurs écrans cohabitent dans le même document.
   clone.querySelectorAll('[id]').forEach((e) => { e.id = prefix + e.id; });
+  // Références internes des SVG (flèches de wf-flow : marker-end="url(#…)")
+  for (const e of clone.querySelectorAll('*')) {
+    for (const a of [...e.attributes]) if (a.value.includes('url(#')) e.setAttribute(a.name, a.value.replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`));
+  }
   for (const a of ['for', 'list', 'aria-labelledby', 'aria-describedby', 'aria-controls']) {
     clone.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, e.getAttribute(a).trim().split(/\s+/).map((x) => prefix + x).join(' ')));
   }
@@ -283,16 +298,19 @@ function assemble(list) {
   const styles = [...new Set(list.flatMap((sc) => sc.styles))];
   const css = [
     'html, body { margin: 0 !important; padding: 0 !important; background: none !important; }',
-    `.wf-ecran { box-sizing: border-box; position: relative; overflow: hidden; break-after: page; ${o.paper ? '' : `width: ${width}px;`} }`,
+    // Chaque écran est un conteneur : les règles @container de wf.css y appliquent la mise en page « petit écran »
+    // (les @media voient la largeur du document assemblé, pas celle de l'écran). clip/contain : un débordement
+    // éventuel ne doit pas faire réduire tout le document à l'impression.
+    '.wf-ecran { box-sizing: border-box; position: relative; container-type: inline-size; overflow: clip; contain: paint; break-after: page; }',
     '.wf-ecran:last-child { break-after: auto; }',
     // Signet (titre de l'écran) quand l'écran n'a pas de <h1> : présent pour le plan du PDF, invisible.
     '.wf-signet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
-    ...(o.paper ? [] : list.map((sc) => `@page ${sc.id} { size: ${width}px ${sc.height + 1}px; margin: 0; } #${sc.id} { page: ${sc.id}; height: ${sc.height}px; }`)),
+    ...(o.paper ? [] : list.map((sc) => `@page ${sc.id} { size: ${sc.width}px ${sc.height + 1}px; margin: 0; } #${sc.id} { page: ${sc.id}; width: ${sc.width}px; height: ${sc.height}px; }`)),
   ].join('\n');
   const sections = list.map((sc) => `<section class="wf-ecran" id="${sc.id}"${sc.theme ? ` data-wf-theme="${esc(sc.theme)}"` : ''}`
     + `${sc.lang ? ` lang="${esc(sc.lang)}"` : ''} style="${esc(sc.bodyStyle)}">`
     + `${sc.hasH1 ? '' : `<h1 class="wf-signet">${esc(sc.title || sc.id)}</h1>`}${sc.html}</section>`).join('\n');
-  return `<!doctype html><html lang="${esc(list[0].lang || 'fr')}"><head><meta charset="utf-8"><title>${esc(list[0].title || 'Maquette')}</title>`
+  return `<!doctype html><html lang="${esc(list[0].lang || 'fr')}"${o['all-states'] ? ' class="wf-states-all"' : ''}><head><meta charset="utf-8"><title>${esc(list[0].title || 'Maquette')}</title>`
     + sheets.map((h) => `<link rel="stylesheet" href="${esc(h)}">`).join('')
     + `<style>${styles.join('\n')}</style><style>${css}</style></head><body>${sections}</body></html>`;
 }

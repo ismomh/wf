@@ -75,7 +75,7 @@ export function buildSchema(metas, version) {
     $schema: 'http://json-schema.org/draft-07/schema#',
     $id: SCHEMA_URL,
     title: `Application wf v${version}`,
-    description: 'Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML.',
+    description: 'Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML et la carte des écrans.',
     type: 'object',
     required: ['app', 'screens'],
     additionalProperties: false,
@@ -106,6 +106,12 @@ export function buildSchema(metas, version) {
           sidebar: { $ref: '#/$defs/nodes', description: 'Contenu du bas du menu latéral' },
           menu: { type: 'array', items: menuEntry, description: 'Entrées de menu sans écran (ajoutées après les écrans)' },
           toolbar: { type: 'boolean', description: 'Ajouter <wf-toolbar> aux pages (défaut true)' },
+          flow: {
+            description: 'Carte des écrans (flow.html) déduite des liens : false pour s\'en passer, ou { file, title, icon, group }',
+            anyOf: [{ type: 'boolean' }, { type: 'object', additionalProperties: false, properties: {
+              file: { type: 'string', pattern: '\\.html$' }, title: { type: 'string' }, icon: { type: 'string' }, group: { type: 'string' },
+            } }],
+          },
         },
       },
       screens: {

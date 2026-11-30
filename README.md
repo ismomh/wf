@@ -25,14 +25,20 @@ wf/
 ├── generate.html          # documentation des écrans en JSON (site)
 ├── wf-app.schema.json     # schéma du format JSON (généré par npm run check)
 ├── wf-reference.md        # référence pour LLM (générée par npm run check)
+├── scripts/wf.mjs         # commande unique : wf init | generate | serve | export | mcp
+├── scripts/generate.mjs   # génération des pages depuis un JSON / YAML
+├── scripts/export.mjs     # export PNG / PDF
+├── scripts/serve.mjs      # serveur avec rechargement automatique
+├── scripts/init.mjs       # création d'un projet
+├── scripts/mcp.mjs        # serveur MCP pour assistant IA
 ├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
-├── scripts/export.mjs     # CLI d'export PNG / PDF
-├── scripts/generate.mjs   # génération des pages depuis un JSON
-└── examples/reservation/  # projet d'exemple
-    ├── components.html    # composites déclaratifs (<wf-define>)
-    ├── app.js / app.css   # composants de projet en JS (app-*)
-    ├── index.html         # écran liste
-    └── reservation.html   # écran formulaire
+├── test/                  # tests (npm test), lancés avec check par la CI sur chaque PR
+├── examples/reservation/  # projet d'exemple écrit en HTML
+│   ├── components.html    # composites déclaratifs (<wf-define>), dont le layout
+│   ├── app.js / app.css   # composants de projet en JS (app-*) et thème « marque »
+│   ├── index.html         # écran liste (annotations, états)
+│   └── reservation.html   # écran formulaire (étapes, modale cliquable)
+└── examples/json/         # la même application décrite en JSON, pages générées
 ```
 
 ## Démarrer
@@ -66,8 +72,19 @@ Copier le dossier `lib/` dans le projet (ou cloner le dépôt) et pointer vers l
 <script src="lib/wf.js" defer></script>
 ```
 
-Pour prévisualiser : `npm run serve` (ou Live Server dans VS Code), puis ouvrir `http://localhost:3000`.
-Pour vérifier : `npm install` puis `PW_CHANNEL=chrome npm run check` (ou `npx playwright install chromium` une fois, puis `npm run check`).
+Pour prévisualiser : `npm run serve`, puis ouvrir `http://localhost:3000` ; les pages se rechargent toutes seules à chaque modification.
+Pour vérifier : `npm install` puis `PW_CHANNEL=chrome npm run check` (ou `npx playwright install chromium` une fois, puis `npm run check`), et `npm test`.
+
+### Nouveau projet : `wf init`
+
+```bash
+node chemin/vers/wf/scripts/wf.mjs init mes-maquettes --name "Mon app"   # ou : npx wf-wireframes init …, une fois publié sur npm
+cd mes-maquettes
+wf serve                          # aperçu avec rechargement automatique
+wf generate app.json --watch      # régénère les pages à chaque modification du JSON
+```
+
+`wf init` crée `app.json` (deux écrans d'exemple : annotations, étapes, modale cliquable), `theme.css` (thème du projet) et génère les pages.
 Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page sans import s'ouvre aussi en `file://`.
 
 ## Conventions
@@ -116,12 +133,12 @@ Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page san
 Pour un composite qui a besoin de logique, ou pour une **nouvelle primitive** :
 
 ```js
-WF.define('app-stepper', {
-  description: "Indicateur d'étapes",
-  attrs: { steps: 'Étapes : A|B|C', current: "Numéro de l'étape en cours" },
+WF.define('app-tags', {
+  description: "Liste d'étiquettes",
+  attrs: { tags: 'Étiquettes : A|B|C', max: 'Nombre maximum affiché' },
   slots: {},                                      // optionnel
-  example: '<app-stepper steps="A|B|C" current="2"></app-stepper>',
-  render: (el) => `<ol class="app-stepper">${el.list('steps').map((s) => `<li>${WF.esc(s)}</li>`).join('')}</ol>`,
+  example: '<app-tags tags="Urgent|Client|2026"></app-tags>',
+  render: (el) => `<ul class="app-tags">${el.list('tags').slice(0, el.num('max', 99)).map((t) => `<li>${WF.esc(t)}</li>`).join('')}</ul>`,
   setup: (el) => { /* optionnel : interactions après rendu */ },
 });
 ```
@@ -163,6 +180,36 @@ Le layout commun (menu latéral, barre du haut) s'écrit **une fois** dans un co
 
 Exemple complet : `app-shell` dans `examples/reservation/components.html`.
 
+### Outils de maquettage
+
+```html
+<!-- Prototype cliquable : la modale (ou le panneau wf-drawer) s'ouvre au clic, se ferme par ×, Échap, le fond ou [closes] -->
+<wf-button primary opens="confirmation">Valider</wf-button>
+<wf-modal id="confirmation" title="Réservation envoyée" closed>…<wf-button slot="actions" closes>Fermer</wf-button></wf-modal>
+
+<!-- Annotations numérotées, détaillées dans un panneau ; masquées avec les notes -->
+<wf-marker n="1"><wf-input type="search" placeholder="Rechercher…"></wf-input></wf-marker>
+<wf-specs>
+  Recherche | Plein texte, déclenchée après 3 caractères.
+</wf-specs>
+
+<!-- États d'un même bloc, avec un sélecteur (export --all-states : tous l'un sous l'autre) -->
+<wf-states>
+  <wf-state label="Rempli" active><wf-table columns="Date|Salle" rows="3"></wf-table></wf-state>
+  <wf-state label="Vide"><wf-empty title="Aucune réservation"></wf-empty></wf-state>
+</wf-states>
+
+<!-- Petit écran : le contenu prend la mise en page mobile (requêtes de conteneur) -->
+<wf-device type="mobile">…</wf-device>
+
+<!-- Carte des écrans : une ligne par lien -->
+<wf-flow>
+  Tableau de bord@index.html > Nouvelle réservation@reservation.html : + Réserver
+</wf-flow>
+```
+
+Autres composants : `wf-stepper`, `wf-dropdown`, `wf-drawer`, `wf-toast`, `wf-avatar`, `wf-list`, `wf-accordion`, `wf-progress`, `wf-timeline`, `wf-empty` — tous dans le [catalogue](https://ismomh.github.io/wf/catalog.html).
+
 ### Icônes
 
 `WF.icons.monicone = '<path d="..."/>'` (viewBox 24×24, trait), puis `<wf-icon name="monicone">` ou `icon="monicone"`.
@@ -196,6 +243,8 @@ Toute une application dans un fichier `app.json` (layout, menu, écrans), puis `
 - Le menu latéral est construit depuis les écrans (`icon`, `group`, `label`, `menu: false`) et `app.menu` ; l'entrée active et le fil d'Ariane (`crumbs`) sont posés sur chaque page.
 - `wf-app.schema.json` donne la complétion dans l'éditeur ; le générateur signale composants, attributs et liens inconnus (code 1), et n'écrase jamais une page écrite à la main (sauf `--force`).
 - `app.lib` : `"cdn"` par défaut (jsDelivr, version courante de wf) ou un chemin vers `lib/`.
+- **Carte des écrans** : `flow.html` est générée avec les liens entre écrans (boutons, liens, listes) et ajoutée au menu ; `"flow": false` dans `app` pour s'en passer.
+- `--watch` régénère à chaque modification ; `app.yaml` est aussi accepté (paquet `yaml`, installé avec wf).
 
 ## Export PNG / PDF
 
@@ -223,9 +272,35 @@ npm run export -- examples/reservation -f pdf --single                      # un
 | `--base-url` | PDF : les liens vers les pages de la maquette pointent vers cette adresse (ex. le site GitHub Pages) | liens retirés |
 | `--no-notes` | masque les `<wf-note>` | notes affichées |
 | `--toolbar` | garde la barre `<wf-toolbar>` | masquée |
+| `-d, --device` | `mobile` (390 px), `tablet` (768), `desktop` (1280), ou plusieurs ; un fichier par appareil (suffixe `-mobile`…) | `--width` |
+| `--all-states` | montre toutes les variantes des `<wf-states>` l'une sous l'autre | état actif |
 
 Les pages sont servies en HTTP depuis le dossier courant (donc `<wf-import>` fonctionne) ; on peut aussi passer une URL. Dans les PDF, les liens externes restent cliquables. Ceux vers les pages de la maquette deviennent des liens internes avec `--single` (un clic saute à la page de l'écran) ; sinon, ou pour les pages non exportées, ils pointent vers `--base-url` ou sont retirés (le serveur local de l'export n'existe plus ensuite). Avec `--single`, les signets du PDF reprennent les titres des écrans. Un dossier exporte ses pages `.html` en ignorant les fragments sans `<html>` (ceux chargés par `<wf-import>`). La commande sort en erreur (code 1) si une page a une erreur JavaScript ou un composant `.wf-broken`, sans empêcher l'export.
 Depuis un autre projet : `node chemin/vers/wf/scripts/export.mjs mes-pages/` (ou `npm link` dans `wf`, puis `wf-export mes-pages/`).
+
+## Commandes
+
+Une seule commande, `wf` (`node scripts/wf.mjs`, ou `npx wf-wireframes` une fois le paquet publié sur npm) :
+
+| Commande | Rôle |
+|---|---|
+| `wf init [dossier]` | crée un projet de maquettes (`app.json`, `theme.css`, pages) |
+| `wf generate app.json [--watch]` | génère les pages depuis le JSON (ou YAML) |
+| `wf serve [--port 3000]` | sert le dossier courant, avec rechargement automatique |
+| `wf export <pages…>` | exporte en PNG / PDF (Playwright requis) |
+| `wf mcp` | serveur MCP pour un assistant IA |
+
+Dans ce dépôt, les mêmes commandes existent en `npm run init|generate|serve|export|mcp`, plus `npm run check` et `npm test`.
+
+## Assistant IA (MCP)
+
+`wf mcp` est un serveur [MCP](https://modelcontextprotocol.io) sans dépendance : un assistant (Claude Code, Claude Desktop…) peut lire la référence des composants, écrire une application en JSON, la générer et l'exporter, dans le dossier où il est lancé.
+
+```bash
+claude mcp add wf -- node /chemin/vers/wf/scripts/mcp.mjs
+```
+
+Outils : `wf_reference` (référence complète), `wf_components` (liste ou détail d'un composant), `wf_generate` (écrit `app.json` et génère les pages ; renvoie les avertissements à corriger), `wf_export` (PNG / PDF).
 
 ## Thèmes
 

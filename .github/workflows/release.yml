@@ -3,6 +3,7 @@ name: Release
 # Publie automatiquement la release quand la version de package.json change sur main :
 # si le tag vX.Y.Z n'existe pas encore, crée le tag et la release avec les notes de releases/vX.Y.Z.md.
 # Une montée de version fusionnée dans main = une release publiée.
+# Si le secret NPM_TOKEN est configuré, la même version est publiée sur npm (paquet wf-wireframes).
 
 on:
   push:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # provenance npm
 
 concurrency:
   group: release
@@ -19,6 +21,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,3 +70,16 @@ jobs:
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" --title "wf $TAG" --notes-file "releases/$TAG.md" --latest
           echo "Release publiée : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
+
+      - name: Préparer Node pour npm
+        if: steps.exists.outputs.published == 'false' && env.NPM_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Publier sur npm
+        if: steps.exists.outputs.published == 'false' && env.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

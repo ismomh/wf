@@ -18,7 +18,7 @@
   <app-shell active="Nouvelle réservation" crumbs="Tableau de bord@index.html|Nouvelle réservation">
 
     <wf-heading title="Nouvelle réservation"></wf-heading>
-    <app-stepper steps="Informations|Équipements|Confirmation" current="1"></app-stepper>
+    <wf-stepper steps="Informations|Équipements|Confirmation" current="1"></wf-stepper>
 
     <wf-columns cols="2">
       <wf-card title="Informations">
@@ -30,6 +30,7 @@
           <wf-input label="Début" type="time"></wf-input>
           <wf-input label="Fin" type="time" error="Avant l'heure de début"></wf-input>
         </wf-columns>
+        <app-timeslots label="Créneaux de la salle le 30/11" slots="08:00|*09:00|*10:00|+11:00|13:00|14:00|*15:00|16:00"></app-timeslots>
         <wf-input label="Participants" type="number" value="8" hint="Capacité de la salle : 12"></wf-input>
       </wf-card>
 
@@ -50,11 +51,11 @@
     <wf-row align="end">
       <wf-button href="index.html">Annuler</wf-button>
       <wf-button secondary>Enregistrer en brouillon</wf-button>
-      <wf-button primary icon="arrow-right">Suivant</wf-button>
+      <wf-button primary icon="arrow-right" opens="confirmation">Suivant</wf-button>
     </wf-row>
 
-    <wf-heading title="État : confirmation après soumission" level="3"></wf-heading>
-    <wf-modal title="Réservation envoyée">
+    <!-- Prototype : la modale s'ouvre au clic sur « Suivant » -->
+    <wf-modal id="confirmation" title="Réservation envoyée" closed>
       Votre demande pour la <strong>Salle A1</strong> le 30/11 de 14:00 à 15:30 est transmise au gestionnaire.
       <wf-button slot="actions" href="index.html">Retour à la liste</wf-button>
       <wf-button slot="actions" primary>Nouvelle réservation</wf-button>

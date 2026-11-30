@@ -27,24 +27,44 @@
       <wf-kpi icon="map-pin" label="Salles libres" value="5 / 12" trend="maintenant"></wf-kpi>
     </wf-columns>
 
-    <app-filter-bar rooms="Toutes les salles|Salle du Conseil|Salle A1|Salle B2"
-                    statuses="Tous les statuts|En attente|Confirmée|Annulée"></app-filter-bar>
+    <wf-marker n="1">
+      <app-filter-bar rooms="Toutes les salles|Salle du Conseil|Salle A1|Salle B2"
+                      statuses="Tous les statuts|En attente|Confirmée|Annulée"></app-filter-bar>
+    </wf-marker>
 
     <wf-note author="Produit">Tri par défaut : date de début croissante. Le bouton « Annuler » n'apparaît que sur les réservations futures.</wf-note>
 
+    <wf-marker n="2">
     <wf-table columns="Date|Horaire|Salle|Objet|Statut|" selectable paged total="23">
       30/11 | 09:00 – 11:00 | Salle du Conseil | Comité de pilotage | <wf-badge variant="success">Confirmée</wf-badge> | <wf-button ghost icon="eye"></wf-button><wf-button ghost icon="edit"></wf-button>
       30/11 | 14:00 – 15:30 | Salle A1 | Revue de sprint | <wf-badge variant="warning">En attente</wf-badge> | <wf-button ghost icon="eye"></wf-button><wf-button ghost icon="edit"></wf-button><wf-button ghost icon="x"></wf-button>
       01/12 | 10:00 – 12:00 | Salle B2 | Atelier UX | <wf-badge variant="success">Confirmée</wf-badge> | <wf-button ghost icon="eye"></wf-button><wf-button ghost icon="edit"></wf-button>
       02/12 | 08:30 – 09:30 | Salle A1 | Point d'équipe | <wf-badge variant="error">Annulée</wf-badge> | <wf-button ghost icon="eye"></wf-button>
     </wf-table>
+    </wf-marker>
 
     <wf-columns cols="3">
       <wf-col title="Occupation des salles" span="2">
-        <wf-placeholder kind="chart" label="Taux d'occupation par jour" height="180"></wf-placeholder>
+        <wf-marker n="3">
+          <wf-states>
+            <wf-state label="Données" active>
+              <wf-placeholder kind="chart" label="Taux d'occupation par jour" height="180"></wf-placeholder>
+            </wf-state>
+            <wf-state label="Chargement">
+              <wf-placeholder kind="text" lines="5"></wf-placeholder>
+            </wf-state>
+            <wf-state label="Vide">
+              <wf-empty title="Aucune réservation sur cette période" icon="calendar">Changez de semaine ou de salle.</wf-empty>
+            </wf-state>
+          </wf-states>
+        </wf-marker>
       </wf-col>
-      <wf-col title="État vide">
-        <wf-table columns="Date|Salle|Objet" empty="Aucune réservation sur cette période"></wf-table>
+      <wf-col>
+        <wf-specs>
+          Filtres | Recherche plein texte sur l'objet ; salle et statut combinables ; la période vaut la semaine en cours par défaut.
+          Tableau | Tri par date de début croissante ; 20 lignes par page ; « Annuler » seulement sur les réservations futures.
+          Occupation | Taux par jour et par salle ; états chargement et vide prévus (sélecteur au-dessus du graphique).
+        </wf-specs>
       </wf-col>
     </wf-columns>
 

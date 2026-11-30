@@ -16,12 +16,20 @@
 
   <app-layout active="Nouvelle réservation" crumbs="Tableau de bord@index.html|Nouvelle réservation">
     <wf-heading title="Nouvelle réservation"></wf-heading>
-    <app-stepper steps="Informations|Équipements|Confirmation" current="1"></app-stepper>
+    <wf-stepper steps="Informations|Équipements|Confirmation" current="1"></wf-stepper>
     <wf-columns cols="2">
       <wf-card title="Informations">
         <wf-input label="Objet de la réunion" placeholder="Ex. Comité de pilotage" required></wf-input>
         <wf-select label="Salle" placeholder="Choisir une salle" options="Salle du Conseil|Salle A1|Salle B2" required></wf-select>
         <wf-input label="Date" type="date" required></wf-input>
+        <app-timeslots label="Créneaux de la salle le 30/11">
+          <span slot="0">08:00</span>
+          <span slot="1">*09:00</span>
+          <span slot="2">*10:00</span>
+          <span slot="3">+11:00</span>
+          <span slot="4">14:00</span>
+          <span slot="5">15:00</span>
+        </app-timeslots>
       </wf-card>
       <wf-card title="Équipements">
         <wf-checkbox label="Vidéoprojecteur" checked></wf-checkbox>
@@ -31,8 +39,12 @@
     </wf-columns>
     <wf-row align="end">
       <wf-button href="index.html">Annuler</wf-button>
-      <wf-button primary icon="arrow-right">Suivant</wf-button>
+      <wf-button primary icon="arrow-right" opens="confirmation">Suivant</wf-button>
     </wf-row>
+    <wf-modal id="confirmation" closed title="Réservation envoyée">
+      Votre demande est transmise au gestionnaire.
+      <wf-button slot="actions" href="index.html">Retour au tableau de bord</wf-button>
+    </wf-modal>
   </app-layout>
 
   <wf-toolbar></wf-toolbar>

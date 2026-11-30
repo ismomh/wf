@@ -13,6 +13,10 @@ Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CS
 - `wf-table` : une ligne de texte par rangée, cellules séparées par `|`.
 - Préfixe `wf-` réservé à la bibliothèque ; composants de projet en `app-` (ou autre préfixe).
 - Composite déclaratif : `<wf-define name="app-x" params="a, b=défaut"><template>… {{a}} … <wf-slot></wf-slot></template></wf-define>`.
+- Prototype cliquable : `<wf-modal id="x" closed>` ou `<wf-drawer id="x" closed>`, ouverts par un élément `opens="x"` (ex. `<wf-button opens="x">`) ; `closes` sur un bouton les ferme.
+- Annotations : `<wf-marker n="1">…</wf-marker>` autour d'un élément (ou seul, en pastille), détaillées dans `<wf-specs>` (une ligne « Titre | Détail » par numéro).
+- États d'un bloc : `<wf-states><wf-state label="Rempli" active>…</wf-state><wf-state label="Vide">…</wf-state></wf-states>`.
+- Petit écran : `<wf-device type="mobile">…</wf-device>` ; carte des écrans : `<wf-flow>` (une ligne « A > B : libellé » par lien).
 - Layout d'application : `<wf-layout>` (slots `header`, `sidebar`, `footer`) avec `<wf-sidebar>` et `<wf-nav>`, écrit une fois dans un composite réutilisé par chaque écran.
 
 ## Application entière en JSON
@@ -144,6 +148,7 @@ Bouton. Le contenu est le libellé ; sans libellé, bouton icône.
 | `href` | Lien (rend un <a>) |
 | `disabled` | Désactivé |
 | `block` | Pleine largeur |
+| `opens` | Id d'une modale ou d'un panneau à ouvrir au clic (prototype) |
 
 ```html
 <wf-button primary>Valider</wf-button> <wf-button secondary>Brouillon</wf-button> <wf-button>Annuler</wf-button> <wf-button danger icon="trash">Supprimer</wf-button> <wf-button ghost icon="edit"></wf-button> <wf-button disabled>Indisponible</wf-button>
@@ -414,11 +419,12 @@ Panneau d'onglet (enfant de wf-tabs).
 
 ### `<wf-modal>`
 
-Fenêtre modale, dessinée dans la page (illustration d'état).
+Fenêtre modale, dessinée dans la page (illustration d'état) ; avec closed, cachée jusqu'à un clic sur un élément opens="id" (prototype).
 
 | Attribut | Description |
 |---|---|
 | `title` | Titre |
+| `closed` | Cachée jusqu'à son ouverture (prototype) ; nécessite un id |
 
 Slots : `actions` (Boutons du pied)
 
@@ -428,6 +434,260 @@ Slots : `actions` (Boutons du pied)
   <wf-button slot="actions">Annuler</wf-button>
   <wf-button slot="actions" danger>Supprimer</wf-button>
 </wf-modal>
+```
+
+### `<wf-drawer>`
+
+Panneau latéral (filtres, détail, formulaire). Dessiné dans la page ; avec closed, caché jusqu'à un clic sur un élément opens="id".
+
+| Attribut | Description |
+|---|---|
+| `title` | Titre |
+| `side` | Côté : right (défaut) ou left |
+| `width` | Largeur du panneau en px (défaut 320) |
+| `height` | Hauteur de la scène dessinée en px (défaut 320) |
+| `closed` | Caché jusqu'à son ouverture (prototype) ; nécessite un id |
+
+Slots : `actions` (Boutons du pied)
+
+```html
+<wf-drawer title="Filtres" height="260">
+  <wf-select label="Statut" options="Tous|Confirmée|Annulée"></wf-select>
+  <wf-button slot="actions" primary>Appliquer</wf-button>
+</wf-drawer>
+```
+
+### `<wf-stepper>`
+
+Indicateur d'étapes d'un parcours en plusieurs temps.
+
+| Attribut | Description |
+|---|---|
+| `steps` | Étapes : Informations|Options|Confirmation |
+| `current` | Numéro de l'étape en cours (à partir de 1) |
+| `vertical` | Disposition verticale |
+
+```html
+<wf-stepper steps="Informations|Équipements|Confirmation" current="2"></wf-stepper>
+```
+
+### `<wf-dropdown>`
+
+Bouton qui ouvre un menu d'actions (cliquable). Entrées : [icône]Libellé@lien, « - » = séparateur, « ! » devant = action dangereuse.
+
+| Attribut | Description |
+|---|---|
+| `label` | Libellé du bouton (sinon bouton icône) |
+| `icon` | Icône du bouton (défaut more sans libellé) |
+| `items` | Entrées : [edit]Modifier@#|[copy]Dupliquer|-|![trash]Supprimer |
+| `open` | Menu ouvert (illustration d'état) |
+| `align` | Alignement du menu : left (défaut) ou right |
+| `primary` | Bouton principal |
+| `ghost` | Bouton discret |
+
+```html
+<wf-dropdown label="Actions" items="[edit]Modifier@#|[download]Exporter|-|![trash]Supprimer" open></wf-dropdown>
+```
+
+### `<wf-toast>`
+
+Notification passagère (succès, erreur…). Dessinée dans la page ; floating la place en haut à droite de l'écran.
+
+| Attribut | Description |
+|---|---|
+| `variant` | info (défaut), success, warning, error |
+| `title` | Titre |
+| `floating` | Position fixe en haut à droite |
+| `closable` | Affiche une croix de fermeture |
+
+Slots : `actions` (Action (ex. « Annuler »))
+
+```html
+<wf-toast variant="success" title="Réservation enregistrée" closable>La salle A1 est réservée le 30/11.<wf-button slot="actions" ghost>Annuler</wf-button></wf-toast>
+```
+
+### `<wf-avatar>`
+
+Avatar : initiales d'un nom ou photo fictive, avec statut optionnel.
+
+| Attribut | Description |
+|---|---|
+| `name` | Nom (initiales affichées) |
+| `photo` | Photo fictive (zone image barrée) |
+| `size` | sm, md (défaut), lg ou taille en px |
+| `status` | online, busy, away, offline |
+
+```html
+<wf-avatar name="Awa Diop" status="online"></wf-avatar> <wf-avatar name="Koffi Mensah" size="lg"></wf-avatar> <wf-avatar photo size="lg"></wf-avatar> <wf-avatar name="Ana" size="sm"></wf-avatar>
+```
+
+### `<wf-list>`
+
+Liste d'éléments. Contenu : une ligne par élément, « Titre | Sous-titre | À droite » (HTML autorisé ; Titre@lien pour un lien). Sans contenu : lignes fictives.
+
+| Attribut | Description |
+|---|---|
+| `avatar` | Avatar (initiales du titre) devant chaque élément |
+| `icon` | Icône devant chaque élément |
+| `rows` | Nombre de lignes fictives (défaut 3) |
+| `chevron` | Chevron à droite (éléments cliquables) |
+
+```html
+<wf-list avatar chevron>
+  Awa Diop | Comité de pilotage · 30/11 | <wf-badge variant="success">Confirmée</wf-badge>
+  Koffi Mensah | Revue de sprint · 30/11 | <wf-badge variant="warning">En attente</wf-badge>
+</wf-list>
+```
+
+### `<wf-accordion>`
+
+Section repliable (cliquable). Plusieurs wf-accordion à la suite forment un accordéon.
+
+| Attribut | Description |
+|---|---|
+| `title` | Titre de la section |
+| `subtitle` | Texte secondaire à droite du titre |
+| `open` | Section dépliée au départ |
+
+```html
+<wf-accordion title="Livraison" open><wf-placeholder kind="text" lines="2"></wf-placeholder></wf-accordion>
+<wf-accordion title="Paiement" subtitle="Carte, virement"><wf-placeholder kind="text" lines="2"></wf-placeholder></wf-accordion>
+```
+
+### `<wf-progress>`
+
+Barre (ou anneau) de progression.
+
+| Attribut | Description |
+|---|---|
+| `value` | Valeur (défaut 0) |
+| `max` | Maximum (défaut 100) |
+| `label` | Libellé |
+| `variant` | primary (défaut), success, warning, error |
+| `circle` | Anneau au lieu d'une barre |
+| `show-value` | Affiche le pourcentage |
+
+```html
+<wf-progress label="Profil complété" value="70" show-value></wf-progress>
+<wf-progress value="45" circle show-value variant="warning"></wf-progress>
+```
+
+### `<wf-timeline>`
+
+Chronologie / historique. Contenu : une ligne par événement, « Date | Titre | Détail » (HTML autorisé) ; * devant = événement en cours.
+
+```html
+<wf-timeline>
+  30/11 09:12 | Demande créée | par Awa Diop
+  30/11 10:40 | Validée par le gestionnaire
+  *Aujourd'hui | En attente de la salle
+</wf-timeline>
+```
+
+### `<wf-empty>`
+
+État vide : icône, titre, explication et action.
+
+| Attribut | Description |
+|---|---|
+| `icon` | Icône (défaut inbox) |
+| `title` | Titre |
+
+Slots : `actions` (Boutons)
+
+```html
+<wf-empty title="Aucune réservation" icon="calendar">Vos prochaines réservations apparaîtront ici.<wf-button slot="actions" primary icon="plus">Réserver une salle</wf-button></wf-empty>
+```
+
+### `<wf-marker>`
+
+Annotation numérotée : pastille seule, ou cadre autour du contenu avec la pastille en coin. Se détaille dans wf-specs ; masquée avec les notes.
+
+| Attribut | Description |
+|---|---|
+| `n` | Numéro ou lettre affiché |
+| `title` | Info-bulle |
+
+```html
+<wf-marker n="1"><wf-input type="search" placeholder="Rechercher…"></wf-input></wf-marker>
+Texte avec une pastille <wf-marker n="2"></wf-marker> en ligne.
+```
+
+### `<wf-specs>`
+
+Spécifications des annotations : liste numérotée « Titre | Détail » (HTML autorisé), à côté ou sous l'écran. Masquée avec les notes.
+
+| Attribut | Description |
+|---|---|
+| `title` | Titre du panneau (défaut « Annotations ») |
+| `start` | Premier numéro (défaut 1) |
+
+```html
+<wf-specs>
+  Recherche | Plein texte sur l'objet et la salle ; déclenchée après 3 caractères.
+  Tableau | Tri par date croissante ; 20 lignes par page.
+</wf-specs>
+```
+
+### `<wf-states>`
+
+Variantes d'un même bloc ou écran (chargement, vide, erreur, rempli) avec un sélecteur. Enfants <wf-state label="…">. La classe wf-states-all sur <html> (export --all-states) les montre toutes.
+
+| Attribut | Description |
+|---|---|
+| `label` | Libellé du sélecteur (défaut « État ») |
+
+```html
+<wf-states>
+  <wf-state label="Rempli" active><wf-table columns="Date|Salle" rows="2"></wf-table></wf-state>
+  <wf-state label="Vide"><wf-empty title="Aucune réservation"></wf-empty></wf-state>
+  <wf-state label="Erreur"><wf-alert variant="error">Le service ne répond pas.</wf-alert></wf-state>
+</wf-states>
+```
+
+### `<wf-state>`
+
+Une variante de wf-states.
+
+| Attribut | Description |
+|---|---|
+| `label` | Nom de l'état |
+| `active` | État affiché au départ |
+
+### `<wf-device>`
+
+Cadre d'appareil (mobile, tablette, navigateur) : le contenu s'y adapte comme sur un petit écran (requêtes de conteneur).
+
+| Attribut | Description |
+|---|---|
+| `type` | mobile (défaut), tablet ou desktop |
+| `width` | Largeur de l'écran en px |
+| `height` | Hauteur minimale de l'écran en px |
+| `url` | Adresse affichée (desktop) |
+| `label` | Légende sous l'appareil |
+
+```html
+<wf-device type="mobile" height="420">
+  <wf-heading title="Mes réservations"></wf-heading>
+  <wf-list avatar rows="3"></wf-list>
+</wf-device>
+```
+
+### `<wf-flow>`
+
+Carte des écrans (parcours) : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé » ; Écran@page.html rend la boîte cliquable.
+
+| Attribut | Description |
+|---|---|
+| `height` | Hauteur minimale en px |
+
+```html
+<wf-flow>
+  Connexion > Tableau de bord@#
+  Tableau de bord@# > Nouvelle réservation : + Réserver
+  Nouvelle réservation > Confirmation
+  Confirmation > Tableau de bord@# : Retour
+</wf-flow>
 ```
 
 ### `<wf-toolbar>`
@@ -460,17 +720,17 @@ En-tête de page de liste : titre, sous-titre et action principale.
 <app-page-header title="Clients" subtitle="248 clients" action="+ Ajouter"></app-page-header>
 ```
 
-### `<app-stepper>`
+### `<app-timeslots>`
 
-Indicateur d'étapes d'un formulaire en plusieurs temps.
+Créneaux horaires d'une salle : libres, occupés (barrés) et choisis.
 
 | Attribut | Description |
 |---|---|
-| `steps` | Étapes : Infos|Options|Confirmation |
-| `current` | Numéro de l'étape en cours (à partir de 1) |
+| `label` | Libellé au-dessus de la grille |
+| `slots` | Créneaux : 08:00|09:00|10:00 ; « * » devant = occupé, « + » devant = choisi |
 
 ```html
-<app-stepper steps="Informations|Équipements|Confirmation" current="2"></app-stepper>
+<app-timeslots label="Créneaux du 30/11" slots="08:00|*09:00|*10:00|+11:00|14:00|15:00"></app-timeslots>
 ```
 
 ### `<app-shell>`

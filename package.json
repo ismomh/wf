@@ -1,19 +1,65 @@
 {
   "name": "wf-wireframes",
   "version": "0.3.0",
-  "description": "Wireframes en HTML : Web Components en vanilla JS, light DOM, sans build.",
+  "description": "Wireframes en HTML : Web Components en vanilla JS, light DOM, sans build. Écrans en JSON, export PNG / PDF, serveur MCP.",
+  "keywords": [
+    "wireframe",
+    "wireframing",
+    "mockup",
+    "prototype",
+    "web-components",
+    "custom-elements",
+    "vanilla-js",
+    "html",
+    "css",
+    "json",
+    "mcp"
+  ],
+  "homepage": "https://ismomh.github.io/wf/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ismomh/wf.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ismomh/wf/issues"
+  },
   "license": "MIT",
-  "private": true,
   "type": "module",
   "bin": {
-    "wf-export": "scripts/export.mjs",
-    "wf-generate": "scripts/generate.mjs"
+    "wf": "scripts/wf.mjs",
+    "wf-generate": "scripts/generate.mjs",
+    "wf-export": "scripts/export.mjs"
+  },
+  "files": [
+    "lib/",
+    "scripts/",
+    "wf-reference.md",
+    "wf-app.schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
   },
   "scripts": {
-    "serve": "npx --yes serve -l 3000 .",
+    "serve": "node scripts/serve.mjs",
     "check": "node scripts/check.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "generate": "node scripts/generate.mjs",
     "export": "node scripts/export.mjs",
-    "generate": "node scripts/generate.mjs"
+    "init": "node scripts/init.mjs",
+    "mcp": "node scripts/mcp.mjs"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.49.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  },
+  "optionalDependencies": {
+    "yaml": "^2.8.1"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

@@ -24,7 +24,7 @@
   </wf-heading>
 
   <wf-columns cols="3" card>
-    <wf-col title="Primitives">Une trentaine de composants de base : layout avec menu latéral, navigation, formulaires, tableau, cartes, onglets, modale, notes…</wf-col>
+    <wf-col title="Primitives">Plus de quarante composants : layout avec menu latéral, formulaires, tableaux, listes, modales et panneaux cliquables, annotations, états d’écran, cadres d’appareil, carte des écrans…</wf-col>
     <wf-col title="Composites">Assemblez des <code>wf-*</code> en HTML avec <code>&lt;wf-define&gt;</code>, ou en JS avec <code>WF.define()</code>.</wf-col>
     <wf-col title="Extensible">Ajoutez vos propres composants (préfixe <code>app-</code>) : ils rejoignent le catalogue et la référence pour LLM.</wf-col>
   </wf-columns>
@@ -53,11 +53,11 @@
 &lt;app-filter-bar&gt;&lt;wf-button slot="actions" primary&gt;Nouveau&lt;/wf-button&gt;&lt;/app-filter-bar&gt;</code></pre>
     </wf-tab>
     <wf-tab label="Nouveau composant JS">
-<pre><code>WF.define('app-stepper', {
-  description: "Indicateur d'étapes",
-  attrs: { steps: 'A|B|C', current: "Étape en cours" },
-  example: '&lt;app-stepper steps="A|B|C" current="2"&gt;&lt;/app-stepper&gt;',
-  render: (el) =&gt; `&lt;ol class="app-stepper"&gt;${el.list('steps').map(s =&gt; `&lt;li&gt;${WF.esc(s)}&lt;/li&gt;`).join('')}&lt;/ol&gt;`,
+<pre><code>WF.define('app-tags', {
+  description: "Liste d'étiquettes",
+  attrs: { tags: 'Étiquettes : A|B|C' },
+  example: '&lt;app-tags tags="Urgent|Client|2026"&gt;&lt;/app-tags&gt;',
+  render: (el) =&gt; `&lt;ul class="app-tags"&gt;${el.list('tags').map(t =&gt; `&lt;li&gt;${WF.esc(t)}&lt;/li&gt;`).join('')}&lt;/ul&gt;`,
 });</code></pre>
     </wf-tab>
   </wf-tabs>

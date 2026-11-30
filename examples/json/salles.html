@@ -18,20 +18,30 @@
     <wf-heading title="Salles" subtitle="12 salles, 3 sites">
       <wf-button icon="plus">Ajouter une salle</wf-button>
     </wf-heading>
-    <wf-columns cols="3">
-      <wf-card title="Salle du Conseil" subtitle="30 places · Siège">
-        <wf-badge slot="actions" variant="success">Libre</wf-badge>
-        <wf-placeholder kind="image" height="120"></wf-placeholder>
-      </wf-card>
-      <wf-card title="Salle A1" subtitle="12 places · Siège">
-        <wf-badge slot="actions" variant="warning">Occupée</wf-badge>
-        <wf-placeholder kind="image" height="120"></wf-placeholder>
-      </wf-card>
-      <wf-card title="Salle B2" subtitle="8 places · Annexe">
-        <wf-badge slot="actions" variant="success">Libre</wf-badge>
-        <wf-placeholder kind="image" height="120"></wf-placeholder>
-      </wf-card>
-    </wf-columns>
+    <wf-states>
+      <wf-state label="Rempli" active>
+        <wf-columns cols="3">
+          <wf-card title="Salle du Conseil" subtitle="30 places · Siège">
+            <wf-badge slot="actions" variant="success">Libre</wf-badge>
+            <wf-placeholder kind="image" height="120"></wf-placeholder>
+          </wf-card>
+          <wf-card title="Salle A1" subtitle="12 places · Siège">
+            <wf-badge slot="actions" variant="warning">Occupée</wf-badge>
+            <wf-placeholder kind="image" height="120"></wf-placeholder>
+          </wf-card>
+          <wf-card title="Salle B2" subtitle="8 places · Annexe">
+            <wf-badge slot="actions" variant="success">Libre</wf-badge>
+            <wf-placeholder kind="image" height="120"></wf-placeholder>
+          </wf-card>
+        </wf-columns>
+      </wf-state>
+      <wf-state label="Vide">
+        <wf-empty title="Aucune salle" icon="map-pin">
+          <wf-button slot="actions" primary icon="plus">Ajouter une salle</wf-button>
+          Ajoutez une première salle pour ouvrir les réservations.
+        </wf-empty>
+      </wf-state>
+    </wf-states>
   </app-layout>
 
   <wf-toolbar></wf-toolbar>

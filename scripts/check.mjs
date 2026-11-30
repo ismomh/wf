@@ -15,7 +15,8 @@ import { generateApp } from './generate.mjs';
 
 const PAGES = ['index.html', 'catalog.html', 'export.html', 'generate.html',
   'examples/reservation/index.html', 'examples/reservation/reservation.html',
-  'examples/json/index.html', 'examples/json/reservation.html', 'examples/json/salles.html'];
+  'examples/json/index.html', 'examples/json/reservation.html', 'examples/json/salles.html',
+  'examples/json/mobile.html', 'examples/json/flow.html'];
 const APPS = ['examples/json/app.json']; // applications JSON dont les pages générées sont committées
 const THEMES = ['sketch', 'clean'];
 
