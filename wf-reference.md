@@ -1,4 +1,4 @@
-# Référence wf v0.1.0 — wireframes en HTML
+# Référence wf v0.2.0 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
 
