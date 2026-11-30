@@ -11,6 +11,7 @@ const COMMANDS = {
   init: ['init.mjs', 'crée un projet de maquettes (app.json, theme.css, pages)'],
   generate: ['generate.mjs', 'génère les pages depuis app.json / app.yaml (--watch pour suivre)'],
   serve: ['serve.mjs', 'sert le dossier courant avec rechargement automatique'],
+  edit: ['edit.mjs', 'éditeur dans le navigateur : fichiers, composants, aperçu en direct'],
   export: ['export.mjs', 'exporte des pages en PNG / PDF (Playwright requis)'],
   mcp: ['mcp.mjs', 'serveur MCP (stdio) pour un assistant IA : référence, génération, export'],
 };

@@ -31,6 +31,7 @@ wf/
 ├── scripts/serve.mjs      # serveur avec rechargement automatique
 ├── scripts/init.mjs       # création d'un projet
 ├── scripts/mcp.mjs        # serveur MCP pour assistant IA
+├── scripts/edit.mjs       # serveur de l'éditeur (wf edit) ; interface dans editor/
 ├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
 ├── test/                  # tests (npm test), lancés avec check par la CI sur chaque PR
 ├── examples/reservation/  # projet d'exemple écrit en HTML
@@ -88,6 +89,23 @@ wf generate app.json --watch      # régénère les pages à chaque modification
 Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` (npm télécharge wf depuis GitHub pour l'occasion).
 
 `wf init` crée `app.json` (deux écrans d'exemple : annotations, étapes, modale cliquable), `theme.css` (thème du projet) et génère les pages.
+
+### Éditeur dans le navigateur : `wf edit`
+
+```bash
+cd mes-maquettes
+wf edit --open        # http://localhost:3100/__wf/editor/
+```
+
+- **Fichiers** du projet (pages, `app.json`, CSS, JS), groupés par dossier ; les pages générées sont signalées.
+- **Palette de composants** (ceux de wf et ceux du projet), filtrable avec Ctrl+K : un clic insère l'exemple au curseur, en HTML ou en JSON selon le fichier.
+- **Code** avec coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror).
+- **Aperçu en direct** à chaque frappe, sans enregistrer ; sélecteurs de thème et d'appareil (mobile, tablette, bureau) ; erreurs et composants cassés signalés dans la barre d'état.
+- **Nouvel écran** depuis un modèle (vide, liste, formulaire, détail, tableau de bord) : la page reprend l'en-tête, les imports et le layout d'une page existante ; dans `app.json`, l'écran est ajouté au JSON.
+- **Mode JSON** : Ctrl+S enregistre `app.json` et régénère les pages ; on choisit l'écran à prévisualiser.
+- Ctrl+S enregistre, Ctrl+Entrée rafraîchit l'aperçu.
+
+L'éditeur n'écoute que sur `127.0.0.1` ; ses accès aux fichiers passent par un jeton propre à chaque lancement et restent limités au dossier du projet. CodeMirror est une dépendance **optionnelle de l'outil** (installée avec wf, servie en local) : sans lui, l'éditeur passe à une zone de texte simple. La bibliothèque `wf.js` reste sans aucune dépendance.
 Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page sans import s'ouvre aussi en `file://`.
 
 ## Conventions
@@ -290,10 +308,11 @@ Une seule commande, `wf` : installée avec `npm install -g github:ismomh/wf`, la
 | `wf init [dossier]` | crée un projet de maquettes (`app.json`, `theme.css`, pages) |
 | `wf generate app.json [--watch]` | génère les pages depuis le JSON (ou YAML) |
 | `wf serve [--port 3000]` | sert le dossier courant, avec rechargement automatique |
+| `wf edit [--open]` | éditeur dans le navigateur : fichiers, composants, aperçu en direct |
 | `wf export <pages…>` | exporte en PNG / PDF (Playwright requis) |
 | `wf mcp` | serveur MCP pour un assistant IA |
 
-Dans ce dépôt, les mêmes commandes existent en `npm run init|generate|serve|export|mcp`, plus `npm run check` et `npm test`.
+Dans ce dépôt, les mêmes commandes existent en `npm run init|generate|serve|edit|export|mcp`, plus `npm run check` et `npm test`.
 
 ## Assistant IA (MCP)
 

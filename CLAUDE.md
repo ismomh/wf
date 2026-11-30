@@ -16,7 +16,9 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `examples/json/` — la même application décrite en JSON (`app.json`) ; les pages sont **générées** (`npm run generate -- examples/json/app.json`) et committées : `npm run check` échoue si elles ne sont pas à jour.
 - `scripts/wf.mjs` — commande unique `wf <init|generate|serve|export|mcp>` (installable sans npm publié : `npm install -g github:ismomh/wf`, ou `npx --package github:ismomh/wf wf …`) ; chaque sous-commande est un script autonome :
   `init.mjs` (nouveau projet), `generate.mjs` (pages depuis JSON / YAML, `--watch`, carte `flow.html`), `serve.mjs` (serveur avec rechargement),
-  `export.mjs` (PNG / PDF), `mcp.mjs` (serveur MCP sans dépendance : JSON-RPC sur stdio).
+  `export.mjs` (PNG / PDF), `mcp.mjs` (serveur MCP sans dépendance : JSON-RPC sur stdio), `edit.mjs` (serveur de `wf edit`).
+- `editor/` — interface de `wf edit` (HTML, CSS, JS module) : CodeMirror est servi depuis `node_modules` par une import map construite au lancement (dépendances optionnelles de l'outil, jamais de `wf.js`) ; sans lui, repli sur une zone de texte.
+  API locale (`/__wf/api/*`) : jeton par lancement, hôte `localhost` uniquement, écriture limitée au projet et aux extensions modifiables.
 - `scripts/check.mjs` — vérification Playwright ; `scripts/server.mjs` — serveur HTTP (rechargement optionnel) et lancement de Chromium (Playwright chargé à la demande) ; `scripts/schema.mjs` — construction du schéma.
 - `test/` — tests `node:test` (`npm test`) : générateur, schéma, commandes, MCP. Pas de navigateur.
 - `.github/workflows/ci.yml` — sur chaque PR : `npm test`, `npm run check`, fichiers générés à jour. Une PR rouge ne se fusionne pas.
