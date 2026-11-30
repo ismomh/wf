@@ -1,0 +1,134 @@
+// Construit wf-app.schema.json (JSON Schema du format « application en JSON ») depuis le registre
+// des composants. Appelé par check.mjs ; utilisé par generate.mjs pour valider et par les éditeurs
+// (VS Code…) pour la complétion via "$schema".
+
+export const SCHEMA_URL = 'https://ismomh.github.io/wf/wf-app.schema.json';
+
+/** Attributs HTML acceptés sur tout composant, en plus des siens. */
+export const GLOBAL_ATTRS = ['id', 'class', 'style', 'title', 'lang', 'hidden', 'href', 'slot'];
+
+/**
+ * @param {Array<{name, description, attrs, slots}>} metas  composants de la bibliothèque (wf-*)
+ * @param {string} version
+ */
+export function buildSchema(metas, version) {
+  const attrValue = (description) => ({
+    description,
+    anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'array', items: { type: ['string', 'number'] } }],
+  });
+  const defs = {
+    nodes: {
+      description: 'Liste de nœuds : chaînes (HTML) ou composants.',
+      anyOf: [{ $ref: '#/$defs/node' }, { type: 'array', items: { anyOf: [{ $ref: '#/$defs/node' }, { $ref: '#/$defs/cells' }] } }],
+    },
+    cells: { description: 'Ligne de tableau : cellules (HTML).', type: 'array', items: { type: ['string', 'number'] } },
+    node: {
+      description: 'Chaîne = HTML ; objet à une seule clé = composant ({ "card": { "title": "…", "content": [...] } }). Le préfixe wf- est optionnel.',
+      anyOf: [{ type: 'string' }, { $ref: '#/$defs/component' }],
+    },
+    slots: { type: 'object', description: 'Slots nommés : { "actions": [...] }', additionalProperties: { $ref: '#/$defs/nodes' } },
+    genericBody: {
+      description: 'Composant de projet (app-*…) : attributs libres, content, slots.',
+      anyOf: [
+        { type: 'null' }, { type: 'boolean' }, { type: 'string' }, { type: 'array' },
+        { type: 'object', properties: { content: { $ref: '#/$defs/nodes' }, slots: { $ref: '#/$defs/slots' } } },
+      ],
+    },
+  };
+  const componentProps = {};
+  for (const m of metas) {
+    const short = m.name.replace(/^wf-/, '');
+    const props = {
+      content: { $ref: '#/$defs/nodes', description: 'Contenu (corps / libellé)' },
+      slots: m.slots && Object.keys(m.slots).length
+        ? { type: 'object', additionalProperties: false, properties: Object.fromEntries(Object.entries(m.slots).map(([k, v]) => [k, { $ref: '#/$defs/nodes', description: v }])) }
+        : { $ref: '#/$defs/slots' },
+    };
+    for (const [k, v] of Object.entries(m.attrs || {})) props[k] = attrValue(v);
+    const names = [...Object.keys(props), ...GLOBAL_ATTRS.filter((k) => !(k in props))];
+    defs[m.name] = {
+      description: m.description,
+      anyOf: [
+        { type: 'null' }, { type: 'boolean' },
+        { type: 'string', description: 'Contenu (HTML)' },
+        { type: 'array', description: 'Contenu (nœuds)' },
+        { type: 'object', properties: props, propertyNames: { anyOf: [{ enum: names }, { pattern: '^(data|aria)-' }] } },
+      ],
+    };
+    componentProps[short] = { $ref: `#/$defs/${m.name}` };
+    componentProps[m.name] = { $ref: `#/$defs/${m.name}` };
+  }
+  defs.component = {
+    type: 'object', minProperties: 1, maxProperties: 1,
+    properties: componentProps,
+    patternProperties: { '^[a-z][a-z0-9]*-[a-z0-9-]+$': { $ref: '#/$defs/genericBody' } },
+    additionalProperties: false,
+  };
+  const menuEntry = {
+    type: 'object', required: ['label'], additionalProperties: false,
+    properties: {
+      label: { type: 'string' }, icon: { type: 'string' }, href: { type: 'string' },
+      group: { type: 'string', description: 'Groupe du menu latéral' },
+    },
+  };
+  return {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    $id: SCHEMA_URL,
+    title: `Application wf v${version}`,
+    description: 'Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML.',
+    type: 'object',
+    required: ['app', 'screens'],
+    additionalProperties: false,
+    properties: {
+      $schema: { type: 'string' },
+      app: {
+        type: 'object', required: ['name'], additionalProperties: false,
+        properties: {
+          name: { type: 'string', description: 'Nom de l\'application (menu, titre des pages)' },
+          icon: { type: 'string', description: 'Icône du logo' },
+          theme: { type: 'string', description: 'Thème des pages : sketch, clean ou thème du projet' },
+          themes: { type: 'array', items: { type: 'string' }, description: 'Thèmes du projet proposés dans la barre d\'outils' },
+          lang: { type: 'string', description: 'Langue des pages (défaut fr)' },
+          user: { type: 'string', description: 'Utilisateur connecté (barre du haut)' },
+          lib: { type: 'string', description: 'Dossier de wf.js / wf.css : "cdn" (défaut, jsDelivr) ou chemin, ex. "../../lib/"' },
+          styles: { type: 'array', items: { type: 'string' }, description: 'Feuilles CSS du projet' },
+          scripts: { type: 'array', items: { type: 'string' }, description: 'Scripts du projet (composants JS)' },
+          imports: { type: 'array', items: { type: 'string' }, description: 'Fichiers de composites (<wf-define>) à importer' },
+          shell: { type: 'string', description: 'Nom du composite de layout généré (défaut app-layout)' },
+          layout: {
+            type: 'object', description: 'Attributs de <wf-layout>', additionalProperties: false,
+            properties: {
+              'sidebar-width': { type: 'number' }, side: { enum: ['left', 'right'] },
+              'full-header': { type: 'boolean' }, height: { type: 'number' },
+            },
+          },
+          header: { $ref: '#/$defs/nodes', description: 'Contenu de la barre du haut, à droite (boutons…)' },
+          sidebar: { $ref: '#/$defs/nodes', description: 'Contenu du bas du menu latéral' },
+          menu: { type: 'array', items: menuEntry, description: 'Entrées de menu sans écran (ajoutées après les écrans)' },
+          toolbar: { type: 'boolean', description: 'Ajouter <wf-toolbar> aux pages (défaut true)' },
+        },
+      },
+      screens: {
+        type: 'array', minItems: 1,
+        items: {
+          type: 'object', required: ['file', 'title'], additionalProperties: false,
+          properties: {
+            file: { type: 'string', pattern: '\\.html$', description: 'Fichier généré, ex. index.html' },
+            title: { type: 'string', description: 'Titre de l\'écran (page, menu)' },
+            label: { type: 'string', description: 'Libellé dans le menu, si différent du titre' },
+            icon: { type: 'string', description: 'Icône dans le menu' },
+            group: { type: 'string', description: 'Groupe du menu latéral' },
+            menu: { type: 'boolean', description: 'Afficher dans le menu (défaut true)' },
+            theme: { type: 'string', description: 'Thème de cet écran (sinon celui de l\'application)' },
+            crumbs: {
+              description: 'Fil d\'Ariane : "Accueil@index.html|Page" ou liste',
+              anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+            },
+            content: { $ref: '#/$defs/nodes' },
+          },
+        },
+      },
+    },
+    $defs: defs,
+  };
+}

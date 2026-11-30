@@ -25,7 +25,7 @@ jobs:
       - name: Préparer le site statique
         run: |
           mkdir -p _site
-          cp -r index.html catalog.html export.html wf-reference.md lib examples assets _site/
+          cp -r index.html catalog.html export.html generate.html wf-reference.md wf-app.schema.json lib examples assets _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
