@@ -1,6 +1,6 @@
 {
   "name": "wf-wireframes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Wireframes en HTML : Web Components en vanilla JS, light DOM, sans build.",
   "license": "MIT",
   "private": true,
