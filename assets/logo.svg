@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="wf">
+  <!-- Logo wf : une fenêtre de wireframe (image barrée, lignes de texte, bouton) -->
+  <rect width="64" height="64" rx="14" fill="#2563eb"/>
+  <rect x="9" y="13" width="46" height="38" rx="5" fill="#fff"/>
+  <path d="M9 22h46" stroke="#93b4f5" stroke-width="2"/>
+  <g fill="#2563eb"><circle cx="15" cy="17.5" r="1.8"/><circle cx="20.5" cy="17.5" r="1.8"/><circle cx="26" cy="17.5" r="1.8"/></g>
+  <g fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="14.5" y="27" width="15" height="18" rx="2"/>
+    <path d="M14.5 27l15 18M29.5 27l-15 18"/>
+    <path d="M35 29h15M35 34.5h11M35 40h13" stroke="#9ca3af"/>
+  </g>
+  <rect x="35" y="42.5" width="11" height="4" rx="2" fill="#2563eb"/>
+</svg>
