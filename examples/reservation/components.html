@@ -1,0 +1,41 @@
+<!--
+  Composites déclaratifs du projet « Réservation de salles ».
+  Chargés par chaque page via <wf-import src="components.html">.
+  Aucun JavaScript : un gabarit, des {{paramètres}} et des <wf-slot>.
+-->
+
+<wf-define name="app-shell" params="active, crumbs"
+           description="Gabarit de page : navigation principale, fil d'Ariane optionnel, contenu.">
+  <template>
+    <wf-nav brand="Réservations" icon="building"
+            items="Tableau de bord@index.html|Nouvelle réservation@reservation.html|Salles|Rapports"
+            active="{{active}}" user="M. Diallo">
+      <wf-button ghost icon="bell"></wf-button>
+    </wf-nav>
+    <wf-breadcrumb items="{{crumbs}}"></wf-breadcrumb>
+    <wf-slot></wf-slot>
+  </template>
+  <template data-example>
+    <app-shell active="Salles" crumbs="Accueil@#|Salles">
+      <wf-placeholder kind="text" lines="2"></wf-placeholder>
+    </app-shell>
+  </template>
+</wf-define>
+
+<wf-define name="app-filter-bar" params="placeholder=Rechercher..., rooms=Toutes les salles, statuses=Tous les statuts"
+           description="Barre de filtres d'une liste : recherche, salle, statut, période. Slot « actions » à droite.">
+  <template>
+    <wf-row align="between">
+      <wf-row>
+        <wf-input type="search" placeholder="{{placeholder}}"></wf-input>
+        <wf-select options="{{rooms}}"></wf-select>
+        <wf-select options="{{statuses}}"></wf-select>
+        <wf-input type="date"></wf-input>
+      </wf-row>
+      <wf-row><wf-slot name="actions"><wf-button icon="download">Exporter</wf-button></wf-slot></wf-row>
+    </wf-row>
+  </template>
+  <template data-example>
+    <app-filter-bar rooms="Toutes les salles|Salle A|Salle B" statuses="Tous|Confirmée|Annulée"></app-filter-bar>
+  </template>
+</wf-define>

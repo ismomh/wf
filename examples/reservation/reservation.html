@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nouvelle réservation (wireframe)</title>
+  <link rel="stylesheet" href="../../lib/wf.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="../../lib/wf.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <wf-import src="components.html"></wf-import>
+
+  <app-shell active="Nouvelle réservation" crumbs="Tableau de bord@index.html|Nouvelle réservation">
+
+    <wf-heading title="Nouvelle réservation"></wf-heading>
+    <app-stepper steps="Informations|Équipements|Confirmation" current="1"></app-stepper>
+
+    <wf-columns cols="2">
+      <wf-card title="Informations">
+        <wf-input label="Objet de la réunion" placeholder="Ex. Comité de pilotage" required></wf-input>
+        <wf-select label="Salle" placeholder="Choisir une salle"
+                   options="Salle du Conseil (30 places)|Salle A1 (12 places)|Salle B2 (8 places)" required></wf-select>
+        <wf-columns cols="3" gap="10">
+          <wf-input label="Date" type="date" required></wf-input>
+          <wf-input label="Début" type="time"></wf-input>
+          <wf-input label="Fin" type="time" error="Avant l'heure de début"></wf-input>
+        </wf-columns>
+        <wf-input label="Participants" type="number" value="8" hint="Capacité de la salle : 12"></wf-input>
+      </wf-card>
+
+      <wf-card title="Équipements et options">
+        <wf-checkbox label="Vidéoprojecteur" checked></wf-checkbox>
+        <wf-checkbox label="Visioconférence"></wf-checkbox>
+        <wf-checkbox label="Paperboard"></wf-checkbox>
+        <wf-checkbox label="Pause-café"></wf-checkbox>
+        <wf-radio label="Récurrence" options="*Aucune|Hebdomadaire|Mensuelle" inline></wf-radio>
+        <wf-switch label="M'avertir par e-mail" checked></wf-switch>
+        <wf-input label="Commentaire" rows="3" placeholder="Précisions pour le gestionnaire..."></wf-input>
+      </wf-card>
+    </wf-columns>
+
+    <wf-alert variant="warning" title="Conflit :">la Salle du Conseil est déjà réservée de 09:00 à 11:00 ce jour-là.</wf-alert>
+    <wf-note author="Tech">Contrôle de chevauchement fait côté serveur à la saisie de la date et des heures.</wf-note>
+
+    <wf-row align="end">
+      <wf-button href="index.html">Annuler</wf-button>
+      <wf-button secondary>Enregistrer en brouillon</wf-button>
+      <wf-button primary icon="arrow-right">Suivant</wf-button>
+    </wf-row>
+
+    <wf-heading title="État : confirmation après soumission" level="3"></wf-heading>
+    <wf-modal title="Réservation envoyée">
+      Votre demande pour la <strong>Salle A1</strong> le 30/11 de 14:00 à 15:30 est transmise au gestionnaire.
+      <wf-button slot="actions" href="index.html">Retour à la liste</wf-button>
+      <wf-button slot="actions" primary>Nouvelle réservation</wf-button>
+    </wf-modal>
+
+  </app-shell>
+
+  <wf-toolbar catalog="../../catalog.html"></wf-toolbar>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "wf-wireframes",
+  "version": "0.1.0",
+  "description": "Wireframes en HTML : Web Components en vanilla JS, light DOM, sans build.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "npx --yes serve -l 3000 .",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

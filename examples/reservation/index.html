@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réservations — tableau de bord (wireframe)</title>
+  <link rel="stylesheet" href="../../lib/wf.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="../../lib/wf.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <wf-import src="components.html"></wf-import>
+
+  <app-shell active="Tableau de bord">
+
+    <app-page-header title="Mes réservations" subtitle="Semaine du 30 novembre"
+                     action="+ Nouvelle réservation" href="reservation.html"></app-page-header>
+
+    <wf-columns cols="4" card>
+      <wf-kpi icon="calendar" label="Aujourd'hui" value="3" trend="réservations"></wf-kpi>
+      <wf-kpi icon="clock" label="En attente" value="2" trend="à valider"></wf-kpi>
+      <wf-kpi icon="check" label="Confirmées" value="14" trend="+3 vs semaine dernière"></wf-kpi>
+      <wf-kpi icon="map-pin" label="Salles libres" value="5 / 12" trend="maintenant"></wf-kpi>
+    </wf-columns>
+
+    <app-filter-bar rooms="Toutes les salles|Salle du Conseil|Salle A1|Salle B2"
+                    statuses="Tous les statuts|En attente|Confirmée|Annulée"></app-filter-bar>
+
+    <wf-note author="Produit">Tri par défaut : date de début croissante. Le bouton « Annuler » n'apparaît que sur les réservations futures.</wf-note>
+
+    <wf-table columns="Date|Horaire|Salle|Objet|Statut|" selectable paged total="23">
+      30/11 | 09:00 – 11:00 | Salle du Conseil | Comité de pilotage | <wf-badge variant="success">Confirmée</wf-badge> | <wf-button ghost icon="eye"></wf-button><wf-button ghost icon="edit"></wf-button>
+      30/11 | 14:00 – 15:30 | Salle A1 | Revue de sprint | <wf-badge variant="warning">En attente</wf-badge> | <wf-button ghost icon="eye"></wf-button><wf-button ghost icon="edit"></wf-button><wf-button ghost icon="x"></wf-button>
+      01/12 | 10:00 – 12:00 | Salle B2 | Atelier UX | <wf-badge variant="success">Confirmée</wf-badge> | <wf-button ghost icon="eye"></wf-button><wf-button ghost icon="edit"></wf-button>
+      02/12 | 08:30 – 09:30 | Salle A1 | Point d'équipe | <wf-badge variant="error">Annulée</wf-badge> | <wf-button ghost icon="eye"></wf-button>
+    </wf-table>
+
+    <wf-columns cols="3">
+      <wf-col title="Occupation des salles" span="2">
+        <wf-placeholder kind="chart" label="Taux d'occupation par jour" height="180"></wf-placeholder>
+      </wf-col>
+      <wf-col title="État vide">
+        <wf-table columns="Date|Salle|Objet" empty="Aucune réservation sur cette période"></wf-table>
+      </wf-col>
+    </wf-columns>
+
+  </app-shell>
+
+  <wf-toolbar catalog="../../catalog.html"></wf-toolbar>
+</body>
+</html>

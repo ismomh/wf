@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr" data-wf-theme="clean">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wf — wireframes en HTML</title>
+  <link rel="stylesheet" href="lib/wf.css">
+  <script src="lib/wf.js" defer></script>
+  <style>
+    body { max-width: 960px; margin: 0 auto; }
+    pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.55; background: #1f2430; color: #e6e6e6; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <wf-nav brand="wf" icon="edit" items="*Accueil|Catalogue@catalog.html|Exemple@examples/reservation/index.html"></wf-nav>
+
+  <wf-heading title="wf — wireframes en HTML"
+              subtitle="Web Components en vanilla JS, light DOM, sans build. Deux thèmes : sketch et clean.">
+    <wf-button href="catalog.html">Catalogue</wf-button>
+    <wf-button primary icon="arrow-right" href="examples/reservation/index.html">Voir l'exemple</wf-button>
+  </wf-heading>
+
+  <wf-columns cols="3" card>
+    <wf-col title="Primitives">Une vingtaine de composants de base : navigation, formulaires, tableau, cartes, onglets, modale, notes…</wf-col>
+    <wf-col title="Composites">Assemblez des <code>wf-*</code> en HTML avec <code>&lt;wf-define&gt;</code>, ou en JS avec <code>WF.define()</code>.</wf-col>
+    <wf-col title="Extensible">Ajoutez vos propres composants (préfixe <code>app-</code>) : ils rejoignent le catalogue et la référence pour LLM.</wf-col>
+  </wf-columns>
+
+  <wf-tabs>
+    <wf-tab label="Une page" active>
+<pre><code>&lt;html lang="fr" data-wf-theme="sketch"&gt;
+&lt;link rel="stylesheet" href="lib/wf.css"&gt;
+&lt;script src="lib/wf.js" defer&gt;&lt;/script&gt;
+
+&lt;wf-nav brand="Mon app" items="*Clients|Factures"&gt;&lt;/wf-nav&gt;
+&lt;wf-heading title="Clients"&gt;&lt;wf-button primary icon="plus"&gt;Ajouter&lt;/wf-button&gt;&lt;/wf-heading&gt;
+&lt;wf-table columns="Nom|Ville|Statut" rows="4" paged&gt;&lt;/wf-table&gt;
+&lt;wf-note&gt;Tri par nom par défaut.&lt;/wf-note&gt;</code></pre>
+    </wf-tab>
+    <wf-tab label="Composite HTML">
+<pre><code>&lt;wf-define name="app-filter-bar" params="placeholder=Rechercher..."&gt;
+  &lt;template&gt;
+    &lt;wf-row&gt;
+      &lt;wf-input type="search" placeholder="{{placeholder}}"&gt;&lt;/wf-input&gt;
+      &lt;wf-slot name="actions"&gt;&lt;/wf-slot&gt;
+    &lt;/wf-row&gt;
+  &lt;/template&gt;
+&lt;/wf-define&gt;
+
+&lt;app-filter-bar&gt;&lt;wf-button slot="actions" primary&gt;Nouveau&lt;/wf-button&gt;&lt;/app-filter-bar&gt;</code></pre>
+    </wf-tab>
+    <wf-tab label="Nouveau composant JS">
+<pre><code>WF.define('app-stepper', {
+  description: "Indicateur d'étapes",
+  attrs: { steps: 'A|B|C', current: "Étape en cours" },
+  example: '&lt;app-stepper steps="A|B|C" current="2"&gt;&lt;/app-stepper&gt;',
+  render: (el) =&gt; `&lt;ol class="app-stepper"&gt;${el.list('steps').map(s =&gt; `&lt;li&gt;${WF.esc(s)}&lt;/li&gt;`).join('')}&lt;/ol&gt;`,
+});</code></pre>
+    </wf-tab>
+  </wf-tabs>
+
+  <wf-alert variant="info" title="À savoir :"><code>&lt;wf-import&gt;</code> et <code>&lt;wf-include&gt;</code> chargent des fichiers : servez les pages en HTTP (<code>npx serve</code>, Live Server…), pas en <code>file://</code>.</wf-alert>
+
+  <wf-toolbar catalog="catalog.html"></wf-toolbar>
+</body>
+</html>

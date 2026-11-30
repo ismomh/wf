@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr" data-wf-theme="clean">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wf — catalogue des composants</title>
+  <link rel="stylesheet" href="lib/wf.css">
+  <link rel="stylesheet" href="examples/reservation/app.css">
+  <script src="lib/wf.js" defer></script>
+  <script src="examples/reservation/app.js" defer></script>
+  <style>
+    body { padding: 0; }
+    .cat { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+    .cat-side { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 20px 16px; border-right: var(--wf-bw) solid var(--wf-line); background: var(--wf-surface); box-sizing: border-box; }
+    .cat-side h1 { font-size: 1.2em; margin: 0 0 4px; }
+    .cat-side p { margin: 0 0 16px; color: var(--wf-muted); font-size: .85em; }
+    .cat-side h2 { font-size: .75em; text-transform: uppercase; letter-spacing: .06em; color: var(--wf-muted); margin: 18px 0 6px; }
+    .cat-side a { display: block; padding: 3px 8px; border-radius: 4px; text-decoration: none; font-family: ui-monospace, monospace; font-size: .85em; }
+    .cat-side a:hover { background: var(--wf-subtle); }
+    .cat-main { padding: 28px 36px 80px; max-width: 980px; }
+    .cat-intro { margin-bottom: 28px; }
+    .cat-item { padding: 22px 0 26px; border-top: var(--wf-bw) solid var(--wf-line); }
+    .cat-item h3 { margin: 0 0 4px; font-family: ui-monospace, monospace; font-size: 1.1em; display: flex; gap: 10px; align-items: center; }
+    .cat-item > p { margin: 0 0 12px; color: var(--wf-muted); }
+    .cat-attrs { width: 100%; border-collapse: collapse; font-size: .88em; margin-bottom: 14px; }
+    .cat-attrs td { padding: 4px 8px; border-bottom: 1px solid var(--wf-subtle); vertical-align: top; }
+    .cat-attrs td:first-child { font-family: ui-monospace, monospace; white-space: nowrap; width: 1%; }
+    .cat-demo { padding: 18px; border: 1px dashed var(--wf-line-strong); border-radius: 8px 8px 0 0; background: var(--wf-paper), var(--wf-bg); }
+    .cat-code { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; background: #1f2430; color: #e6e6e6; border-radius: 0 0 8px 8px; }
+    @media (max-width: 800px) { .cat { grid-template-columns: 1fr; } .cat-side { position: static; height: auto; } }
+  </style>
+</head>
+<body>
+  <wf-import src="examples/reservation/components.html"></wf-import>
+
+  <div class="cat">
+    <aside class="cat-side" id="side">
+      <h1>wf</h1>
+      <p>Wireframes en HTML — catalogue généré depuis le registre.</p>
+    </aside>
+    <main class="cat-main">
+      <div class="cat-intro">
+        <wf-heading title="Catalogue des composants" subtitle="Primitives de la bibliothèque, composites et composants du projet d'exemple, générés automatiquement.">
+          <wf-button icon="download" id="dl">wf-reference.md</wf-button>
+          <wf-button id="copy">Copier la référence</wf-button>
+        </wf-heading>
+        <wf-alert variant="info">Tout composant déclaré avec <code>WF.define()</code> ou <code>&lt;wf-define&gt;</code> apparaît ici et dans la référence pour LLM, sans rien ajouter.</wf-alert>
+      </div>
+      <div id="list"></div>
+    </main>
+  </div>
+
+  <wf-toolbar></wf-toolbar>
+
+  <script type="module">
+    await WF.ready();
+    const groups = { primitive: 'Primitives', composite: 'Composites du projet', core: 'Cœur' };
+    const side = document.getElementById('side'), list = document.getElementById('list');
+    for (const [cat, title] of Object.entries(groups)) {
+      const metas = [...WF.registry.values()].filter((m) => m.category === cat);
+      if (!metas.length) continue;
+      side.insertAdjacentHTML('beforeend', `<h2>${title} (${metas.length})</h2>` + metas.map((m) => `<a href="#${m.name}">&lt;${m.name}&gt;</a>`).join(''));
+      for (const m of metas) {
+        const attrs = Object.entries(m.attrs);
+        const slots = Object.entries(m.slots || {});
+        const live = m.example && cat !== 'core' && m.name !== 'wf-toolbar';
+        list.insertAdjacentHTML('beforeend', `
+          <section class="cat-item" id="${m.name}">
+            <h3>&lt;${m.name}&gt; <wf-badge variant="${cat === 'primitive' ? 'info' : cat === 'composite' ? 'success' : 'neutral'}">${title}</wf-badge></h3>
+            <p>${WF.esc(m.description)}</p>
+            ${attrs.length ? `<table class="cat-attrs">${attrs.map(([k, v]) => `<tr><td>${k}</td><td>${WF.esc(v || '—')}</td></tr>`).join('')}</table>` : ''}
+            ${slots.length ? `<p><strong>Slots :</strong> ${slots.map(([k, v]) => `<code>${WF.esc(k)}</code>${v ? ` — ${WF.esc(v)}` : ''}`).join(', ')}</p>` : ''}
+            ${live ? `<div class="cat-demo">${m.example}</div>` : ''}
+            ${m.example ? `<pre class="cat-code" style="${live ? '' : 'border-radius:8px'}"><code>${WF.esc(m.example)}</code></pre>` : ''}
+          </section>`);
+      }
+    }
+    const ref = () => WF.reference();
+    document.getElementById('dl').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ref()], { type: 'text/markdown' }));
+      a.download = 'wf-reference.md'; a.click();
+    });
+    document.getElementById('copy').addEventListener('click', async (e) => {
+      try { await navigator.clipboard.writeText(ref()); e.currentTarget.querySelector('span').textContent = 'Copié ✓'; } catch { /* presse-papiers indisponible */ }
+    });
+  </script>
+</body>
+</html>

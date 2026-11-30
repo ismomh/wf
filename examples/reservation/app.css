@@ -1,0 +1,15 @@
+/* Styles des composants de projet : uniquement les variables du thème, donc compatibles sketch et clean. */
+app-page-header, app-stepper, app-shell, app-filter-bar { display: block; }
+app-stepper { margin-bottom: var(--wf-gap); }
+
+.app-stepper { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.app-stepper li { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--wf-muted); font-weight: 600; }
+.app-stepper li:not(:last-child)::after { content: ""; flex: 1; height: var(--wf-bw); background: var(--wf-line); }
+.app-stepper-dot {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px; border-radius: 50%;
+  border: var(--wf-bw) solid var(--wf-line-strong); background: var(--wf-surface);
+}
+.app-stepper li.is-current { color: var(--wf-fg); }
+.app-stepper li.is-current .app-stepper-dot,
+.app-stepper li.is-done .app-stepper-dot { background: var(--wf-primary); border-color: var(--wf-primary); color: var(--wf-primary-fg); }

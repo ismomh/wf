@@ -1,0 +1,126 @@
+# wf — wireframes en HTML
+
+**Démo :** https://ismomh.github.io/wf/ (catalogue : [catalog.html](https://ismomh.github.io/wf/catalog.html))
+
+Bibliothèque de **Web Components en vanilla JS** (light DOM, sans dépendance, sans build) pour écrire des wireframes en HTML, les versionner dans Git et les faire générer par un LLM.
+
+```
+wf/
+├── lib/wf.js              # cœur + primitives
+├── lib/wf.css             # thèmes clean (défaut) et sketch
+├── catalog.html           # catalogue généré depuis le registre
+├── wf-reference.md        # référence pour LLM (générée par npm run check)
+├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
+└── examples/reservation/  # projet d'exemple
+    ├── components.html    # composites déclaratifs (<wf-define>)
+    ├── app.js / app.css   # composants de projet en JS (app-*)
+    ├── index.html         # écran liste
+    └── reservation.html   # écran formulaire
+```
+
+## Démarrer
+
+```html
+<!doctype html>
+<html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
+<link rel="stylesheet" href="lib/wf.css">
+<script src="lib/wf.js" defer></script>         <!-- defer est important -->
+
+<wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
+<wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
+<wf-table columns="Nom|Ville|Statut" rows="4" paged></wf-table>
+<wf-note>Tri par nom par défaut.</wf-note>
+<wf-toolbar></wf-toolbar>
+```
+
+Pour prévisualiser : `npm run serve` (ou Live Server dans VS Code), puis ouvrir `http://localhost:3000`.
+Pour vérifier : `npm install` puis `PW_CHANNEL=chrome npm run check` (ou `npx playwright install chromium` une fois, puis `npm run check`).
+Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page sans import s'ouvre aussi en `file://`.
+
+## Conventions
+
+| Besoin | Syntaxe |
+|---|---|
+| Liste dans un attribut | `options="A\|B\|C"` |
+| Élément actif / sélectionné | `*B` |
+| Entrée cliquable | `Libellé@page.html` |
+| Booléen | présence de l'attribut : `required`, `primary`, `checked` |
+| Libellé / corps | contenu entre les balises |
+| Slot nommé | enfant avec `slot="actions"` |
+| Lignes de tableau | une ligne de texte par rangée, cellules séparées par `\|` |
+| Préfixes | `wf-` = bibliothèque, `app-` (ou autre) = projet |
+
+## Composants réutilisables
+
+### En HTML, sans JavaScript : `<wf-define>`
+
+```html
+<wf-define name="app-filter-bar" params="placeholder=Rechercher..., statuses"
+           description="Barre de filtres d'une liste">
+  <template>
+    <wf-row>
+      <wf-input type="search" placeholder="{{placeholder}}"></wf-input>
+      <wf-select options="{{statuses}}"></wf-select>
+      <wf-slot name="actions"><wf-button>Exporter</wf-button></wf-slot>  <!-- contenu de repli -->
+    </wf-row>
+  </template>
+  <template data-example>                       <!-- optionnel : exemple pour le catalogue -->
+    <app-filter-bar statuses="Tous|Actifs"></app-filter-bar>
+  </template>
+</wf-define>
+
+<app-filter-bar statuses="Tous|En attente|Validé">
+  <wf-button slot="actions" primary>Nouveau</wf-button>
+</app-filter-bar>
+```
+
+- `{{param}}` est remplacé par la valeur de l'attribut (échappée), ou par la valeur par défaut de `params`.
+- `<wf-slot>` reçoit le contenu par défaut ; `<wf-slot name="x">` reçoit les enfants `slot="x"`.
+- Regroupez les définitions dans un fichier partagé chargé par `<wf-import src="components.html">`.
+
+### En JavaScript : `WF.define()`
+
+Pour un composite qui a besoin de logique, ou pour une **nouvelle primitive** :
+
+```js
+WF.define('app-stepper', {
+  description: "Indicateur d'étapes",
+  attrs: { steps: 'Étapes : A|B|C', current: "Numéro de l'étape en cours" },
+  slots: {},                                      // optionnel
+  example: '<app-stepper steps="A|B|C" current="2"></app-stepper>',
+  render: (el) => `<ol class="app-stepper">${el.list('steps').map((s) => `<li>${WF.esc(s)}</li>`).join('')}</ol>`,
+  setup: (el) => { /* optionnel : interactions après rendu */ },
+});
+```
+
+Dans `render(el)` : `el.attr(nom, défaut)`, `el.bool(nom)`, `el.num(nom, défaut)`, `el.list(nom)`, `el.content` (contenu par défaut), `el.slotted(nom)`.
+Utilitaires : `WF.esc()`, `WF.icon(nom)`, `WF.item('*Libellé@lien')`.
+
+Stylez vos composants avec les **variables du thème** (`--wf-line`, `--wf-primary`, `--wf-radius`…) : ils fonctionneront dans sketch comme dans clean.
+
+### Icônes
+
+`WF.icons.monicone = '<path d="..."/>'` (viewBox 24×24, trait), puis `<wf-icon name="monicone">` ou `icon="monicone"`.
+
+## Catalogue et référence pour LLM
+
+Chaque composant déclaré (bibliothèque, `<wf-define>` ou `WF.define()`) s'inscrit dans `WF.registry`.
+
+- `catalog.html` liste tous les composants avec attributs, rendu et code ;
+- `WF.reference()` produit `wf-reference.md` (bouton dans le catalogue) : donnez ce fichier à un LLM pour qu'il écrive des maquettes avec **vos** composants.
+
+## Thèmes
+
+Choix par page : `<html data-wf-theme="sketch">`. Le lecteur peut changer via `<wf-toolbar>` (mémorisé dans le navigateur).
+Un nouveau thème = un bloc `[data-wf-theme="mon-theme"] { --wf-... }` + `WF.themes.push('mon-theme')`.
+
+## Fonctionnement (à savoir)
+
+- **Light DOM** : pas de Shadow DOM, donc une seule feuille CSS globale, export et capture faciles.
+- Chaque composant mémorise son **contenu source** et se re-rend depuis celui-ci : on peut imbriquer librement composites et primitives, et changer un attribut à chaud.
+- `WF.ready()` est résolu quand tous les imports sont chargés (utile pour des scripts de page).
+- Limites v0.1 : pas de `|` dans le texte d'une option ; `<wf-import>` n'exécute pas de `<script>` (mettez le JS dans un fichier .js).
+
+## Licence
+
+MIT
