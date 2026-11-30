@@ -33,10 +33,13 @@
 
   <wf-heading level="2" title="Démarrer"></wf-heading>
 
-<pre><code>npm run generate -- app.json            # pages générées à côté du JSON
+<pre><code>wf init mes-maquettes                   # nouveau projet : app.json, theme.css, pages
+npm run generate -- app.json            # pages générées à côté du JSON
+npm run generate -- app.json --watch    # régénère à chaque modification
+npm run generate -- app.yaml            # le même format en YAML
 npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
 
-  <p class="doc-text">Le générateur écrit <code>layout.html</code> (le composite de layout : menu latéral et barre du haut) et une page par écran. Ce sont des pages wf ordinaires : on les ouvre dans le navigateur, on les vérifie avec <code>npm run check</code> et on les exporte avec <code>npm run export</code>. Le JSON devient la source : les pages portent une mention « généré » et sont réécrites à chaque génération ; un fichier écrit à la main n'est jamais écrasé (sauf <code>--force</code>).</p>
+  <p class="doc-text">Le générateur écrit <code>layout.html</code> (le composite de layout : menu latéral et barre du haut), une page par écran et <code>flow.html</code>, la <strong>carte des écrans</strong> : les liens entre écrans (boutons, liens, listes) y sont dessinés automatiquement, et elle est ajoutée au menu (<code>"flow": false</code> dans <code>app</code> pour s'en passer). Ce sont des pages wf ordinaires : on les ouvre dans le navigateur, on les vérifie avec <code>npm run check</code> et on les exporte avec <code>npm run export</code>. Le JSON devient la source : les pages portent une mention « généré » et sont réécrites à chaque génération ; un fichier écrit à la main n'est jamais écrasé (sauf <code>--force</code>).</p>
 
   <wf-heading level="2" title="Le fichier app.json"></wf-heading>
 
@@ -103,7 +106,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
 
   <wf-table columns="JSON|HTML généré">
     <code>{ "card": { "title": "Profil" } }</code> | <code>&lt;wf-card title="Profil"&gt;&lt;/wf-card&gt;</code> — le préfixe <code>wf-</code> est optionnel
-    <code>{ "app-stepper": { "current": 2 } }</code> | <code>&lt;app-stepper current="2"&gt;</code> — composant du projet, nom complet
+    <code>{ "app-timeslots": { "slots": ["08:00", "*09:00"] } }</code> | <code>&lt;app-timeslots slots="08:00|*09:00"&gt;</code> — composant du projet, nom complet
     <code>"primary": true</code> | <code>primary</code> — booléen présent ; <code>false</code> l'omet
     <code>"options": ["A", "B"]</code> | <code>options="A|B"</code> — une liste est jointe par <code>|</code>
     <code>{ "button": "Valider" }</code> | <code>&lt;wf-button&gt;Valider&lt;/wf-button&gt;</code> — chaîne = contenu
@@ -125,6 +128,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
         <code>layout</code> | attributs de <code>wf-layout</code> (<code>sidebar-width</code>…)
         <code>lib</code> | <code>"cdn"</code> (défaut) ou chemin de <code>wf.js</code> / <code>wf.css</code>
         <code>styles</code>, <code>scripts</code>, <code>imports</code> | CSS, JS et composites du projet
+        <code>flow</code> | carte des écrans : <code>false</code>, ou <code>{ "title", "file", "group" }</code>
       </wf-table>
     </wf-col>
     <wf-col title="screens[]">
@@ -153,6 +157,8 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
     nœud à plusieurs clés | <code>{ "card": {}, "button": {} }</code>
     libellé de menu contenant <code>|</code> ou <code>@</code> | <code>"title": "A|B"</code>
   </wf-table>
+
+  <wf-alert variant="info" title="Avec un assistant IA :">le serveur MCP de wf (<code>claude mcp add wf -- node chemin/vers/wf/scripts/mcp.mjs</code>) lui donne la référence et un outil <code>wf_generate</code> qui écrit le JSON, génère les pages et renvoie les avertissements à corriger.</wf-alert>
 
   <wf-note>Pour un LLM : donnez-lui <code>wf-reference.md</code> (section « Application entière en JSON ») et demandez un <code>app.json</code> ; le schéma peut aussi contraindre sa sortie.</wf-note>
 
