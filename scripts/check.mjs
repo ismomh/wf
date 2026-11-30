@@ -9,7 +9,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { serve, launch } from './server.mjs';
 
-const PAGES = ['index.html', 'catalog.html', 'examples/reservation/index.html', 'examples/reservation/reservation.html'];
+const PAGES = ['index.html', 'catalog.html', 'export.html', 'examples/reservation/index.html', 'examples/reservation/reservation.html'];
 const THEMES = ['sketch', 'clean'];
 
 const server = serve(process.cwd());

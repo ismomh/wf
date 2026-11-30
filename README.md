@@ -21,6 +21,7 @@ wf/
 ├── lib/wf.js              # cœur + primitives
 ├── lib/wf.css             # thèmes clean (défaut) et sketch
 ├── catalog.html           # catalogue généré depuis le registre
+├── export.html            # documentation de l'export PNG / PDF (site)
 ├── wf-reference.md        # référence pour LLM (générée par npm run check)
 ├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
 ├── scripts/export.mjs     # CLI d'export PNG / PDF
@@ -140,7 +141,7 @@ Chaque composant déclaré (bibliothèque, `<wf-define>` ou `WF.define()`) s'ins
 
 ## Export PNG / PDF
 
-Pour partager une maquette ou l'insérer dans un document. Prérequis : `npm install` et un Chromium (comme pour `npm run check`).
+Pour partager une maquette ou l'insérer dans un document ([documentation complète](https://ismomh.github.io/wf/export.html)). Prérequis : `npm install` et un Chromium (comme pour `npm run check`).
 
 ```bash
 npm run export -- examples/reservation                                      # toutes les pages du dossier, en PNG

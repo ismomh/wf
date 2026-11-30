@@ -8,6 +8,7 @@ Langue du projet : français (code commenté en français, libellés en françai
 - `lib/wf.js` — cœur (classe `WF.Element`, `WF.define`, `<wf-define>`, `<wf-import>`, `<wf-include>`, registre, `WF.reference()`) puis les primitives `wf-*`.
 - `lib/wf.css` — thèmes : `:root` = clean (défaut), `[data-wf-theme="sketch"]`. Les thèmes ne définissent **que des variables** `--wf-*`.
 - `catalog.html` — catalogue généré à l'exécution depuis `WF.registry`.
+- `export.html` — page du site documentant `npm run export` : la tenir à jour quand les options de `scripts/export.mjs` changent.
 - `wf-reference.md` — référence pour LLM, **générée** par `npm run check` (ne pas l'éditer à la main).
 - `examples/reservation/` — projet d'exemple : composites déclaratifs (`components.html`), composants JS (`app.js`, `app.css`), deux écrans.
 - `scripts/check.mjs` — vérification Playwright.
