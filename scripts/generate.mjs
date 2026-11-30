@@ -34,16 +34,16 @@ async function libraryComponents() {
 }
 
 /**
- * Génère les fichiers d'une application.
+ * Génère les fichiers d'une application (sans les écrire). Option text : contenu à utiliser à la place du fichier.
  * @returns {Promise<{ files: Array<{ path, content }>, warnings: string[] }>}
  */
-export async function generateApp(appFile, { out } = {}) {
+export async function generateApp(appFile, { out, text: given } = {}) {
   const warnings = [];
   const fail = (msg) => { throw new Error(msg); };
   let spec;
   const isYaml = /\.ya?ml$/i.test(appFile);
-  let text;
-  try { text = await readFile(appFile, 'utf8'); } catch (e) { fail(`${appFile} : illisible (${e.message})`); }
+  let text = given; // texte fourni (aperçu de l'éditeur, non enregistré) ou lu sur le disque
+  if (text === undefined) { try { text = await readFile(appFile, 'utf8'); } catch (e) { fail(`${appFile} : illisible (${e.message})`); } }
   if (isYaml) {
     let YAML;
     try { YAML = await import('yaml'); } catch { fail('le format YAML nécessite le paquet « yaml » : npm install yaml (ou utiliser app.json)'); }

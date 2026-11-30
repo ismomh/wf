@@ -41,6 +41,30 @@ test("wf edit : interface, jeton, chemins, écriture, génération", async () =>
     const gen = await (await api('generate?path=app.json', { method: 'POST' })).json();
     assert.deepEqual(gen.files.sort(), ['a.html', 'flow.html', 'layout.html']);
     assert.match(await readFile(join(dir, 'a.html'), 'utf8'), /Généré par wf/);
+    // Recherche, aperçu JSON en mémoire, renommer, supprimer
+    const found = await (await api('search?q=Salut')).json();
+    assert.deepEqual(found.results.map((r) => [r.path, r.line]), [['index.html', 1]]);
+    const prev = await (await api('preview?path=app.json', { method: 'POST', body: JSON.stringify({ app: { name: 'Mémoire', lib: '../lib/' }, screens: [{ file: 'a.html', title: 'A' }] }) })).json();
+    assert.deepEqual(prev.screens.map((x) => x.file).sort(), ['a.html', 'flow.html']);
+    const generated = await (await fetch(`${base}${prev.base}a.html`)).text();
+    assert.match(generated, /Mémoire/, 'page générée en mémoire');
+    assert.doesNotMatch(await readFile(join(dir, 'a.html'), 'utf8'), /Mémoire/, 'disque inchangé');
+    assert.equal((await fetch(`${base}${prev.base}index.html`)).status, 200, 'fichiers du projet servis sous l\'aperçu');
+    assert.equal((await api('rename?from=sous/nouveau.html&to=sous/renomme.html', { method: 'POST' })).status, 200);
+    assert.equal((await api('rename?from=index.html&to=sous/renomme.html', { method: 'POST' })).status, 409, 'cible existante');
+    assert.equal((await api('file?path=sous/renomme.html', { method: 'DELETE' })).status, 200);
+    assert.equal((await api('file?path=../x.html', { method: 'DELETE' })).status, 403);
+    // Partage : lecture seule, protégé par un jeton dans le chemin
+    const sh = await (await api('share?page=index.html', { method: 'POST' })).json();
+    assert.ok(sh.port > 0);
+    const shared = `http://127.0.0.1:${sh.port}`;
+    const path = sh.url ? new URL(sh.url).pathname : null;
+    if (path) {
+      assert.equal((await fetch(shared + path)).status, 200);
+      assert.equal((await fetch(`${shared}/mauvais-jeton/index.html`)).status, 404);
+      assert.equal((await fetch(shared + path, { method: 'PUT', body: 'x' })).status, 404, 'aucune écriture');
+    }
+    await api('share?stop=1', { method: 'POST' });
     // Le projet est servi normalement, avec rechargement automatique
     assert.match(await (await fetch(`${base}/index.html`)).text(), /__wf\/reload/);
   } finally { s.close(); }

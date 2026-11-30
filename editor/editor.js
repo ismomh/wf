@@ -1,4 +1,7 @@
 // wf edit — logique de l'éditeur. Sans CodeMirror (import map absente), bascule sur une zone de texte.
+import { parse, annotate, nodeAt, nodeByStart, walk, attr, rewriteOpenTag, indentAt, reindent } from './html-tree.js';
+import { htmlDiagnostics, jsonCompletionSource } from './assist.js';
+
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TOKEN = document.querySelector('meta[name="wf-token"]')?.content || '';
@@ -6,185 +9,382 @@ const TOKEN = document.querySelector('meta[name="wf-token"]')?.content || '';
 async function api(path, opts = {}) {
   const r = await fetch(`/__wf/api/${path}`, { ...opts, headers: { 'x-wf-token': TOKEN, ...(opts.headers || {}) } });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  if (!r.ok) throw new Error(data.error || data.log || `HTTP ${r.status}`);
   return data;
 }
 
-const state = { files: [], path: null, saved: '', mode: 'html', lastPage: null, registry: [], loading: false, device: '', note: null };
+const state = {
+  project: '', version: '', files: [], tabs: [], tab: null, lastPage: null, registry: [], device: '',
+  selectMode: true, selected: null, tree: null, treeText: null, previewText: null, broken: [], dragName: null,
+  savedAt: new Map(), note: null, jsonPreview: null, diagnostics: [], appWarnings: [],
+};
 const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 const modeOf = (p) => (/\.html$/.test(p) ? 'html' : /\.json$/.test(p) ? 'json' : /\.ya?ml$/.test(p) ? 'yaml' : /\.css$/.test(p) ? 'css' : /\.js$/.test(p) ? 'js' : 'text');
-const isApp = (p) => /\.(json|ya?ml)$/.test(p) && !/schema|package/.test(p);
+const isApp = (p) => /\.(json|ya?ml)$/.test(p || '') && !/schema|package/.test(p);
+const isPage = (t) => /<!doctype|<html[\s>]/i.test(t.slice(0, 600));
+const draftKey = (p) => `wf-draft:${state.project}:${p}`;
+const store = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } },
+};
 
-/* ------------------------------------------------------------------------- */
-/* Éditeur de code : CodeMirror si disponible, sinon zone de texte            */
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
+/* Éditeur de code                                                            */
+/* ========================================================================= */
 let ed;
+const diagCtx = () => ({ registry: state.registry, files: new Set(state.files.map((f) => f.path)), dir: dirOf(state.tab.path), broken: state.broken });
+
 async function createEditor(parent) {
   try {
-    const [{ EditorView, basicSetup }, { Compartment }, { html }, { json }, { css }, { javascript }] = await Promise.all([
-      import('codemirror'), import('@codemirror/state'), import('@codemirror/lang-html'),
-      import('@codemirror/lang-json'), import('@codemirror/lang-css'), import('@codemirror/lang-javascript'),
+    const [{ EditorView, basicSetup }, { EditorState, Compartment }, { html }, { json, jsonLanguage, jsonParseLinter }, { css }, { javascript }, yamlMod, lint, language] = await Promise.all([
+      import('codemirror'), import('@codemirror/state'), import('@codemirror/lang-html'), import('@codemirror/lang-json'),
+      import('@codemirror/lang-css'), import('@codemirror/lang-javascript'), import('@codemirror/lang-yaml').catch(() => null),
+      import('@codemirror/lint'), import('@codemirror/language'),
     ]);
     const lang = new Compartment();
-    const view = new EditorView({
-      parent,
-      extensions: [basicSetup, EditorView.lineWrapping, lang.of(html()), EditorView.updateListener.of((u) => { if (u.docChanged) changed(); })],
-    });
+    const langFor = (mode) => (mode === 'html' ? html({ extraTags: extraTags(), autoCloseTags: true })
+      : mode === 'json' ? [json(), jsonLanguage.data.of({ autocomplete: jsonCompletionSource(() => state.registry, language.syntaxTree) })]
+        : mode === 'css' ? css() : mode === 'js' ? javascript() : mode === 'yaml' && yamlMod ? yamlMod.yaml() : []);
+    const jsonLint = jsonParseLinter();
+    const linterExt = lint.linter((view) => {
+      const mode = state.tab?.mode;
+      if (mode === 'json') return jsonLint(view);
+      if (mode !== 'html') return [];
+      const text = view.state.doc.toString();
+      state.diagnostics = htmlDiagnostics(text, treeOf(text), diagCtx());
+      updateProblems();
+      return state.diagnostics;
+    }, { delay: 400 });
+    const extensions = (mode) => [
+      basicSetup, EditorView.lineWrapping, lang.of(langFor(mode)), linterExt, lint.lintGutter(),
+      EditorView.updateListener.of((u) => { if (u.docChanged) changed(); else if (u.selectionSet) selectionChanged(); }),
+    ];
+    const view = new EditorView({ parent });
     return {
       kind: 'CodeMirror',
+      newDoc: (text, mode) => EditorState.create({ doc: text, extensions: extensions(mode) }),
+      load: (tab) => { view.setState(tab.doc); },
+      store: (tab) => { tab.doc = view.state; },
+      docText: (tab) => tab.doc.doc.toString(),
       get: () => view.state.doc.toString(),
-      set: (t) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t }, selection: { anchor: 0 } }),
-      insert: (t) => {
-        const { from, to } = view.state.selection.main;
-        view.dispatch({ changes: { from, to, insert: t }, selection: { anchor: from + t.length } });
-        view.focus();
-      },
-      indentAtCursor: () => {
-        const line = view.state.doc.lineAt(view.state.selection.main.from);
-        return line.text.match(/^\s*/)[0];
-      },
-      setMode: (m, tags) => view.dispatch({ effects: lang.reconfigure(
-        m === 'html' ? html({ extraTags: tags || {}, autoCloseTags: true }) : m === 'json' ? json() : m === 'css' ? css() : m === 'js' ? javascript() : [],
-      ) }),
+      setText: (t) => { const sel = Math.min(view.state.selection.main.head, t.length); view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t }, selection: { anchor: sel } }); },
+      replace: (from, to, text, sel) => view.dispatch({ changes: { from, to, insert: text }, selection: sel ? { anchor: sel[0], head: sel[1] ?? sel[0] } : undefined, scrollIntoView: !!sel }),
+      cursor: () => view.state.selection.main.head,
+      select: (from, to = from) => { view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true }); view.focus(); },
+      insert: (t) => { const { from, to } = view.state.selection.main; view.dispatch({ changes: { from, to, insert: t }, selection: { anchor: from + t.length }, scrollIntoView: true }); view.focus(); },
+      relint: () => { lint.forceLinting(view); },
+      reconfigure: () => { if (state.tab) view.dispatch({ effects: lang.reconfigure(langFor(state.tab.mode)) }); },
+      nextProblem: () => { view.focus(); lint.nextDiagnostic(view); },
+      lineStart: (line) => view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))).from,
       focus: () => view.focus(),
     };
-  } catch {
+  } catch (e) {
+    console.warn('[wf edit] CodeMirror indisponible, zone de texte :', e?.message);
     const ta = document.createElement('textarea');
     ta.spellcheck = false;
     parent.append(ta);
     ta.addEventListener('input', changed);
-    ta.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '  '); }
-    });
+    ta.addEventListener('keyup', selectionChanged);
+    ta.addEventListener('click', selectionChanged);
+    ta.addEventListener('keydown', (ev) => { if (ev.key === 'Tab') { ev.preventDefault(); document.execCommand('insertText', false, '  '); } });
+    const setSel = (a, b = a) => { ta.focus(); ta.setSelectionRange(a, b); const line = ta.value.slice(0, a).split('\n').length; ta.scrollTop = Math.max(0, (line - 5) * 19.5); };
     return {
       kind: 'zone de texte',
+      newDoc: (text) => ({ text, sel: 0 }),
+      load: (tab) => { ta.value = tab.doc.text; setSel(tab.doc.sel || 0); },
+      store: (tab) => { tab.doc = { text: ta.value, sel: ta.selectionStart }; },
+      docText: (tab) => tab.doc.text,
       get: () => ta.value,
-      set: (t) => { ta.value = t; },
+      setText: (t) => { ta.value = t; },
+      replace: (from, to, text, sel) => { ta.setRangeText(text, from, to, 'end'); if (sel) setSel(sel[0], sel[1] ?? sel[0]); changed(); },
+      cursor: () => ta.selectionStart,
+      select: setSel,
       insert: (t) => { ta.focus(); document.execCommand('insertText', false, t); },
-      indentAtCursor: () => (ta.value.slice(0, ta.selectionStart).split('\n').pop().match(/^\s*/) || [''])[0],
-      setMode: () => {},
+      relint: () => { if (state.tab?.mode === 'html') { const t = ta.value; state.diagnostics = htmlDiagnostics(t, treeOf(t), diagCtx()); updateProblems(); } },
+      reconfigure: () => {},
+      nextProblem: () => { const d = state.diagnostics?.[0]; if (d) setSel(d.from, d.to); },
+      lineStart: (line) => ta.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0),
       focus: () => ta.focus(),
     };
   }
 }
 
-/** Balises et attributs connus (registre de l'aperçu) pour la complétion HTML de CodeMirror. */
+/** Balises et attributs connus (registre de l'aperçu) pour la complétion HTML. */
 const extraTags = () => Object.fromEntries(state.registry.map((m) => [m.name, {
   attrs: Object.fromEntries([...Object.keys(m.attrs || {}), 'slot', 'id', 'class'].map((a) => [a, null])),
   globalAttrs: true,
 }]));
 
-/* ------------------------------------------------------------------------- */
-/* Fichiers                                                                   */
-/* ------------------------------------------------------------------------- */
+/** Arbre du texte (mis en cache tant que le texte ne change pas). */
+function treeOf(text) {
+  if (state.treeText !== text) { state.tree = parse(text); state.treeText = text; }
+  return state.tree;
+}
+
+/* ========================================================================= */
+/* Fichiers et onglets                                                        */
+/* ========================================================================= */
 function renderFiles() {
   let dir = null;
   $('#files').innerHTML = state.files.map((f) => {
     const d = dirOf(f.path), name = f.path.slice(d.length);
     const head = d !== dir ? `<li class="ed-dir">${esc(d || './')}</li>` : '';
     dir = d;
-    return `${head}<li><button type="button" data-path="${esc(f.path)}" title="${esc(f.path)}" class="${f.path === state.path ? 'is-active' : ''}">`
-      + `<span class="ed-name">${esc(name)}</span>${f.generated ? '<span class="ed-tag" title="Généré depuis un JSON">généré</span>' : isApp(f.path) ? '<span class="ed-tag">app</span>' : ''}</button></li>`;
+    return `${head}<li><button type="button" data-path="${esc(f.path)}" title="${esc(f.path)}" class="${f.path === state.tab?.path ? 'is-active' : ''}">`
+      + `<span class="ed-name">${esc(name)}</span>${f.generated ? '<span class="ed-tag" title="Généré depuis un JSON">généré</span>' : isApp(f.path) ? '<span class="ed-tag">app</span>' : ''}</button>`
+      + `<span class="ed-file-actions"><button type="button" data-rename="${esc(f.path)}" title="Renommer">✎</button><button type="button" data-delete="${esc(f.path)}" title="Supprimer">🗑</button></span></li>`;
   }).join('');
 }
 
 async function refreshFiles() {
   const info = await api('info');
-  state.files = info.files;
-  state.version = info.version;
+  Object.assign(state, { files: info.files, project: info.project, version: info.version });
   $('#project').textContent = `${info.project} · wf ${info.version}`;
   renderFiles();
   return info;
 }
 
-const dirty = () => ed && state.path && ed.get() !== state.saved;
-function changed() {
-  if (state.loading) return;
-  $('#dirty').hidden = !dirty();
-  $('#btn-save').disabled = !dirty();
-  if (state.mode === 'html' && isPage(ed.get())) schedulePreview();
-  if (isApp(state.path || '')) fillScreens();
+const textOf = (t) => (t === state.tab ? ed.get() : ed.docText(t));
+const isDirty = (t) => !!t && textOf(t) !== t.saved;
+
+function renderTabs() {
+  $('#tabs').innerHTML = state.tabs.map((t) => `<button type="button" class="ed-tab${t === state.tab ? ' is-active' : ''}" data-tab="${esc(t.path)}" title="${esc(t.path)}">`
+    + `${esc(t.path.slice(dirOf(t.path).length))}${isDirty(t) ? '<span class="ed-dot">●</span>' : ''}<span class="ed-close" data-close="${esc(t.path)}" title="Fermer">×</span></button>`).join('');
+  $('#btn-save').disabled = !isDirty(state.tab);
+  document.title = `${state.tab ? `${isDirty(state.tab) ? '● ' : ''}${state.tab.path} — ` : ''}wf edit`;
 }
 
-const isPage = (t) => /<!doctype|<html[\s>]/i.test(t.slice(0, 600));
+async function openFile(path, at) {
+  let tab = state.tabs.find((t) => t.path === path);
+  if (!tab) {
+    const { content } = await api(`file?path=${encodeURIComponent(path)}`);
+    tab = { path, mode: modeOf(path), saved: content, doc: ed.newDoc(content, modeOf(path)) };
+    state.tabs.push(tab);
+  }
+  switchTab(tab);
+  if (at?.line) { const p = ed.lineStart(at.line) + (at.col || 0); ed.select(p, p + (at.length || 0)); }
+  checkDraft(tab);
+}
 
-async function openFile(path) {
-  if (dirty() && !confirm(`Abandonner les modifications de ${state.path} ?`)) return;
-  const { content } = await api(`file?path=${encodeURIComponent(path)}`);
-  state.loading = true;
-  state.path = path;
-  state.saved = content;
-  state.mode = modeOf(path);
-  ed.setMode(state.mode, extraTags());
-  ed.set(content);
-  state.loading = false;
-  $('#filename').textContent = path;
-  $('#dirty').hidden = true;
-  $('#btn-save').disabled = true;
-  const f = state.files.find((x) => x.path === path);
-  const banner = f?.generated
-    ? 'Ce fichier est généré depuis un JSON : vos modifications seront écrasées à la prochaine génération. Modifiez plutôt le JSON.'
-    : isApp(path) ? 'Application en JSON : Ctrl+S enregistre et régénère les pages ; choisissez l\'écran à prévisualiser au-dessus de l\'aperçu.'
-      : state.mode === 'html' && !isPage(content) ? 'Fragment (composites chargés par <wf-import>) : l\'aperçu montre la dernière page ouverte, rafraîchie à l\'enregistrement.' : '';
-  $('#banner').hidden = !banner;
-  $('#banner').textContent = banner;
+function switchTab(tab) {
+  if (state.tab && state.tab !== tab) ed.store(state.tab);
+  state.tab = tab;
+  state.selected = null;
+  state.broken = [];
+  state.diagnostics = [];
+  ed.load(tab);
+  ed.reconfigure();
+  const f = state.files.find((x) => x.path === tab.path);
+  const text = ed.get();
+  setBanner(f?.generated ? 'Ce fichier est généré depuis un JSON : vos modifications seront écrasées à la prochaine génération. Modifiez plutôt le JSON.'
+    : isApp(tab.path) ? 'Application en JSON / YAML : l\'aperçu suit la frappe ; Ctrl+S enregistre et régénère les pages.'
+      : tab.mode === 'html' && !isPage(text) ? 'Fragment (composites chargés par <wf-import>) : l\'aperçu montre la dernière page ouverte, rafraîchie à l\'enregistrement.' : '');
   renderFiles();
-  history.replaceState(null, '', `#${encodeURIComponent(path)}`);
-  $('#screen').hidden = !isApp(path);
-  if (state.mode === 'html' && isPage(content)) { state.lastPage = path; preview(); } else if (isApp(path)) { fillScreens(); previewFile(); } else previewFile();
+  renderTabs();
+  renderInspector(null);
+  history.replaceState(null, '', `#${encodeURIComponent(tab.path)}`);
+  $('#screen').hidden = !isApp(tab.path);
+  $('#btn-select').disabled = !(tab.mode === 'html' && isPage(text));
+  if (tab.mode === 'html' && isPage(text)) { state.lastPage = tab.path; preview(); } else if (isApp(tab.path)) appPreview(); else previewFile();
   ed.focus();
 }
 
+function closeTab(path) {
+  const tab = state.tabs.find((t) => t.path === path);
+  if (!tab || (isDirty(tab) && !confirm(`Fermer ${path} sans enregistrer ?`))) return;
+  const i = state.tabs.indexOf(tab);
+  state.tabs.splice(i, 1);
+  store.del(draftKey(path));
+  if (tab === state.tab) {
+    state.tab = null;
+    const next = state.tabs[i] || state.tabs[i - 1];
+    if (next) switchTab(next); else { ed.load({ doc: ed.newDoc('', 'text') }); renderTabs(); renderFiles(); setBanner(''); renderInspector(null); }
+  } else renderTabs();
+}
+
+let draftTimer = null;
+function changed() {
+  const tab = state.tab;
+  if (!tab) return;
+  renderTabs();
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => { // brouillon automatique dans le navigateur
+    if (isDirty(tab)) store.set(draftKey(tab.path), { content: textOf(tab), t: Date.now() }); else store.del(draftKey(tab.path));
+  }, 600);
+  if (tab.mode === 'html' && isPage(ed.get())) schedulePreview();
+  else if (isApp(tab.path)) scheduleAppPreview();
+}
+
+function checkDraft(tab) {
+  const d = store.get(draftKey(tab.path));
+  if (!d || d.content === tab.saved || d.content === textOf(tab)) return;
+  setBanner(`Brouillon non enregistré du ${new Date(d.t).toLocaleString('fr-FR')} trouvé pour ce fichier.`, [
+    ['Restaurer', () => { ed.setText(d.content); setBanner(''); changed(); }],
+    ['Ignorer', () => { store.del(draftKey(tab.path)); setBanner(''); }],
+  ]);
+}
+
+function setBanner(text, actions = []) {
+  const b = $('#banner');
+  b.hidden = !text;
+  b.innerHTML = `<span>${esc(text)}</span>`;
+  for (const [label, fn] of actions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = label;
+    btn.addEventListener('click', fn);
+    b.append(btn);
+  }
+}
+
 async function save() {
-  if (!state.path || !dirty()) return;
+  const tab = state.tab;
+  if (!tab || !isDirty(tab)) return;
   const content = ed.get();
   try {
-    await api(`file?path=${encodeURIComponent(state.path)}`, { method: 'PUT', body: content });
-    state.saved = content;
-    $('#dirty').hidden = true;
-    $('#btn-save').disabled = true;
-    if (isApp(state.path)) {
+    state.savedAt.set(tab.path, Date.now());
+    await api(`file?path=${encodeURIComponent(tab.path)}`, { method: 'PUT', body: content });
+    tab.saved = content;
+    store.del(draftKey(tab.path));
+    renderTabs();
+    if (isApp(tab.path)) {
       try {
-        const r = await api(`generate?path=${encodeURIComponent(state.path)}`, { method: 'POST' });
+        const r = await api(`generate?path=${encodeURIComponent(tab.path)}`, { method: 'POST' });
+        r.files.forEach((f) => state.savedAt.set(f, Date.now()));
         await refreshFiles();
-        state.note = r.warnings.length
-          ? [`Enregistré et régénéré — ${r.warnings.length} avertissement(s) : ${r.warnings.join(' · ')}`, 'warn']
-          : [`Enregistré et régénéré (${r.files.length} fichiers)`, 'ok'];
+        state.note = r.warnings.length ? [`Enregistré et régénéré — ${r.warnings.length} avertissement(s) : ${r.warnings.join(' · ')}`, 'warn'] : [`Enregistré et régénéré (${r.files.length} fichiers)`, 'ok'];
         state.note.t = Date.now();
         status(...state.note);
       } catch (e) { status(`Enregistré, mais génération impossible : ${e.message}`, 'error'); }
-      previewFile();
     } else {
-      status(`Enregistré : ${state.path}`, 'ok');
-      if (!(state.mode === 'html' && isPage(content))) previewFile();
+      status(`Enregistré : ${tab.path}`, 'ok');
+      if (!(tab.mode === 'html' && isPage(content))) previewFile();
     }
   } catch (e) { status(`Échec de l'enregistrement : ${e.message}`, 'error'); }
 }
 
-/* ------------------------------------------------------------------------- */
+/* Renommer / supprimer / ouvrir */
+$('#files').addEventListener('click', async (e) => {
+  const ren = e.target.closest('[data-rename]'), del = e.target.closest('[data-delete]'), open = e.target.closest('[data-path]');
+  if (ren) {
+    const from = ren.dataset.rename;
+    const to = prompt('Nouveau chemin :', from);
+    if (!to || to === from) return;
+    try {
+      await api(`rename?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { method: 'POST' });
+      const tab = state.tabs.find((t) => t.path === from);
+      if (tab) { tab.path = to; store.del(draftKey(from)); }
+      await refreshFiles();
+      renderTabs();
+      status(`Renommé : ${from} → ${to} (pensez aux liens qui pointaient vers l'ancien nom).`, 'ok');
+    } catch (err) { status(`Renommage impossible : ${err.message}`, 'error'); }
+  } else if (del) {
+    const path = del.dataset.delete;
+    if (!confirm(`Supprimer définitivement ${path} ?`)) return;
+    try {
+      await api(`file?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
+      const tab = state.tabs.find((t) => t.path === path);
+      if (tab) { tab.saved = textOf(tab); closeTab(path); }
+      await refreshFiles();
+      status(`Supprimé : ${path}`, 'ok');
+    } catch (err) { status(`Suppression impossible : ${err.message}`, 'error'); }
+  } else if (open) openFile(open.dataset.path);
+});
+
+$('#tabs').addEventListener('click', (e) => {
+  const close = e.target.closest('[data-close]');
+  if (close) { e.stopPropagation(); closeTab(close.dataset.close); return; }
+  const t = e.target.closest('[data-tab]');
+  if (t) switchTab(state.tabs.find((x) => x.path === t.dataset.tab));
+});
+$('#tabs').addEventListener('auxclick', (e) => { const t = e.target.closest('[data-tab]'); if (t && e.button === 1) closeTab(t.dataset.tab); });
+
+/* Recherche dans le projet */
+let searchTimer = null;
+$('#search').addEventListener('input', (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = e.target.value.trim();
+    const box = $('#results');
+    if (q.length < 2) { box.hidden = true; return; }
+    const { results, truncated } = await api(`search?q=${encodeURIComponent(q)}`);
+    let file = null;
+    const re = new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    box.innerHTML = results.map((r) => {
+      const head = r.path !== file ? `<li class="ed-res-file">${esc(r.path)}</li>` : '';
+      file = r.path;
+      return `${head}<li><button type="button" data-res="${esc(r.path)}" data-line="${r.line}"><span class="ed-line">${r.line}</span>${esc(r.text).replace(re, (m) => `<b>${m}</b>`)}</button></li>`;
+    }).join('') + (results.length ? (truncated ? '<li class="ed-muted">… résultats tronqués</li>' : '') : '<li class="ed-muted">Aucun résultat.</li>');
+    box.hidden = false;
+  }, 250);
+});
+$('#results').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-res]');
+  if (!b) return;
+  await openFile(b.dataset.res);
+  const q = $('#search').value.trim().toLowerCase();
+  const text = ed.get();
+  const start = ed.lineStart(Number(b.dataset.line));
+  const end = text.indexOf('\n', start);
+  const col = text.slice(start, end < 0 ? undefined : end).toLowerCase().indexOf(q);
+  ed.select(start + Math.max(0, col), start + Math.max(0, col) + (col >= 0 ? q.length : 0));
+});
+
+/* Modifications faites sur le disque (Git, Claude, autre éditeur…) */
+function watchDisk() {
+  const es = new EventSource('/__wf/reload');
+  let filesTimer = null;
+  es.onmessage = async (e) => {
+    clearTimeout(filesTimer);
+    filesTimer = setTimeout(() => refreshFiles().catch(() => {}), 300);
+    for (const path of String(e.data).split(',')) {
+      const tab = state.tabs.find((t) => t.path === path);
+      if (!tab || Date.now() - (state.savedAt.get(path) || 0) < 2000) continue;
+      let content;
+      try { ({ content } = await api(`file?path=${encodeURIComponent(path)}`)); } catch { continue; }
+      if (content === tab.saved) continue;
+      if (!isDirty(tab)) {
+        tab.saved = content;
+        if (tab === state.tab) { ed.setText(content); status(`${path} rechargé : modifié sur le disque.`, 'warn'); } else tab.doc = ed.newDoc(content, tab.mode);
+        renderTabs();
+      } else if (tab === state.tab) {
+        setBanner(`${path} a été modifié sur le disque pendant que vous l'éditiez.`, [
+          ['Recharger (perdre mes modifications)', () => { tab.saved = content; ed.setText(content); setBanner(''); renderTabs(); }],
+          ['Garder mes modifications', () => { tab.saved = content; setBanner(''); renderTabs(); }],
+        ]);
+      }
+    }
+  };
+}
+
+/* ========================================================================= */
 /* Aperçu                                                                     */
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
 const frame = $('#preview');
-let previewTimer = null;
+let previewTimer = null, appTimer = null;
 const schedulePreview = () => { clearTimeout(previewTimer); previewTimer = setTimeout(preview, 250); };
+const scheduleAppPreview = () => { clearTimeout(appTimer); appTimer = setTimeout(appPreview, 500); };
 const CAPTURE = '<script>window.__wfErrors=[];addEventListener("error",function(e){__wfErrors.push(e.message)});'
   + '(function(){var c=console.error;console.error=function(){__wfErrors.push([].slice.call(arguments).join(" "));c.apply(console,arguments)}})();</script>';
 
-/** Aperçu en direct de la page en cours d'édition (non enregistrée) : srcdoc + <base> vers son dossier. */
+/** Aperçu en direct de la page éditée (non enregistrée) : copie annotée (data-wf-src) + <base> vers son dossier. */
 function preview() {
+  if (!state.tab) return;
   const text = ed.get();
-  const base = `<base href="${location.origin}/${dirOf(state.path)}">${CAPTURE}`;
-  const html = /<head[^>]*>/i.test(text) ? text.replace(/<head[^>]*>/i, (m) => m + base) : base + text;
+  const base = `<base href="${location.origin}/${dirOf(state.tab.path)}">${CAPTURE}`;
+  const annotated = annotate(text, treeOf(text));
+  state.previewText = text;
   keepScroll();
   frame.removeAttribute('src');
-  frame.srcdoc = html;
-  $('#btn-open').href = `/${state.path}`;
+  frame.srcdoc = /<head[^>]*>/i.test(annotated) ? annotated.replace(/<head[^>]*>/i, (m) => m + base) : base + annotated;
+  $('#btn-open').href = `/${state.tab.path}`;
 }
 
-/** Aperçu d'un fichier enregistré : écran choisi (JSON) ou dernière page ouverte. */
+/** Aperçu d'un fichier enregistré : dernière page ouverte (CSS, JS, fragment). */
 function previewFile() {
-  let target = state.lastPage;
-  if (isApp(state.path || '')) target = $('#screen').value ? dirOf(state.path) + $('#screen').value : null;
+  const target = state.lastPage;
+  state.previewText = null;
   if (!target) { frame.srcdoc = '<p style="font:14px system-ui;color:#6b7280;padding:16px">Ouvrez une page pour l\'aperçu.</p>'; return; }
   keepScroll();
   frame.removeAttribute('srcdoc');
@@ -192,24 +392,62 @@ function previewFile() {
   $('#btn-open').href = `/${target}`;
 }
 
+/** Aperçu d'une application JSON / YAML : génération en mémoire côté serveur, sans enregistrer. */
+async function appPreview() {
+  const tab = state.tab;
+  if (!tab || !isApp(tab.path)) return;
+  const text = ed.get();
+  if (tab.mode === 'json') { // JSON en cours de frappe : on attend qu'il soit valide (l'erreur est soulignée dans le code)
+    try { JSON.parse(text); } catch (e) { status(`JSON invalide : ${e.message}`, 'warn'); return; }
+  }
+  try {
+    const r = await api(`preview?path=${encodeURIComponent(tab.path)}`, { method: 'POST', body: text });
+    if (tab !== state.tab) return;
+    state.jsonPreview = r;
+    state.appWarnings = r.warnings;
+    const cur = $('#screen').value;
+    $('#screen').innerHTML = r.screens.map((s) => `<option value="${esc(s.file)}"${s.file === cur ? ' selected' : ''}>${esc(s.title)}</option>`).join('');
+    showAppScreen();
+  } catch (e) { status(`Aperçu impossible : ${e.message}`, 'error'); }
+}
+function showAppScreen() {
+  if (!state.jsonPreview || !state.tab) return;
+  state.previewText = null;
+  keepScroll();
+  frame.removeAttribute('srcdoc');
+  frame.src = `${state.jsonPreview.base}${dirOf(state.tab.path)}${$('#screen').value}`;
+  $('#btn-open').href = `/${dirOf(state.tab.path)}${$('#screen').value}`;
+}
+$('#screen').addEventListener('change', showAppScreen);
+
 let scrollY = 0;
 function keepScroll() { try { scrollY = frame.contentWindow.scrollY || 0; } catch { scrollY = 0; } }
 
 frame.addEventListener('load', async () => {
   const w = frame.contentWindow;
   try { w.scrollTo(0, scrollY); } catch { /* */ }
-  if (!w?.WF) { status('Aperçu sans wf (wf.js non chargé ?).', 'warn'); return; }
+  if (!w?.WF) { if (state.tab) status('Aperçu sans wf (wf.js non chargé ?).', 'warn'); return; }
   try { await w.WF.ready(); } catch { /* */ }
   const errors = (w.__wfErrors || []).slice();
-  const broken = w.document.querySelectorAll('.wf-broken').length;
+  state.broken = [...w.document.querySelectorAll('.wf-broken')]
+    .map((b) => ({ start: Number(b.closest('[data-wf-src]')?.dataset.wfSrc), message: b.textContent.trim() })).filter((b) => Number.isFinite(b.start));
   const reg = [...w.WF.registry.values()].map(({ name, description, attrs, example, category }) => ({ name, description, attrs, example, category }));
-  if (reg.length && reg.length !== state.registry.length) { state.registry = reg; renderPalette(); if (state.mode === 'html') ed.setMode('html', extraTags()); }
+  if (reg.length && reg.map((m) => m.name).join() !== state.registry.map((m) => m.name).join()) {
+    state.registry = reg;
+    renderPalette();
+    ed.reconfigure();
+  }
   fillThemes(w);
-  // Le message de génération reste affiché quelques secondes (l'aperçu se recharge parfois deux fois)
+  if (state.previewText !== null) setupFrame(w);
+  ed.relint();
   const note = state.note && Date.now() - state.note.t < 6000 ? state.note : null;
-  if (errors.length || broken) status(`${note ? `${note[0]} · ` : ''}${broken ? `${broken} composant(s) en erreur. ` : ''}${errors.join(' · ')}`, 'error');
+  const brokenCount = w.document.querySelectorAll('.wf-broken').length;
+  const warns = isApp(state.tab?.path) && state.appWarnings?.length ? `${state.appWarnings.length} avertissement(s) : ${state.appWarnings.join(' · ')}` : '';
+  if (errors.length || brokenCount) status(`${note ? `${note[0]} · ` : ''}${brokenCount ? `${brokenCount} composant(s) en erreur. ` : ''}${errors.join(' · ')}`, 'error');
   else if (note) status(`${note[0]} · aperçu à jour`, note[1]);
+  else if (warns) status(warns, 'warn');
   else status(`Aperçu à jour · ${new Date().toLocaleTimeString('fr-FR')} · éditeur : ${ed.kind}`, 'ok');
+  highlight(state.selected, 'sel');
 });
 
 function fillThemes(w) {
@@ -218,15 +456,6 @@ function fillThemes(w) {
   $('#theme').innerHTML = themes.map((t) => `<option${t === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
 }
 $('#theme').addEventListener('change', (e) => { try { frame.contentWindow.WF.setTheme(e.target.value); } catch { /* */ } });
-
-function fillScreens() {
-  let spec;
-  try { spec = JSON.parse(ed.get()); } catch { return; }
-  const screens = [...(spec.screens || []).map((s) => [s.file, s.title]), ...(spec.app?.flow === false ? [] : [['flow.html', 'Carte des écrans']])];
-  const cur = $('#screen').value;
-  $('#screen').innerHTML = screens.map(([f, t]) => `<option value="${esc(f)}"${f === cur ? ' selected' : ''}>${esc(t || f)}</option>`).join('');
-}
-$('#screen').addEventListener('change', previewFile);
 
 // Chaque appareil est rendu à sa vraie largeur, puis réduit pour tenir dans le panneau.
 function fitDevice() {
@@ -245,16 +474,274 @@ document.querySelectorAll('[data-device]').forEach((b) => b.addEventListener('cl
 }));
 new ResizeObserver(fitDevice).observe(frame.parentElement);
 
+/* Barre d'état et problèmes */
 function status(msg, kind = '') {
   const s = $('#status');
   s.textContent = msg;
   s.title = msg;
   s.className = `ed-status${kind ? ` is-${kind}` : ''}`;
+  updateProblems();
+}
+function updateProblems() {
+  const s = $('#status');
+  s.querySelector('.ed-problems')?.remove();
+  const n = state.diagnostics?.length || 0;
+  if (!n || state.tab?.mode !== 'html') return;
+  const errs = state.diagnostics.filter((d) => d.severity === 'error').length;
+  const span = document.createElement('span');
+  span.className = 'ed-problems';
+  span.textContent = ` · ${n} problème${n > 1 ? 's' : ''}${errs ? ` dont ${errs} erreur${errs > 1 ? 's' : ''}` : ''} ›`;
+  span.title = 'Aller au problème suivant (F8)';
+  span.style.cssText = 'cursor:pointer;text-decoration:underline dotted;font-weight:600';
+  span.addEventListener('click', () => ed.nextProblem());
+  s.append(span);
 }
 
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
+/* Sélection aperçu ↔ code                                                    */
+/* ========================================================================= */
+const OVERLAY = {
+  hover: 'display:none;position:absolute;pointer-events:none;z-index:2147483646;outline:2px dashed #2563eb;outline-offset:1px;border-radius:3px',
+  sel: 'display:none;position:absolute;pointer-events:none;z-index:2147483647;outline:2px solid #2563eb;outline-offset:1px;border-radius:3px;background:rgba(37,99,235,.06)',
+  drop: 'display:none;position:absolute;pointer-events:none;z-index:2147483647;height:3px;background:#db2777;border-radius:2px',
+};
+function overlay(kind) {
+  const d = frame.contentDocument;
+  if (!d?.body) return null;
+  let o = d.getElementById(`__wf-${kind}`);
+  if (!o) { o = d.createElement('div'); o.id = `__wf-${kind}`; o.setAttribute('style', OVERLAY[kind]); d.body.append(o); }
+  return o;
+}
+function boxOf(el) {
+  const w = frame.contentWindow, r = el.getBoundingClientRect();
+  return { left: r.left + w.scrollX, top: r.top + w.scrollY, width: r.width, height: r.height };
+}
+const px = (b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, `${v}px`]));
+function highlight(start, kind) {
+  let o;
+  try { o = overlay(kind); } catch { return; }
+  if (!o) return;
+  const el = start != null && state.previewText !== null ? frame.contentDocument.querySelector(`[data-wf-src="${start}"]`) : null;
+  if (!el) { o.style.display = 'none'; return; }
+  // Hôte sans boîte propre : on prend son premier enfant visible
+  const target = el.getBoundingClientRect().height ? el : el.firstElementChild || el;
+  Object.assign(o.style, { display: 'block', ...px(boxOf(target)) });
+  if (kind === 'sel' && !inView(target)) target.scrollIntoView({ block: 'center' });
+}
+const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < frame.contentWindow.innerHeight; };
+
+function setupFrame(w) {
+  const d = w.document;
+  const srcOf = (t) => (t && t.closest ? t.closest('[data-wf-src]') : null);
+  d.addEventListener('mousemove', (e) => { if (state.selectMode) highlight(srcOf(e.target)?.dataset.wfSrc, 'hover'); });
+  d.addEventListener('mouseleave', () => highlight(null, 'hover'));
+  d.addEventListener('click', (e) => {
+    if (!state.selectMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = srcOf(e.target);
+    if (!el) return;
+    if (ed.get() !== state.previewText) { status('Aperçu en cours de mise à jour : recliquez dans un instant.', 'warn'); preview(); return; }
+    const node = nodeByStart(treeOf(state.previewText), Number(el.dataset.wfSrc));
+    if (node) selectNode(node, true);
+  }, true);
+  d.addEventListener('keydown', keyActions);
+  w.addEventListener('scroll', () => { highlight(state.selected, 'sel'); highlight(null, 'hover'); });
+  // Glisser-déposer depuis la palette
+  d.addEventListener('dragover', (e) => {
+    if (!state.dragName) return;
+    e.preventDefault();
+    const el = srcOf(e.target);
+    const o = overlay('drop');
+    if (!el) { o.style.display = 'none'; state.dropAt = null; return; }
+    const b = boxOf(el);
+    const after = e.clientY + w.scrollY > b.top + b.height / 2;
+    state.dropAt = { start: Number(el.dataset.wfSrc), after };
+    Object.assign(o.style, { display: 'block', left: `${b.left}px`, width: `${b.width}px`, top: `${after ? b.top + b.height + 3 : b.top - 6}px` });
+  });
+  d.addEventListener('drop', (e) => {
+    if (!state.dragName) return;
+    e.preventDefault();
+    overlay('drop').style.display = 'none';
+    const m = state.registry.find((x) => x.name === state.dragName);
+    const at = state.dropAt;
+    state.dragName = null;
+    if (!m || !at || ed.get() !== state.previewText) return;
+    insertBlock(m.example, nodeByStart(treeOf(ed.get()), at.start), at.after);
+  });
+}
+
+function selectNode(node, fromPreview) {
+  state.selected = node.start;
+  if (fromPreview) ed.select(node.start, node.openEnd);
+  highlight(node.start, 'sel');
+  renderInspector(node);
+}
+
+let selTimer = null;
+function selectionChanged() {
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => {
+    if (state.tab?.mode !== 'html') return;
+    const text = ed.get();
+    const node = nodeAt(treeOf(text), ed.cursor());
+    if (node && node.start === state.selected && !$('#inspector').hidden) return;
+    state.selected = node?.start ?? null;
+    if (text === state.previewText) highlight(state.selected, 'sel');
+    renderInspector(node);
+  }, 80);
+}
+
+$('#btn-select').addEventListener('click', (e) => {
+  state.selectMode = !state.selectMode;
+  e.currentTarget.classList.toggle('is-active', state.selectMode);
+  highlight(null, 'hover');
+  status(state.selectMode ? 'Sélection : cliquez un composant dans l\'aperçu.' : 'Mode interaction : les clics agissent dans le prototype (modales, onglets…).');
+});
+
+/* ========================================================================= */
+/* Inspecteur et actions sur un bloc                                          */
+/* ========================================================================= */
+/** Valeurs proposées par la description d'un attribut (« info (défaut), success, warning »). */
+function optionsOf(desc) {
+  const head = String(desc || '').split(/[:;.]/)[0];
+  const tokens = head.split(/,|\sou\s/).map((t) => t.replace(/\(défaut\)/, '').trim()).filter(Boolean);
+  return tokens.length >= 2 && tokens.every((t) => /^[\w-]+$/.test(t)) ? tokens : null;
+}
+
+function renderInspector(node) {
+  const box = $('#inspector');
+  if (!node || state.tab?.mode !== 'html') { box.hidden = true; delete box.dataset.start; return; }
+  const meta = state.registry.find((m) => m.name === node.tag);
+  const known = Object.entries(meta?.attrs || {});
+  const extra = node.attrs.filter((a) => a.name !== 'data-wf-src' && !(meta?.attrs && a.name in meta.attrs)).map((a) => [a.name, '']);
+  const rows = [...known, ...extra].map(([name, desc]) => {
+    const a = node.attrs.find((x) => x.name === name);
+    const opts = optionsOf(desc);
+    const value = a?.value ?? '';
+    const input = opts
+      ? `<select data-attr="${esc(name)}"><option value=""></option>${opts.map((o) => `<option${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('')}${value && !opts.includes(value) ? `<option selected>${esc(value)}</option>` : ''}</select>`
+      : `<input type="text" data-attr="${esc(name)}" value="${esc(value)}" placeholder="${a && a.value === null ? '(présent)' : ''}">`;
+    return `<div class="ed-attr${a ? '' : ' is-off'}"><label><input type="checkbox" data-present="${esc(name)}"${a ? ' checked' : ''}>${esc(name)}</label>${input}${desc ? `<small>${esc(desc)}</small>` : ''}</div>`;
+  }).join('');
+  box.innerHTML = `<h2>Propriétés</h2><div class="ed-insp-head"><code>&lt;${esc(node.tag)}&gt;</code>${meta?.description ? `<p>${esc(meta.description)}</p>` : ''}</div>`
+    + '<div class="ed-insp-actions"><button type="button" data-act="up" title="Monter (Alt+↑ dans l\'aperçu)">↑</button><button type="button" data-act="down" title="Descendre (Alt+↓)">↓</button>'
+    + '<button type="button" data-act="dup" title="Dupliquer (Ctrl+D dans l\'aperçu)">Dupliquer</button><button type="button" data-act="del" title="Supprimer (Suppr dans l\'aperçu)">Supprimer</button>'
+    + '<button type="button" data-act="card" title="Envelopper dans une carte">Carte</button><button type="button" data-act="note" title="Ajouter une annotation numérotée">① Annoter</button></div>'
+    + (rows || '<p class="ed-muted">Aucun attribut.</p>');
+  box.hidden = false;
+  box.dataset.start = node.start;
+}
+
+function currentNode() {
+  const start = Number($('#inspector').dataset.start);
+  return Number.isFinite(start) ? nodeByStart(treeOf(ed.get()), start) : null;
+}
+
+function setAttr(name, value) {
+  const node = currentNode();
+  if (!node) return;
+  ed.replace(node.start, node.openEnd, rewriteOpenTag(ed.get(), node, name, value));
+  const fresh = nodeByStart(treeOf(ed.get()), node.start);
+  if (fresh) { state.selected = fresh.start; renderInspector(fresh); }
+}
+
+$('#inspector').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.present) {
+    const input = $('#inspector').querySelector(`[data-attr="${CSS.escape(t.dataset.present)}"]`);
+    setAttr(t.dataset.present, t.checked ? (input?.value ? input.value : null) : undefined);
+  } else if (t.dataset.attr) setAttr(t.dataset.attr, t.value === '' ? null : t.value);
+});
+$('#inspector').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.attr) { e.preventDefault(); e.target.blur(); } });
+$('#inspector').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) blockAction(b.dataset.act); });
+
+function keyActions(e) {
+  if (!state.selectMode || state.selected == null || state.tab?.mode !== 'html') return;
+  let act = { Delete: 'del', Backspace: 'del' }[e.key];
+  if (e.altKey && e.key === 'ArrowUp') act = 'up';
+  if (e.altKey && e.key === 'ArrowDown') act = 'down';
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') act = 'dup';
+  if (!act) return;
+  e.preventDefault();
+  const n = nodeByStart(treeOf(ed.get()), state.selected);
+  if (n) { renderInspector(n); blockAction(act); }
+}
+
+/** Monter, descendre, dupliquer, supprimer, envelopper, annoter : réécrit le code puis resélectionne. */
+function blockAction(act) {
+  const node = currentNode();
+  if (!node) return;
+  const text = ed.get();
+  const indent = indentAt(text, node.start);
+  const block = text.slice(node.start, node.end);
+  const siblings = node.parent.children;
+  const i = siblings.indexOf(node);
+  const reselect = (start) => {
+    const n = nodeByStart(treeOf(ed.get()), start);
+    if (n) { state.selected = n.start; renderInspector(n); ed.select(n.start, n.openEnd); }
+  };
+  if (act === 'up' || act === 'down') {
+    const other = siblings[act === 'up' ? i - 1 : i + 1];
+    if (!other) { status(act === 'up' ? 'Déjà en premier.' : 'Déjà en dernier.', 'warn'); return; }
+    const [a, b] = act === 'up' ? [other, node] : [node, other];
+    const between = text.slice(a.end, b.start);
+    ed.replace(a.start, b.end, text.slice(b.start, b.end) + between + text.slice(a.start, a.end));
+    reselect(act === 'up' ? a.start : a.start + (b.end - b.start) + between.length);
+  } else if (act === 'dup') {
+    ed.replace(node.end, node.end, `\n${indent}${block}`);
+    reselect(node.end + 1 + indent.length);
+  } else if (act === 'del') {
+    const lineStart = text.lastIndexOf('\n', node.start - 1) + 1;
+    const from = text.slice(lineStart, node.start).trim() ? node.start : lineStart;
+    const nl = text.indexOf('\n', node.end);
+    const to = nl >= 0 && !text.slice(node.end, nl).trim() ? nl + 1 : node.end;
+    ed.replace(from, to, '');
+    state.selected = null;
+    renderInspector(null);
+    highlight(null, 'sel');
+  } else if (act === 'card' || act === 'note') {
+    let open = '<wf-card title="Titre">', close = '</wf-card>', spec = null;
+    if (act === 'note') {
+      let max = 0;
+      walk(treeOf(text), (n) => { if (n.tag === 'wf-marker') max = Math.max(max, Number(attr(n, 'n')) || 0); });
+      open = `<wf-marker n="${max + 1}">`;
+      close = '</wf-marker>';
+      const label = (attr(node, 'title') || attr(node, 'label') || node.tag.replace(/^wf-/, '')).replace(/\s*[:：|]\s*$/, '');
+      spec = { n: max + 1, line: `${label} | À détailler` };
+    }
+    const wrapped = `${open}\n${indent}  ${reindent(block, indent, `${indent}  `)}\n${indent}${close}`;
+    const edits = [];
+    if (spec) {
+      let sp = null;
+      walk(treeOf(text), (n) => { if (n.tag === 'wf-specs' && !sp) sp = n; });
+      if (sp && (sp.end <= node.start || sp.start >= node.end)) {
+        const closeAt = text.lastIndexOf('</wf-specs', sp.end);
+        const at = text.lastIndexOf('\n', closeAt - 1) + 1;
+        edits.push([at, at, `${indentAt(text, sp.start)}  ${spec.line}\n`]);
+        edits.push([node.start, node.end, wrapped]);
+      } else edits.push([node.start, node.end, `${wrapped}\n${indent}<wf-specs>\n${indent}  ${spec.line}\n${indent}</wf-specs>`]);
+    } else edits.push([node.start, node.end, wrapped]);
+    for (const [from, to, ins] of edits.sort((x, y) => y[0] - x[0])) ed.replace(from, to, ins); // de la fin vers le début
+    reselect(node.start);
+    if (spec) status(`Annotation ${spec.n} ajoutée : complétez sa ligne dans <wf-specs>.`, 'ok');
+  }
+}
+
+/** Insère un exemple de composant avant / après un bloc (glisser-déposer). */
+function insertBlock(example, node, after) {
+  const text = ed.get();
+  if (!node) { ed.insert(`${example}\n`); return; }
+  const indent = indentAt(text, node.start);
+  const code = reindent(example, '', indent);
+  if (after) ed.replace(node.end, node.end, `\n${indent}${code}`, [node.end + 1 + indent.length]);
+  else ed.replace(node.start, node.start, `${code}\n${indent}`, [node.start]);
+  status('Composant inséré.', 'ok');
+}
+
+/* ========================================================================= */
 /* Palette de composants                                                      */
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
 const GROUPS = [
   ['Mise en page', ['wf-layout', 'wf-sidebar', 'wf-nav', 'wf-breadcrumb', 'wf-heading', 'wf-columns', 'wf-col', 'wf-row', 'wf-card', 'wf-tabs', 'wf-accordion', 'wf-device']],
   ['Formulaires', ['wf-input', 'wf-select', 'wf-checkbox', 'wf-radio', 'wf-switch', 'wf-button', 'wf-dropdown', 'wf-stepper']],
@@ -274,23 +761,35 @@ function renderPalette() {
     ['Autres', usable.filter((m) => m.name.startsWith('wf-') && !known.has(m.name))],
     ['Projet', usable.filter((m) => !m.name.startsWith('wf-'))],
   ].map(([t, l]) => [t, l.filter(match)]).filter(([, l]) => l.length);
-  $('#palette').innerHTML = groups.map(([t, l]) => `<h3>${esc(t)}</h3>${l.map((m) => `<button type="button" data-insert="${esc(m.name)}" title="${esc(m.description)}">`
+  $('#palette').innerHTML = groups.map(([t, l]) => `<h3>${esc(t)}</h3>${l.map((m) => `<button type="button" draggable="true" data-insert="${esc(m.name)}" title="${esc(m.description)}">`
     + `&lt;${esc(m.name)}&gt;<small>${esc(m.description)}</small></button>`).join('')}`).join('') || '<p class="ed-muted">Aucun composant.</p>';
 }
 $('#palette-filter').addEventListener('input', renderPalette);
+const exampleFor = (m) => {
+  if (state.tab?.mode !== 'json') return m.example;
+  const nodes = htmlToNodes(m.example);
+  return JSON.stringify(nodes.length === 1 ? nodes[0] : nodes, null, 2);
+};
 $('#palette').addEventListener('click', (e) => {
   const b = e.target.closest('[data-insert]');
-  if (!b || !state.path) return;
+  if (!b || !state.tab) return;
   const m = state.registry.find((x) => x.name === b.dataset.insert);
-  const indent = ed.indentAtCursor();
-  const code = state.mode === 'json' ? JSON.stringify(htmlToNodes(m.example).length === 1 ? htmlToNodes(m.example)[0] : htmlToNodes(m.example), null, 2) : m.example;
-  ed.insert(code.split('\n').map((l, i) => (i ? indent + l : l)).join('\n') + (state.mode === 'json' ? ',\n' : '\n') + indent);
+  const indent = indentAt(ed.get(), ed.cursor());
+  ed.insert(reindent(exampleFor(m), '', indent) + (state.tab.mode === 'json' ? ',\n' : '\n') + indent);
 });
+$('#palette').addEventListener('dragstart', (e) => {
+  const b = e.target.closest('[data-insert]');
+  if (!b) return;
+  state.dragName = b.dataset.insert;
+  e.dataTransfer.setData('text/plain', exampleFor(state.registry.find((x) => x.name === b.dataset.insert))); // dépôt possible aussi dans le code
+  e.dataTransfer.effectAllowed = 'copy';
+});
+$('#palette').addEventListener('dragend', () => { state.dragName = null; try { overlay('drop').style.display = 'none'; } catch { /* */ } });
 
 /** Exemple HTML → nœuds du format JSON de wf ({ "card": { attributs, content, slots } }). */
-function htmlToNodes(html) {
+function htmlToNodes(htmlText) {
   const tpl = document.createElement('template');
-  tpl.innerHTML = html;
+  tpl.innerHTML = htmlText;
   const conv = (n) => {
     if (n.nodeType === 3) { const t = n.textContent.trim(); return t || null; }
     if (n.nodeType !== 1) return null;
@@ -312,9 +811,9 @@ function htmlToNodes(html) {
   return [...tpl.content.childNodes].map(conv).filter((v) => v != null && typeof v !== 'string');
 }
 
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
 /* Nouvel écran                                                               */
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
 const TEMPLATES = {
   vide: (t) => `<wf-heading title="${t}"></wf-heading>\n<wf-placeholder kind="text" lines="3"></wf-placeholder>`,
   liste: (t) => `<wf-heading title="${t}" subtitle="0 éléments">\n  <wf-button primary icon="plus">Ajouter</wf-button>\n</wf-heading>
@@ -330,44 +829,39 @@ const TEMPLATES = {
   <wf-kpi icon="users" label="Utilisateurs" value="248" trend="+12 ce mois"></wf-kpi>\n  <wf-kpi icon="file" label="Dossiers" value="37"></wf-kpi>\n  <wf-kpi icon="clock" label="En attente" value="5"></wf-kpi>\n</wf-columns>
 <wf-columns cols="3">\n  <wf-col span="2"><wf-placeholder kind="chart" label="Évolution" height="200"></wf-placeholder></wf-col>\n  <wf-col><wf-list avatar rows="4"></wf-list></wf-col>\n</wf-columns>`,
 };
-
-function slug(s) {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ecran';
-}
+const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ecran';
 
 $('#btn-new').addEventListener('click', () => {
   const f = $('#form-new');
   f.reset();
-  const app = isApp(state.path || '');
-  $('#new-hint').textContent = app ? 'L\'écran sera ajouté au JSON ouvert (enregistrez pour générer la page).'
-    : `La page reprend l'en-tête, les imports et le layout de ${referencePage() || 'un modèle par défaut'}.`;
+  delete f.file.dataset.touched;
+  const tab = state.tab;
+  $('#new-hint').textContent = tab?.mode === 'yaml' ? 'Fichier YAML ouvert : l\'écran sera créé comme page HTML ; ajoutez-le au YAML à la main.'
+    : tab?.mode === 'json' && isApp(tab.path) ? 'L\'écran sera ajouté au JSON ouvert (aperçu immédiat ; Ctrl+S pour générer la page).'
+      : `La page reprend l'en-tête, les imports et le layout de ${referencePage() || 'un modèle par défaut'}.`;
   $('#dlg-new').showModal();
 });
-$('#form-new').title.addEventListener('input', (e) => {
-  const file = $('#form-new').file;
-  if (!file.dataset.touched) file.value = `${slug(e.target.value)}.html`;
-});
+$('#form-new').title.addEventListener('input', (e) => { const file = $('#form-new').file; if (!file.dataset.touched) file.value = `${slug(e.target.value)}.html`; });
 $('#form-new').file.addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
 $('#dlg-new').addEventListener('close', async () => {
   if ($('#dlg-new').returnValue !== 'ok') return;
   const f = $('#form-new');
-  const title = f.title.value.trim(), file = f.file.value.trim(), tpl = f.template.value;
-  delete f.file.dataset.touched;
-  try { await createScreen(title, file, tpl); } catch (e) { status(`Création impossible : ${e.message}`, 'error'); }
+  try { await createScreen(f.title.value.trim(), f.file.value.trim(), f.template.value); } catch (e) { status(`Création impossible : ${e.message}`, 'error'); }
 });
 
 function referencePage() {
-  if (state.path && state.mode === 'html' && isPage(ed.get())) return state.path;
+  if (state.tab?.mode === 'html' && isPage(ed.get())) return state.tab.path;
   return state.lastPage || state.files.find((x) => x.page && !x.generated)?.path || state.files.find((x) => x.page)?.path || null;
 }
 
 async function createScreen(title, file, tpl) {
   const content = TEMPLATES[tpl](esc(title));
-  if (isApp(state.path || '')) { // ajout au JSON ouvert
+  if (state.tab?.mode === 'json' && isApp(state.tab.path)) { // ajout au JSON ouvert
     const spec = JSON.parse(ed.get());
     (spec.screens ||= []).push({ file, title, icon: 'file', content: htmlToNodes(content) });
-    ed.set(JSON.stringify(spec, null, 2) + '\n');
+    ed.setText(`${JSON.stringify(spec, null, 2)}\n`);
     changed();
+    setTimeout(() => { $('#screen').value = file; showAppScreen(); }, 1200);
     status(`Écran « ${title} » ajouté au JSON : Ctrl+S pour générer la page.`, 'ok');
     return;
   }
@@ -376,9 +870,9 @@ async function createScreen(title, file, tpl) {
   if (state.files.some((x) => x.path === target) && !confirm(`${target} existe déjà : le remplacer ?`)) return;
   let page;
   if (refPath) {
-    const ref = refPath === state.path ? ed.get() : (await api(`file?path=${encodeURIComponent(refPath)}`)).content;
-    const head = (ref.match(/^[\s\S]*?<body[^>]*>/i) || [''])[0].replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
-      .replace(/<!--\s*Généré par wf[\s\S]*?-->\n?/, '');
+    const refTab = state.tabs.find((t) => t.path === refPath);
+    const ref = refTab ? textOf(refTab) : (await api(`file?path=${encodeURIComponent(refPath)}`)).content;
+    const head = (ref.match(/^[\s\S]*?<body[^>]*>/i) || [''])[0].replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`).replace(/<!--\s*Généré par wf[\s\S]*?-->\n?/, '');
     const imports = (ref.match(/^\s*<wf-import[^>]*><\/wf-import>\s*$/gm) || []).join('\n');
     const shell = ref.match(/<((?:app|x|[a-z]+)-[\w-]+)\s+active="[^"]*"/);
     const toolbar = (ref.match(/^\s*<wf-toolbar[^>]*><\/wf-toolbar>\s*$/m) || [''])[0];
@@ -388,30 +882,70 @@ async function createScreen(title, file, tpl) {
     page = `<!doctype html>\n<html lang="fr" data-wf-theme="sketch">\n<head>\n  <meta charset="utf-8">\n  <title>${esc(title)}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/wf.css">\n  <script src="https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/wf.js" defer></script>\n</head>\n<body>\n${content}\n\n<wf-toolbar></wf-toolbar>\n</body>\n</html>\n`;
   }
+  state.savedAt.set(target, Date.now());
   await api(`file?path=${encodeURIComponent(target)}`, { method: 'PUT', body: page });
   await refreshFiles();
   await openFile(target);
   status(`Écran créé : ${target}${refPath ? ` (d'après ${refPath})` : ''}`, 'ok');
 }
 
-/* ------------------------------------------------------------------------- */
+/* ========================================================================= */
+/* Export et partage                                                          */
+/* ========================================================================= */
+const currentPage = () => (state.tab && isApp(state.tab.path) ? `${dirOf(state.tab.path)}${$('#screen').value}` : state.lastPage);
+
+$('#export').addEventListener('change', async (e) => {
+  const kind = e.target.value;
+  e.target.value = '';
+  const page = currentPage();
+  if (!kind || !page) { status('Ouvrez une page à exporter.', 'warn'); return; }
+  if (isDirty(state.tab)) await save();
+  status('Export en cours…');
+  try {
+    const dir = dirOf(page);
+    const opts = kind === 'single' ? { pages: [dir || '.'], format: 'pdf', single: true, name: dir.replace(/\/$/, '').split('/').pop() || state.project } : { pages: [page], format: kind };
+    const r = await api('export', { method: 'POST', body: JSON.stringify(opts) });
+    status(`Exporté${r.code === 1 ? ' (avec avertissements)' : ''} : `, r.code === 1 ? 'warn' : 'ok');
+    const s = $('#status');
+    s.querySelector('.ed-problems')?.remove();
+    r.files.forEach((f, i) => { const a = document.createElement('a'); a.href = `/${f}`; a.target = '_blank'; a.textContent = f; s.append(i ? ', ' : '', a); });
+    if (!r.files.length) s.append(r.log.split('\n').pop());
+  } catch (err) { status(`Export impossible : ${err.message.split('\n').filter(Boolean).pop()}`, 'error'); }
+});
+
+$('#btn-share').addEventListener('click', async () => {
+  try {
+    const r = await api(`share?page=${encodeURIComponent(currentPage() || '')}`, { method: 'POST' });
+    $('#share-body').innerHTML = r.url
+      ? `${r.svg || ''}<p>Scannez le code avec un téléphone connecté au même réseau, ou ouvrez :</p><code>${esc(r.url)}</code>`
+        + '<p class="ed-muted">Lecture seule : tout appareil du réseau qui connaît ce lien voit les fichiers du projet, jusqu\'à « Arrêter le partage » ou la fermeture de wf edit. Rechargez la page sur le téléphone après un enregistrement.</p>'
+      : '<p>Aucune adresse de réseau local détectée sur cette machine.</p>';
+    $('#dlg-share').showModal();
+  } catch (e) { status(`Partage impossible : ${e.message}`, 'error'); }
+});
+$('#btn-share-stop').addEventListener('click', async () => { await api('share?stop=1', { method: 'POST' }); $('#dlg-share').close(); status('Partage arrêté.', 'ok'); });
+
+/* ========================================================================= */
 /* Démarrage et raccourcis                                                    */
-/* ------------------------------------------------------------------------- */
-$('#files').addEventListener('click', (e) => { const b = e.target.closest('[data-path]'); if (b) openFile(b.dataset.path); });
+/* ========================================================================= */
 $('#btn-save').addEventListener('click', save);
-$('#btn-refresh').addEventListener('click', () => (state.mode === 'html' && isPage(ed.get()) ? preview() : previewFile()));
+$('#btn-refresh').addEventListener('click', () => (state.tab?.mode === 'html' && isPage(ed.get()) ? preview() : isApp(state.tab?.path) ? appPreview() : previewFile()));
 addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   else if (mod && e.key === 'Enter') { e.preventDefault(); $('#btn-refresh').click(); }
+  else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#search').focus(); }
   else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette-filter').focus(); }
+  else if (e.key === 'F8') { e.preventDefault(); ed.nextProblem(); }
 });
-addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', (e) => { if (state.tabs.some(isDirty)) { e.preventDefault(); e.returnValue = ''; } });
 
 (async () => {
   ed = await createEditor($('#editor'));
+  window.wfEdit = { state, ed, openFile }; // poignée de débogage (et pour les tests de bout en bout)
   try {
     const info = await refreshFiles();
+    watchDisk();
     const wanted = decodeURIComponent(location.hash.slice(1));
     const first = state.files.find((f) => f.path === wanted) || state.files.find((f) => f.path === 'index.html')
       || state.files.find((f) => f.page && !f.generated) || state.files.find((f) => isApp(f.path)) || state.files[0];
