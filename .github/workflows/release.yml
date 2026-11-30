@@ -1,0 +1,68 @@
+name: Release
+
+# Publie automatiquement la release quand la version de package.json change sur main :
+# si le tag vX.Y.Z n'existe pas encore, crée le tag et la release avec les notes de releases/vX.Y.Z.md.
+# Une montée de version fusionnée dans main = une release publiée.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lire la version
+        id: version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          echo "Version de package.json : $v"
+
+      - name: Vérifier si la release existe déjà
+        id: exists
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "Le tag $TAG existe déjà : rien à publier."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Vérifier la cohérence des versions et les notes
+        if: steps.exists.outputs.published == 'false'
+        env:
+          V: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          ok=true
+          check() { if grep -qF -- "$2" "$1"; then echo "✓ $1 : $2"; else echo "::error file=$1::« $2 » introuvable : mettre la version $V partout (voir CLAUDE.md, section Release)"; ok=false; fi; }
+          check lib/wf.js "/*! wf.js v$V "
+          check lib/wf.js "WF.version = '$V';"
+          check lib/wf.css "/*! wf.css v$V "
+          check README.md "ismomh/wf@$V/lib/wf.js"
+          check wf-reference.md "# Référence wf v$V "
+          if [ -s "releases/$TAG.md" ]; then echo "✓ releases/$TAG.md"; else echo "::error::releases/$TAG.md manquant ou vide : y écrire les notes de la release"; ok=false; fi
+          $ok
+
+      - name: Publier le tag et la release
+        if: steps.exists.outputs.published == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "wf $TAG" --notes-file "releases/$TAG.md" --latest
+          echo "Release publiée : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
