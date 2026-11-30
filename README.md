@@ -128,6 +128,38 @@ Utilitaires : `WF.esc()`, `WF.icon(nom)`, `WF.item('*Libellé@lien')`.
 
 Stylez vos composants avec les **variables du thème** (`--wf-line`, `--wf-primary`, `--wf-radius`…) : ils fonctionneront dans sketch comme dans clean.
 
+### Layout de l'application : `<wf-layout>` + `<wf-sidebar>`
+
+Le layout commun (menu latéral, barre du haut) s'écrit **une fois** dans un composite, que chaque écran réutilise :
+
+```html
+<!-- components.html, chargé par chaque écran avec <wf-import src="components.html"> -->
+<wf-define name="app-shell" params="active, crumbs">
+  <template>
+    <wf-layout>
+      <wf-sidebar slot="sidebar" brand="Réservations" icon="building" active="{{active}}"
+                  items="# Réservations|[home]Tableau de bord@index.html|[calendar]Planning@planning.html|# Administration|[settings]Paramètres">
+        <wf-button ghost icon="logout">Déconnexion</wf-button>
+      </wf-sidebar>
+      <wf-nav slot="header" user="M. Diallo"><wf-button ghost icon="bell"></wf-button></wf-nav>
+      <wf-breadcrumb items="{{crumbs}}"></wf-breadcrumb>
+      <wf-slot></wf-slot>
+    </wf-layout>
+  </template>
+</wf-define>
+
+<!-- un écran -->
+<app-shell active="Planning" crumbs="Accueil@index.html|Planning">
+  <wf-heading title="Planning"></wf-heading>
+  …
+</app-shell>
+```
+
+- `<wf-layout>` : slots `header`, `sidebar`, `footer` ; le reste est le contenu. Attributs `sidebar-width` (px, défaut 240), `side="right"`, `full-header` (barre du haut au-dessus du menu), `height` (hauteur minimale, défaut 560). Sur écran étroit, le menu passe au-dessus du contenu.
+- `<wf-sidebar>` : `items` avec `# Groupe` pour un titre de groupe, `[icône]` devant le libellé, `*` ou `active="…"` pour l'entrée active ; `brand`, `icon`, `user` ; `collapsed` pour un menu replié (icônes seules). Le contenu se place en bas du menu.
+
+Exemple complet : `app-shell` dans `examples/reservation/components.html`.
+
 ### Icônes
 
 `WF.icons.monicone = '<path d="..."/>'` (viewBox 24×24, trait), puis `<wf-icon name="monicone">` ou `icon="monicone"`.

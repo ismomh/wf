@@ -45,6 +45,48 @@ Barre de navigation principale. Le contenu est placé à droite.
 <wf-nav brand="Mon app" icon="home" items="Tableau de bord@#|*Clients|Factures" user="A. Ndiaye"></wf-nav>
 ```
 
+### `<wf-sidebar>`
+
+Menu latéral vertical : logo, groupes d'entrées avec icônes, entrée active, bas de menu (contenu et utilisateur). Se place dans le slot « sidebar » de wf-layout.
+
+| Attribut | Description |
+|---|---|
+| `items` | Entrées : # Groupe|*[home]Tableau de bord@index.html|[user]Clients@clients.html (« # » = titre de groupe, [icône] optionnelle, * = active) |
+| `active` | Libellé de l'entrée active (alternative à *) |
+| `brand` | Nom de l'application en haut du menu |
+| `icon` | Icône du logo |
+| `user` | Utilisateur connecté, en bas du menu |
+| `collapsed` | Menu replié : icônes seules (libellés en info-bulle) |
+
+```html
+<wf-sidebar brand="Mon app" icon="home" user="A. Ndiaye"
+  items="# Général|*[home]Tableau de bord@#|[calendar]Planning@#|[mail]Messages@#|# Administration|[user]Utilisateurs|[settings]Paramètres">
+  <wf-button ghost icon="logout">Déconnexion</wf-button>
+</wf-sidebar>
+```
+
+### `<wf-layout>`
+
+Squelette d'écran d'application : barre du haut, menu latéral, contenu et pied de page optionnel. À placer une fois dans un composite (ex. app-shell) réutilisé par tous les écrans.
+
+| Attribut | Description |
+|---|---|
+| `sidebar-width` | Largeur du menu latéral en px (défaut 240) |
+| `side` | Côté du menu latéral : left (défaut) ou right |
+| `full-header` | La barre du haut couvre toute la largeur, au-dessus du menu latéral |
+| `height` | Hauteur minimale en px (défaut 560) |
+
+Slots : `header` (Barre du haut (ex. wf-nav)), `sidebar` (Menu latéral (ex. wf-sidebar)), `footer` (Pied de page)
+
+```html
+<wf-layout height="360">
+  <wf-nav slot="header" user="A. Ndiaye"><wf-button ghost icon="bell"></wf-button></wf-nav>
+  <wf-sidebar slot="sidebar" brand="Mon app" icon="home" items="*[home]Tableau de bord@#|[calendar]Planning@#|[settings]Paramètres@#"></wf-sidebar>
+  <wf-heading title="Tableau de bord"></wf-heading>
+  <wf-placeholder kind="text" lines="3"></wf-placeholder>
+</wf-layout>
+```
+
 ### `<wf-breadcrumb>`
 
 Fil d'Ariane. La dernière entrée est la page courante.
@@ -416,7 +458,7 @@ Indicateur d'étapes d'un formulaire en plusieurs temps.
 
 ### `<app-shell>`
 
-Gabarit de page : navigation principale, fil d'Ariane optionnel, contenu.
+Layout de l'application : menu latéral, barre du haut, fil d'Ariane optionnel, contenu. Écrit une fois, utilisé par tous les écrans.
 
 | Attribut | Description |
 |---|---|

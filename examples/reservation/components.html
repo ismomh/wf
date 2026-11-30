@@ -5,15 +5,20 @@
 -->
 
 <wf-define name="app-shell" params="active, crumbs"
-           description="Gabarit de page : navigation principale, fil d'Ariane optionnel, contenu.">
+           description="Layout de l'application : menu latéral, barre du haut, fil d'Ariane optionnel, contenu. Écrit une fois, utilisé par tous les écrans.">
   <template>
-    <wf-nav brand="Réservations" icon="building"
-            items="Tableau de bord@index.html|Nouvelle réservation@reservation.html|Salles|Rapports"
-            active="{{active}}" user="M. Diallo">
-      <wf-button ghost icon="bell"></wf-button>
-    </wf-nav>
-    <wf-breadcrumb items="{{crumbs}}"></wf-breadcrumb>
-    <wf-slot></wf-slot>
+    <wf-layout>
+      <wf-sidebar slot="sidebar" brand="Réservations" icon="building" active="{{active}}"
+                  items="# Réservations|[home]Tableau de bord@index.html|[plus]Nouvelle réservation@reservation.html|[calendar]Planning|# Administration|[map-pin]Salles|[chart]Rapports|[settings]Paramètres">
+        <wf-button ghost icon="logout">Déconnexion</wf-button>
+      </wf-sidebar>
+      <wf-nav slot="header" user="M. Diallo">
+        <wf-button ghost icon="search"></wf-button>
+        <wf-button ghost icon="bell"></wf-button>
+      </wf-nav>
+      <wf-breadcrumb items="{{crumbs}}"></wf-breadcrumb>
+      <wf-slot></wf-slot>
+    </wf-layout>
   </template>
   <template data-example>
     <app-shell active="Salles" crumbs="Accueil@#|Salles">
