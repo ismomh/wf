@@ -1,6 +1,7 @@
 # Référence wf v0.2.0 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
+Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CSS du projet, puis `<html data-wf-theme="marque" data-wf-themes="marque">` ; `data-wf-theme="sketch marque"` part de sketch.
 
 ## Conventions
 
@@ -377,6 +378,7 @@ Barre d'outils flottante du lecteur : thème, affichage des notes, lien vers le 
 | Attribut | Description |
 |---|---|
 | `catalog` | Lien vers le catalogue |
+| `themes` | Thèmes proposés : sketch|clean|marque (défaut : sketch, clean et ceux de <html data-wf-themes>) |
 
 ```html
 <wf-toolbar catalog="catalog.html"></wf-toolbar>
