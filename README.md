@@ -9,6 +9,7 @@
 [![Web Components](https://img.shields.io/badge/Web%20Components-vanilla%20JS-f7df1e?logo=javascript&logoColor=black)](lib/wf.js)
 [![Sans dépendance](https://img.shields.io/badge/dépendances-0-brightgreen)](package.json)
 [![Sans build](https://img.shields.io/badge/build-aucun-brightgreen)](#démarrer)
+[![jsDelivr](https://img.shields.io/badge/CDN-jsDelivr-e84d3d?logo=jsdelivr&logoColor=white)](#en-30-secondes-via-cdn)
 [![Dernier commit](https://img.shields.io/github/last-commit/ismomh/wf)](https://github.com/ismomh/wf/commits)
 
 **Démo :** https://ismomh.github.io/wf/ (catalogue : [catalog.html](https://ismomh.github.io/wf/catalog.html))
@@ -31,17 +32,33 @@ wf/
 
 ## Démarrer
 
+### En 30 secondes, via CDN
+
+Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (double-clic, aucun serveur ni installation) :
+
 ```html
 <!doctype html>
 <html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
-<link rel="stylesheet" href="lib/wf.css">
-<script src="lib/wf.js" defer></script>         <!-- defer est important -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@main/lib/wf.css">
+<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@main/lib/wf.js" defer></script>   <!-- defer est important -->
 
 <wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
 <wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
 <wf-table columns="Nom|Ville|Statut" rows="4" paged></wf-table>
 <wf-note>Tri par nom par défaut.</wf-note>
 <wf-toolbar></wf-toolbar>
+```
+
+`@main` suit la dernière version du dépôt (jsDelivr la met en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
+
+### En local
+
+Copier le dossier `lib/` dans le projet (ou cloner le dépôt) et pointer vers les fichiers locaux :
+
+```html
+<link rel="stylesheet" href="lib/wf.css">
+<script src="lib/wf.js" defer></script>
 ```
 
 Pour prévisualiser : `npm run serve` (ou Live Server dans VS Code), puis ouvrir `http://localhost:3000`.
