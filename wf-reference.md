@@ -276,18 +276,22 @@ Grille de colonnes égales ; chaque enfant est une colonne. Passe sur une colonn
 
 ### `<wf-col>`
 
-Colonne optionnelle dans wf-columns, avec titre et étendue.
+Colonne optionnelle dans wf-columns (grille), avec titre et étendue ; dans wf-row, colonne de largeur proportionnelle à span.
 
 | Attribut | Description |
 |---|---|
 | `title` | Titre de la colonne |
-| `span` | Nombre de colonnes occupées (limité au nombre de colonnes de la grille) |
+| `span` | Dans wf-columns : nombre de colonnes occupées (limité au nombre de colonnes de la grille). Dans wf-row : part de la largeur (span="6" + span="6" = deux moitiés, 4 + 8 = un tiers / deux tiers) |
 
 ```html
 <wf-columns cols="3">
   <wf-col title="Large" span="2"><wf-placeholder kind="chart" height="120"></wf-placeholder></wf-col>
   <wf-col title="Étroite"><wf-placeholder kind="text" lines="4"></wf-placeholder></wf-col>
 </wf-columns>
+<wf-row>
+  <wf-col span="6"><wf-input type="search" placeholder="Champ A…"></wf-input></wf-col>
+  <wf-col span="6"><wf-input type="search" placeholder="Champ B…"></wf-input></wf-col>
+</wf-row>
 ```
 
 ### `<wf-row>`

@@ -279,9 +279,10 @@ export function startEditor(root, { port = 3100 } = {}) {
           child.stderr.on('data', (d) => { log += d; });
           child.on('exit', (code) => ok({ code, log }));
         });
-        const files = [...out.log.matchAll(/(?:→|\u2192)\s*([^\n]+)/g)].flatMap((m) => m[1].split(', ').map((x) => x.replace(/\s*\(.*\)$/, '').trim()))
+        // Chemins affichés par export.mjs (séparateur « \\ » sous Windows) → chemins web du projet
+        const files = [...out.log.matchAll(/(?:→|\u2192)\s*([^\n]+)/g)].flatMap((m) => m[1].split(', ').map((x) => x.replace(/\s*\(.*\)$/, '').trim().replace(/\\/g, '/')))
           .filter((x) => /^export\//.test(x));
-        json(res, out.code === 2 ? 400 : 200, { ok: out.code !== 2, code: out.code, files, log: out.log.trim() });
+        json(res, out.code === 2 ? 400 : 200, { ok: out.code !== 2, code: out.code, files, dir: join(root, 'export'), log: out.log.trim() });
       } else if (p === '/__wf/api/share' && req.method === 'POST') {
         if (url.searchParams.get('stop')) { share?.server.close(); share = null; return json(res, 200, { stopped: true }), true; }
         const page = url.searchParams.get('page') || '';
