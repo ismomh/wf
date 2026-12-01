@@ -17,6 +17,7 @@ const state = {
   project: '', version: '', files: [], tabs: [], tab: null, lastPage: null, registry: [], device: '',
   selectMode: true, selected: null, tree: null, treeText: null, previewText: null, broken: [], dragName: null,
   savedAt: new Map(), note: null, jsonPreview: null, diagnostics: [], appWarnings: [],
+  multi: [], guides: false,
 };
 const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 const modeOf = (p) => (/\.html$/.test(p) ? 'html' : /\.json$/.test(p) ? 'json' : /\.ya?ml$/.test(p) ? 'yaml' : /\.css$/.test(p) ? 'css' : /\.js$/.test(p) ? 'js' : 'text');
@@ -447,7 +448,10 @@ frame.addEventListener('load', async () => {
   else if (note) status(`${note[0]} · aperçu à jour`, note[1]);
   else if (warns) status(warns, 'warn');
   else status(`Aperçu à jour · ${new Date().toLocaleTimeString('fr-FR')} · éditeur : ${ed.kind}`, 'ok');
+  state.guides = !!store.get('wf-edit-guides');
+  applyGuides();
   highlight(state.selected, 'sel');
+  renderMulti();
 });
 
 function fillThemes(w) {
@@ -540,7 +544,14 @@ function placeTools(el, target) {
   const node = state.previewText !== null ? nodeByStart(treeOf(state.previewText), Number(el.dataset.wfSrc)) : null;
   if (!node || !state.selectMode) { t.style.display = 'none'; return; }
   const btn = (tool, label, title, extra = '') => `<button type="button" data-wf-tool="${tool}" title="${title}" style="${TOOL_BTN}"${extra}>${label}</button>`;
+  const multi = state.multi.length > 1;
+  const inLine = ['wf-columns', 'wf-row'].includes(node.parent?.tag); // colonnes / rangée : ordre horizontal
   t.innerHTML = btn('move', '⠿', 'Glisser pour déplacer ce bloc', ' draggable="true"')
+    + btn('up', inLine ? '←' : '↑', inLine ? 'Vers la gauche' : 'Monter')
+    + btn('down', inLine ? '→' : '↓', inLine ? 'Vers la droite' : 'Descendre')
+    + btn('wrap', multi ? `▣ Envelopper (${state.multi.length})` : '▣', 'Envelopper dans une rangée, des colonnes, une carte… (Maj / Ctrl+clic : plusieurs blocs)')
+    + (node.tag === 'wf-columns' ? btn('addcol', '+ colonne', 'Ajouter une colonne à cette grille') : '')
+    + (isContainer(node) && node.tag !== 'body' && !node.tag.startsWith('app-') ? btn('unwrap', '⊟', 'Dégrouper : retirer ce conteneur en gardant son contenu') : '')
     + btn('before', '+ avant', 'Ajouter un composant avant')
     + (isContainer(node) ? btn('inside', '+ dedans', 'Ajouter un composant à la fin de ce bloc') : '')
     + btn('after', '+ après', 'Ajouter un composant après')
@@ -556,6 +567,132 @@ function placeTools(el, target) {
   Object.assign(t.style, { left: `${Math.max(2, b.left)}px`, top: `${top}px`, transform: scale < 1 ? `scale(${1 / scale})` : '', transformOrigin: 'left top' });
   t.dataset.start = node.start;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Sélection multiple (blocs voisins) et regroupement                         */
+/* ------------------------------------------------------------------------- */
+/** Maj+clic : tous les blocs entre la sélection et celui-ci ; Ctrl+clic : ajoute / retire un bloc. Même parent seulement. */
+function extendSelection(node, mode) {
+  const tree = treeOf(ed.get());
+  const primary = nodeByStart(tree, state.selected);
+  if (!primary || primary.parent !== node.parent) {
+    status('Sélection multiple : seulement des blocs voisins (même parent). Nouvelle sélection.', 'warn');
+    selectNode(node, true);
+    return;
+  }
+  const sibs = primary.parent.children;
+  if (mode === 'range') {
+    const [a, b] = [sibs.indexOf(primary), sibs.indexOf(node)].sort((x, y) => x - y);
+    state.multi = sibs.slice(a, b + 1).map((n) => n.start);
+  } else {
+    const set = new Set(state.multi.length ? state.multi : [primary.start]);
+    if (set.has(node.start) && set.size > 1) set.delete(node.start); else set.add(node.start);
+    state.multi = sibs.filter((n) => set.has(n.start)).map((n) => n.start);
+    if (!state.multi.includes(state.selected)) state.selected = state.multi[0];
+  }
+  renderMulti();
+  highlight(state.selected, 'sel');
+  renderInspector(nodeByStart(tree, state.selected));
+  status(`${state.multi.length} bloc(s) sélectionné(s) : « ▣ Envelopper » pour les regrouper.`, 'ok');
+}
+
+/** Cadres des blocs sélectionnés en plus du principal. */
+function renderMulti() {
+  const d = frame.contentDocument;
+  if (!d?.body) return;
+  d.querySelectorAll('.__wf-msel').forEach((x) => x.remove());
+  if (state.previewText === null || state.multi.length < 2) return;
+  for (const start of state.multi) {
+    if (start === state.selected) continue;
+    const el = d.querySelector(`[data-wf-src="${start}"]`);
+    if (!el) continue;
+    const target = el.getBoundingClientRect().height ? el : el.firstElementChild || el;
+    const o = d.createElement('div');
+    o.className = '__wf-msel';
+    o.setAttribute('style', OVERLAY.sel.replace('display:none;', ''));
+    Object.assign(o.style, px(boxOf(target)));
+    d.body.append(o);
+  }
+}
+
+const WRAPS = [
+  ['row', 'Rangée', 'les éléments côte à côte (wf-row)'],
+  ['columns', 'Colonnes', 'une colonne par élément (wf-columns + wf-col)'],
+  ['col', 'Colonne', 'dans une seule colonne (wf-col)'],
+  ['card', 'Carte', 'dans une carte (wf-card)'],
+  ['tabs', 'Onglets', 'un onglet par élément (wf-tabs + wf-tab)'],
+  ['states', 'États', 'un état par élément (wf-states + wf-state)'],
+  ['marker', 'Annotation', 'dans une annotation numérotée (wf-marker)'],
+];
+function openWrap() {
+  const n = Math.max(1, state.multi.length);
+  $('#wrap-title').textContent = `Envelopper ${n > 1 ? `les ${n} blocs sélectionnés` : 'le bloc sélectionné'} dans…`;
+  $('#wrap-list').innerHTML = WRAPS.map(([k, label, hint]) => `<button type="button" data-wrap="${k}"><b>${label}</b><small>${hint}</small></button>`).join('');
+  $('#dlg-wrap').showModal();
+  $('#wrap-list button').focus();
+}
+$('#wrap-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-wrap]');
+  if (!b) return;
+  $('#dlg-wrap').close();
+  wrapSelection(b.dataset.wrap);
+});
+
+/** Enveloppe les blocs sélectionnés (voisins) dans un composant de regroupement. */
+function wrapSelection(kind) {
+  const text = ed.get();
+  const tree = treeOf(text);
+  const nodes = (state.multi.length ? state.multi : [state.selected]).map((s0) => nodeByStart(tree, s0)).filter(Boolean).sort((a, b) => a.start - b.start);
+  if (!nodes.length) return;
+  const first = nodes[0], last = nodes[nodes.length - 1];
+  const indent = indentAt(text, first.start), in1 = `${indent}  `, in2 = `${indent}    `;
+  const one = (n, to) => reindent(text.slice(n.start, n.end), indentAt(text, n.start), to);
+  const range = reindent(text.slice(first.start, last.end), indent, in1);
+  let max = 0;
+  walk(tree, (n) => { if (n.tag === 'wf-marker') max = Math.max(max, Number(attr(n, 'n')) || 0); });
+  const each = (open, close) => nodes.map((n, i) => `${in1}${open(i)}\n${in2}${one(n, in2)}\n${in1}${close}`).join('\n');
+  const out = {
+    row: `<wf-row>\n${in1}${range}\n${indent}</wf-row>`,
+    col: `<wf-col>\n${in1}${range}\n${indent}</wf-col>`,
+    card: `<wf-card title="Titre">\n${in1}${range}\n${indent}</wf-card>`,
+    marker: `<wf-marker n="${max + 1}">\n${in1}${range}\n${indent}</wf-marker>`,
+    columns: `<wf-columns cols="${nodes.length}">\n${nodes.map((n) => (n.tag === 'wf-col' ? `${in1}${one(n, in1)}` : `${in1}<wf-col>\n${in2}${one(n, in2)}\n${in1}</wf-col>`)).join('\n')}\n${indent}</wf-columns>`,
+    tabs: `<wf-tabs>\n${each((i) => `<wf-tab label="Onglet ${i + 1}"${i ? '' : ' active'}>`, '</wf-tab>')}\n${indent}</wf-tabs>`,
+    states: `<wf-states>\n${each((i) => `<wf-state label="État ${i + 1}"${i ? '' : ' active'}>`, '</wf-state>')}\n${indent}</wf-states>`,
+  }[kind];
+  ed.replace(first.start, last.end, out);
+  state.multi = [];
+  reselectAt(first.start);
+  renderMulti();
+  status(`${nodes.length} bloc(s) enveloppé(s) dans <wf-${kind}>.`, 'ok');
+}
+
+/* Repères : contours et étiquettes des rangées et colonnes dans l'aperçu */
+const GUIDES_CSS = `
+wf-row, wf-columns, wf-col { position: relative; }
+wf-row > .wf-row { outline: 1.5px dashed #9333ea; outline-offset: 4px; min-height: 34px; }
+wf-columns > .wf-columns { outline: 1.5px dashed #0284c7; outline-offset: 5px; }
+wf-col { outline: 1.5px dashed #16a34a; outline-offset: 1px; min-height: 44px; }
+wf-row::before, wf-columns::before, wf-col::before { position: absolute; z-index: 5; top: -13px; left: 6px; padding: 0 5px; border-radius: 3px;
+  font: 600 10px/14px system-ui, sans-serif; color: #fff; pointer-events: none; white-space: nowrap; }
+wf-row::before { content: "rangée"; background: #9333ea; top: -15px; }
+wf-columns::before { content: "colonnes"; background: #0284c7; top: -17px; }
+wf-columns[cols]::before { content: "colonnes " attr(cols); }
+wf-col::before { content: "col"; background: #16a34a; }
+wf-col[span]::before { content: "col ×" attr(span); }
+wf-col:not(:has(> :not(.wf-col-title)))::after { content: "colonne vide : déposez un composant ici"; display: flex; align-items: center; justify-content: center;
+  min-height: 44px; color: #16a34a; font: 12px system-ui, sans-serif; opacity: .8; }
+wf-columns, wf-row { margin-top: 18px; }`;
+function applyGuides() {
+  $('#btn-guides').classList.toggle('is-active', state.guides);
+  const d = frame.contentDocument;
+  if (!d?.head) return;
+  let st = d.getElementById('__wf-guides');
+  if (state.guides && !st) { st = d.createElement('style'); st.id = '__wf-guides'; st.textContent = GUIDES_CSS; d.head.append(st); }
+  if (!state.guides && st) st.remove();
+  requestAnimationFrame(() => { highlight(state.selected, 'sel'); renderMulti(); });
+}
+$('#btn-guides').addEventListener('click', () => { state.guides = !state.guides; store.set('wf-edit-guides', state.guides); applyGuides(); });
 
 /* ------------------------------------------------------------------------- */
 /* Placement : avant, dedans (conteneurs), après                              */
@@ -656,10 +793,11 @@ function setupFrame(w) {
     if (!el) return;
     if (ed.get() !== state.previewText) { status('Aperçu en cours de mise à jour : recliquez dans un instant.', 'warn'); preview(); return; }
     const node = nodeByStart(treeOf(state.previewText), Number(el.dataset.wfSrc));
-    if (node) selectNode(node, true);
+    if (node && (e.shiftKey || e.ctrlKey || e.metaKey) && state.selected != null) extendSelection(node, e.shiftKey ? 'range' : 'toggle');
+    else if (node) selectNode(node, true);
   }, true);
   d.addEventListener('keydown', keyActions);
-  w.addEventListener('scroll', () => { highlight(state.selected, 'sel'); highlight(null, 'hover'); });
+  w.addEventListener('scroll', () => { highlight(state.selected, 'sel'); renderMulti(); highlight(null, 'hover'); });
 
   // Déplacer un bloc : poignée ⠿ de la mini-barre, ou glisser directement un bloc sélectionné
   d.addEventListener('mousedown', (e) => {
@@ -717,12 +855,15 @@ function toolAction(tool, start) {
     return;
   }
   if (tool === 'move') return;
-  if (tool === 'dup' || tool === 'del') { renderInspector(node); blockAction(tool); return; }
+  if (['dup', 'del', 'up', 'down', 'unwrap', 'addcol'].includes(tool)) { renderInspector(node); blockAction(tool); return; }
+  if (tool === 'wrap') { openWrap(); return; }
   openPicker(node, tool);
 }
 
 function selectNode(node, fromPreview) {
   state.selected = node.start;
+  state.multi = [node.start];
+  renderMulti();
   if (fromPreview) ed.select(node.start, node.openEnd);
   highlight(node.start, 'sel');
   renderInspector(node);
@@ -738,6 +879,8 @@ function selectionChanged() {
     if (node && node.start === state.selected && !$('#inspector').hidden) return;
     if (!state.selectMode) return; // mode interaction : pas de sélection
     state.selected = node?.start ?? null;
+    state.multi = node ? [node.start] : [];
+    if (text === state.previewText) renderMulti();
     if (text === state.previewText) highlight(state.selected, 'sel');
     renderInspector(node);
   }, 80);
@@ -749,6 +892,8 @@ $('#btn-select').addEventListener('click', (e) => {
   highlight(null, 'hover');
   if (!state.selectMode) { // mode interaction : on efface la sélection en cours (cadre, mini-barre, inspecteur)
     state.selected = null;
+    state.multi = [];
+    renderMulti();
     highlight(null, 'sel');
     try { overlay('tools').style.display = 'none'; } catch { /* aperçu sans wf */ }
     renderInspector(null);
@@ -785,6 +930,7 @@ function renderInspector(node) {
     + '<div class="ed-insp-actions"><button type="button" data-act="up" title="Monter (Alt+↑ dans l\'aperçu)">↑</button><button type="button" data-act="down" title="Descendre (Alt+↓)">↓</button>'
     + '<button type="button" data-act="dup" title="Dupliquer (Ctrl+D dans l\'aperçu)">Dupliquer</button><button type="button" data-act="del" title="Supprimer (Suppr dans l\'aperçu)">Supprimer</button>'
     + '<button type="button" data-act="card" title="Envelopper dans une carte">Carte</button><button type="button" data-act="note" title="Ajouter une annotation numérotée">① Annoter</button></div>'
+    + `<div class="ed-insp-actions"><button type="button" data-act="wrap" title="Envelopper dans une rangée, des colonnes… (Maj / Ctrl+clic dans l'aperçu : plusieurs blocs)">▣ Envelopper${state.multi.length > 1 ? ` (${state.multi.length})` : ''}</button>${isContainer(node) && node.tag !== 'body' ? '<button type="button" data-act="unwrap" title="Retirer ce conteneur en gardant son contenu">⊟ Dégrouper</button>' : ''}${node.tag === 'wf-columns' ? '<button type="button" data-act="addcol">+ colonne</button>' : ''}</div>`
     + `<div class="ed-insp-actions"><span class="ed-muted">Ajouter :</span><button type="button" data-add="before">avant</button>${isContainer(node) ? '<button type="button" data-add="inside">dedans</button>' : ''}<button type="button" data-add="after">après</button></div>`
     + (rows || '<p class="ed-muted">Aucun attribut.</p>');
   box.hidden = false;
@@ -814,13 +960,14 @@ $('#inspector').addEventListener('change', (e) => {
 $('#inspector').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.attr) { e.preventDefault(); e.target.blur(); } });
 $('#inspector').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (b) blockAction(b.dataset.act);
+  if (b) { if (b.dataset.act === 'wrap') openWrap(); else blockAction(b.dataset.act); }
   const add = e.target.closest('[data-add]');
   if (add) openPicker(currentNode(), add.dataset.add);
 });
 
 function keyActions(e) {
   if (!state.selectMode || state.selected == null || state.tab?.mode !== 'html') return;
+  if (e.key === 'Escape' && state.multi.length > 1) { const n = nodeByStart(treeOf(ed.get()), state.selected); if (n) selectNode(n, false); return; }
   let act = { Delete: 'del', Backspace: 'del' }[e.key];
   if (e.altKey && e.key === 'ArrowUp') act = 'up';
   if (e.altKey && e.key === 'ArrowDown') act = 'down';
@@ -844,6 +991,29 @@ function blockAction(act) {
     const n = nodeByStart(treeOf(ed.get()), start);
     if (n) { state.selected = n.start; renderInspector(n); ed.select(n.start, n.openEnd); }
   };
+  if (act === 'unwrap') {
+    if (!isContainer(node) || node.tag === 'body') return;
+    const close = text.lastIndexOf('</', node.end - 1);
+    const inner = text.slice(node.openEnd, close).replace(/^\s*\n/, '').replace(/\n\s*$/, '');
+    const childIndent = node.children[0] ? indentAt(text, node.children[0].start) : `${indent}  `;
+    const body = reindent(inner.replace(new RegExp(`^${childIndent}`), ''), childIndent, indent);
+    ed.replace(node.start, node.end, body.trim() ? body : '');
+    reselectAt(node.start);
+    status(`<${node.tag}> retiré, contenu conservé.`, 'ok');
+    return;
+  }
+  if (act === 'addcol' && node.tag === 'wf-columns') {
+    const cols = Number(attr(node, 'cols')) || 2;
+    const kids = node.children.length;
+    const ins = insertionFor(text, node, 'inside', '<wf-col>\n  <wf-placeholder kind="text" lines="2"></wf-placeholder>\n</wf-col>');
+    const tag = rewriteOpenTag(text, node, 'cols', String(Math.max(cols, kids + 1)));
+    // De la fin vers le début : nouvelle colonne puis balise ouvrante (cols)
+    ed.replace(ins.pos, ins.pos, ins.insert);
+    ed.replace(node.start, node.openEnd, tag);
+    reselectAt(node.start);
+    status(`Colonne ajoutée (${Math.max(cols, kids + 1)} colonnes).`, 'ok');
+    return;
+  }
   if (act === 'up' || act === 'down') {
     const other = siblings[act === 'up' ? i - 1 : i + 1];
     if (!other) { status(act === 'up' ? 'Déjà en premier.' : 'Déjà en dernier.', 'warn'); return; }
