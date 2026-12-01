@@ -115,3 +115,35 @@ export function jsonCompletionSource(getRegistry, syntaxTree) {
     };
   };
 }
+
+
+/** Chemin relatif d'un fichier du projet vu depuis le dossier d'une page (« ../json/index.html »). */
+export function relPath(fromDir, target) {
+  const from = fromDir.split('/').filter(Boolean), to = target.split('/');
+  let i = 0;
+  while (i < from.length && i < to.length - 1 && from[i] === to[i]) i++;
+  return `${'../'.repeat(from.length - i)}${to.slice(i).join('/')}`;
+}
+
+/**
+ * Complétion des noms de pages : href="…", src="…", après « @ » dans une liste (items, crumbs…),
+ * et en JSON "href": "…". getFiles() → chemins du projet ; getDir() → dossier du fichier édité.
+ * Ce n'est qu'une proposition : toute autre valeur reste possible.
+ */
+export function fileCompletionSource(getFiles, getDir) {
+  return (ctx) => {
+    const line = ctx.state.doc.lineAt(ctx.pos);
+    const before = line.text.slice(0, ctx.pos - line.from);
+    let typed = null, kind = 'page';
+    let m = before.match(/\b(href|src)\s*=\s*["']([^"']*)$/) || before.match(/"(href|src)"\s*:\s*"([^"]*)$/);
+    if (m) { typed = m[2]; if (m[1] === 'src') kind = 'any'; }
+    else if ((m = before.match(/=\s*"[^"]*@([^"|@]*)$/) || before.match(/:\s*"[^"]*@([^"|@]*)$/))) typed = m[1];
+    if (typed === null) return null;
+    const dir = getDir();
+    const files = getFiles().filter((f) => f.path.endsWith('.html') && (kind === 'any' || f.page !== false));
+    const options = files.map((f) => ({ label: relPath(dir, f.path), detail: f.generated ? 'généré' : '', type: 'file' }))
+      .sort((a, b) => (a.label.startsWith('../') - b.label.startsWith('../')) || a.label.localeCompare(b.label));
+    if (!options.length) return null;
+    return { from: ctx.pos - typed.length, options, validFor: /^[\w./-]*$/ };
+  };
+}

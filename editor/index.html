@@ -20,6 +20,7 @@
       <button type="button" data-panel="preview" title="Afficher / masquer l'aperçu">Aperçu</button>
     </span>
     <button type="button" id="btn-new" title="Nouvel écran">+ Nouvel écran</button>
+    <button type="button" id="btn-autosave" class="ed-toggle is-active" title="Enregistrement automatique toutes les 10 secondes">⟳ Auto</button>
     <button type="button" id="btn-save" class="ed-primary" title="Enregistrer (Ctrl+S)" disabled>Enregistrer</button>
   </header>
 
@@ -99,6 +100,8 @@
   </dialog>
 
   <div id="peek" class="ed-peek" hidden></div>
+  <datalist id="ed-pages"></datalist>
+  <datalist id="ed-html"></datalist>
 
   <dialog id="dlg-pick" class="ed-pick-dlg">
     <h2 id="pick-title">Ajouter un composant</h2>

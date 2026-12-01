@@ -1,6 +1,6 @@
 // wf edit — logique de l'éditeur. Sans CodeMirror (import map absente), bascule sur une zone de texte.
 import { parse, annotate, nodeAt, nodeByStart, walk, attr, rewriteOpenTag, indentAt, reindent } from './html-tree.js';
-import { htmlDiagnostics, jsonCompletionSource } from './assist.js';
+import { htmlDiagnostics, jsonCompletionSource, fileCompletionSource, relPath } from './assist.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,14 +38,15 @@ const diagCtx = () => ({ registry: state.registry, files: new Set(state.files.ma
 
 async function createEditor(parent) {
   try {
-    const [{ EditorView, basicSetup }, { EditorState, Compartment }, { html }, { json, jsonLanguage, jsonParseLinter }, { css }, { javascript }, yamlMod, lint, language] = await Promise.all([
+    const [{ EditorView, basicSetup }, { EditorState, Compartment }, { html, htmlLanguage }, { json, jsonLanguage, jsonParseLinter }, { css }, { javascript }, yamlMod, lint, language] = await Promise.all([
       import('codemirror'), import('@codemirror/state'), import('@codemirror/lang-html'), import('@codemirror/lang-json'),
       import('@codemirror/lang-css'), import('@codemirror/lang-javascript'), import('@codemirror/lang-yaml').catch(() => null),
       import('@codemirror/lint'), import('@codemirror/language'),
     ]);
     const lang = new Compartment();
-    const langFor = (mode) => (mode === 'html' ? html({ extraTags: extraTags(), autoCloseTags: true })
-      : mode === 'json' ? [json(), jsonLanguage.data.of({ autocomplete: jsonCompletionSource(() => state.registry, language.syntaxTree) })]
+    const files = fileCompletionSource(() => state.files, () => dirOf(state.tab?.path || ''));
+    const langFor = (mode) => (mode === 'html' ? [html({ extraTags: extraTags(), autoCloseTags: true }), htmlLanguage.data.of({ autocomplete: files })]
+      : mode === 'json' ? [json(), jsonLanguage.data.of({ autocomplete: jsonCompletionSource(() => state.registry, language.syntaxTree) }), jsonLanguage.data.of({ autocomplete: files })]
         : mode === 'css' ? css() : mode === 'js' ? javascript() : mode === 'yaml' && yamlMod ? yamlMod.yaml() : []);
     const jsonLint = jsonParseLinter();
     const linterExt = lint.linter((view) => {
@@ -138,11 +139,22 @@ function renderFiles() {
   }).join('');
 }
 
+/** Pages proposées dans l'inspecteur (href, src), en chemins relatifs au fichier ouvert. */
+function renderPageList() {
+  const dir = dirOf(state.tab?.path || '');
+  const opts = (list) => list.map((f) => relPath(dir, f.path)).sort((a, b) => (a.startsWith('../') - b.startsWith('../')) || a.localeCompare(b))
+    .map((p) => `<option value="${esc(p)}">`).join('');
+  const html = state.files.filter((f) => f.path.endsWith('.html'));
+  $('#ed-pages').innerHTML = opts(html.filter((f) => f.page)); // href : pages
+  $('#ed-html').innerHTML = opts(html); // src (wf-import, wf-include) : pages et fragments
+}
+
 async function refreshFiles() {
   const info = await api('info');
   Object.assign(state, { files: info.files, project: info.project, version: info.version });
   $('#project').textContent = `${info.project} · wf ${info.version}`;
   renderFiles();
+  renderPageList();
   return info;
 }
 
@@ -183,6 +195,7 @@ function switchTab(tab) {
       : tab.mode === 'html' && !isPage(text) ? 'Fragment (composites chargés par <wf-import>) : l\'aperçu montre la dernière page ouverte, rafraîchie à l\'enregistrement.' : '');
   renderFiles();
   renderTabs();
+  renderPageList();
   renderInspector(null);
   history.replaceState(null, '', `#${encodeURIComponent(tab.path)}`);
   $('#screen').hidden = !isApp(tab.path);
@@ -239,31 +252,55 @@ function setBanner(text, actions = []) {
   }
 }
 
-async function save() {
-  const tab = state.tab;
-  if (!tab || !isDirty(tab)) return;
-  const content = ed.get();
+const save = () => saveTab(state.tab);
+
+/** Enregistre un onglet (courant ou non) ; auto : enregistrement automatique (silencieux, JSON invalide ignoré). */
+async function saveTab(tab, { auto = false } = {}) {
+  if (!tab || !isDirty(tab) || tab.saving) return;
+  const content = textOf(tab);
+  if (auto && tab.mode === 'json') { try { JSON.parse(content); } catch { return; } }
+  tab.saving = true;
   try {
     state.savedAt.set(tab.path, Date.now());
     await api(`file?path=${encodeURIComponent(tab.path)}`, { method: 'PUT', body: content });
     tab.saved = content;
     store.del(draftKey(tab.path));
     renderTabs();
+    const when = new Date().toLocaleTimeString('fr-FR');
     if (isApp(tab.path)) {
       try {
         const r = await api(`generate?path=${encodeURIComponent(tab.path)}`, { method: 'POST' });
         r.files.forEach((f) => state.savedAt.set(f, Date.now()));
         await refreshFiles();
-        state.note = r.warnings.length ? [`Enregistré et régénéré — ${r.warnings.length} avertissement(s) : ${r.warnings.join(' · ')}`, 'warn'] : [`Enregistré et régénéré (${r.files.length} fichiers)`, 'ok'];
+        state.note = r.warnings.length ? [`${auto ? `Enregistré automatiquement (${when})` : 'Enregistré'} et régénéré — ${r.warnings.length} avertissement(s) : ${r.warnings.join(' · ')}`, 'warn']
+          : [`${auto ? `Enregistré automatiquement (${when})` : 'Enregistré'} et régénéré (${r.files.length} fichiers)`, 'ok'];
         state.note.t = Date.now();
-        status(...state.note);
-      } catch (e) { status(`Enregistré, mais génération impossible : ${e.message}`, 'error'); }
+        if (tab === state.tab) status(...state.note);
+      } catch (e) { status(`${tab.path} enregistré, mais génération impossible : ${e.message}`, 'error'); }
     } else {
-      status(`Enregistré : ${tab.path}`, 'ok');
-      if (!(tab.mode === 'html' && isPage(content))) previewFile();
+      if (!auto || tab === state.tab) status(auto ? `Enregistré automatiquement : ${tab.path} (${when})` : `Enregistré : ${tab.path}`, 'ok');
+      if (tab === state.tab && !(tab.mode === 'html' && isPage(content))) previewFile();
     }
-  } catch (e) { status(`Échec de l'enregistrement : ${e.message}`, 'error'); }
+  } catch (e) { status(`Échec de l'enregistrement de ${tab.path} : ${e.message}`, 'error'); }
+  finally { tab.saving = false; }
 }
+
+/* Enregistrement automatique toutes les 10 s (activé par défaut, réglage mémorisé) */
+const AUTOSAVE_MS = 10000;
+state.autosave = store.get('wf-edit-autosave') !== false;
+function renderAutosave() {
+  const b = $('#btn-autosave');
+  b.classList.toggle('is-active', state.autosave);
+  b.title = state.autosave ? 'Enregistrement automatique toutes les 10 secondes : activé (cliquer pour désactiver)' : 'Enregistrement automatique : désactivé (cliquer pour activer)';
+}
+$('#btn-autosave').addEventListener('click', () => {
+  state.autosave = !state.autosave;
+  store.set('wf-edit-autosave', state.autosave);
+  renderAutosave();
+  status(state.autosave ? 'Enregistrement automatique activé (toutes les 10 secondes).' : 'Enregistrement automatique désactivé : Ctrl+S pour enregistrer.', 'ok');
+});
+setInterval(() => { if (state.autosave) state.tabs.filter(isDirty).forEach((t) => saveTab(t, { auto: true })); }, AUTOSAVE_MS);
+renderAutosave();
 
 /* Renommer / supprimer / ouvrir */
 $('#files').addEventListener('click', async (e) => {
@@ -923,7 +960,7 @@ function renderInspector(node) {
     const value = a?.value ?? '';
     const input = opts
       ? `<select data-attr="${esc(name)}"><option value=""></option>${opts.map((o) => `<option${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('')}${value && !opts.includes(value) ? `<option selected>${esc(value)}</option>` : ''}</select>`
-      : `<input type="text" data-attr="${esc(name)}" value="${esc(value)}" placeholder="${a && a.value === null ? '(présent)' : ''}">`;
+      : `<input type="text" data-attr="${esc(name)}" value="${esc(value)}" placeholder="${a && a.value === null ? '(présent)' : name === 'href' || name === 'src' ? 'page.html' : ''}"${name === 'href' ? ' list="ed-pages" autocomplete="off"' : name === 'src' ? ' list="ed-html" autocomplete="off"' : ''}>`;
     return `<div class="ed-attr${a ? '' : ' is-off'}"><label><input type="checkbox" data-present="${esc(name)}"${a ? ' checked' : ''}>${esc(name)}</label>${input}${desc ? `<small>${esc(desc)}</small>` : ''}</div>`;
   }).join('');
   box.innerHTML = `<h2>Propriétés</h2><div class="ed-insp-head"><code>&lt;${esc(node.tag)}&gt;</code>${meta?.description ? `<p>${esc(meta.description)}</p>` : ''}</div>`

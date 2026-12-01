@@ -99,7 +99,7 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 
 **Édition visuelle**
 - **Sélection aperçu ↔ code** : un clic sur un composant dans l'aperçu sélectionne sa balise dans le code ; le composant sous le curseur est encadré dans l'aperçu. Le bouton « ⌖ Sélection » repasse en mode interaction pour tester les clics du prototype (la sélection en cours est alors effacée).
-- **Inspecteur** : attributs du composant sélectionné avec leur description, cases à cocher pour les attributs présents, listes pour les variantes ; chaque modification réécrit la balise.
+- **Inspecteur** : attributs du composant sélectionné avec leur description, cases à cocher pour les attributs présents, listes pour les variantes ; chaque modification réécrit la balise. Les champs de lien (`href`, `src`) proposent les pages du projet (chemin relatif), toute autre valeur restant possible.
 - **Actions sur un bloc** : monter, descendre, dupliquer, supprimer, envelopper dans une carte, **annoter** (pastille numérotée + ligne dans `wf-specs`) ; au clavier dans l'aperçu : Alt+↑/↓, Ctrl+D, Suppr.
 - **Ajouter à un endroit précis** : au-dessus du composant sélectionné, une mini-barre propose « + avant », « + dedans » (pour les conteneurs : carte, colonne, onglet, layout…) et « + après » ; un sélecteur avec aperçu s'ouvre (filtre, ↑ ↓, Entrée). La même barre permet de **dupliquer** (⧉) ou supprimer (✕) le bloc, et « ↥ » sélectionne le bloc parent. Les mêmes actions sont dans l'inspecteur.
 - **Regrouper** : Maj+clic sélectionne une suite de blocs voisins, Ctrl+clic en ajoute ou en retire un ; « ▣ Envelopper » les place dans une rangée, des colonnes (une par élément), une colonne, une carte, des onglets, des états ou une annotation. « ⊟ Dégrouper » retire un conteneur en gardant son contenu.
@@ -108,12 +108,13 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 - **Palette de composants** (wf et projet), filtrable avec Ctrl+K : un clic insère au curseur, le bouton 👁 montre l'**aperçu du composant** (rendu avec les styles et le thème du projet, code, insérer, copier).
 
 **Code**
-- Coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror) ; **vérification** soulignée : composant ou attribut inconnu, lien vers une page absente, composant en erreur dans l'aperçu (F8 ou clic dans la barre d'état : problème suivant).
+- Coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror), et des **noms de pages** après `href="`, `src="` ou un `@` dans une liste (aussi dans `app.json`) ; **vérification** soulignée : composant ou attribut inconnu, lien vers une page absente, composant en erreur dans l'aperçu (F8 ou clic dans la barre d'état : problème suivant).
 - **Aperçu en direct** à chaque frappe, sans enregistrer ; thème et appareil (mobile, tablette, bureau, rendus à leur vraie largeur).
 - **JSON / YAML** : aperçu en direct (génération en mémoire), complétion des composants et de leurs attributs dans `app.json`, erreurs de syntaxe soulignées ; Ctrl+S enregistre et régénère les pages.
 
 **Fichiers**
 - **Onglets**, renommer, supprimer, **recherche dans tout le projet** (Ctrl+Maj+F), nouvel écran depuis un modèle (vide, liste, formulaire, détail, tableau de bord).
+- **Enregistrement automatique** toutes les 10 secondes, activé par défaut (« ⟳ Auto » pour le couper, réglage mémorisé) ; un JSON invalide n'est pas enregistré automatiquement.
 - **Brouillon automatique** dans le navigateur (proposé à la réouverture) et **alerte si un fichier ouvert change sur le disque** (Git, Claude, autre éditeur) : rechargé s'il n'a pas de modification, sinon vous choisissez.
 
 **Sorties**
