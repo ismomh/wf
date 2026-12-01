@@ -16,33 +16,15 @@
 
 Bibliothèque de **Web Components en vanilla JS** (light DOM, sans dépendance, sans build) pour écrire des wireframes en HTML, les versionner dans Git et les faire générer par un LLM.
 
-```
-wf/
-├── lib/wf.js              # cœur + primitives
-├── lib/wf.css             # thèmes clean (défaut) et sketch
-├── catalog.html           # catalogue généré depuis le registre
-├── export.html            # documentation de l'export PNG / PDF (site)
-├── generate.html          # documentation des écrans en JSON (site)
-├── wf-app.schema.json     # schéma du format JSON (généré par npm run check)
-├── wf-reference.md        # référence pour LLM (générée par npm run check)
-├── scripts/wf.mjs         # commande unique : wf init | generate | serve | export | mcp
-├── scripts/generate.mjs   # génération des pages depuis un JSON / YAML
-├── scripts/export.mjs     # export PNG / PDF
-├── scripts/serve.mjs      # serveur avec rechargement automatique
-├── scripts/init.mjs       # création d'un projet
-├── scripts/mcp.mjs        # serveur MCP pour assistant IA
-├── scripts/edit.mjs       # serveur de l'éditeur (wf edit) ; interface dans editor/
-├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
-├── test/                  # tests (npm test), lancés avec check par la CI sur chaque PR
-├── examples/reservation/  # projet d'exemple écrit en HTML
-│   ├── components.html    # composites déclaratifs (<wf-define>), dont le layout
-│   ├── app.js / app.css   # composants de projet en JS (app-*) et thème « marque »
-│   ├── index.html         # écran liste (annotations, états)
-│   └── reservation.html   # écran formulaire (étapes, modale cliquable)
-└── examples/json/         # la même application décrite en JSON, pages générées
-```
-
 ## Démarrer
+
+Trois façons de commencer, de la plus rapide à la plus complète (aussi sur le site : [Démarrer](https://ismomh.github.io/wf/start.html)) :
+
+| | Pour | Il faut |
+|---|---|---|
+| [En 30 secondes, via CDN](#en-30-secondes-via-cdn) | essayer, une page isolée | un navigateur |
+| [Un projet avec l'éditeur](#un-projet-avec-léditeur) | plusieurs écrans, layout commun, éditeur visuel | Node.js 20+ |
+| [Avec Claude Code](#avec-claude-code) | décrire les écrans, laisser Claude écrire la maquette | Node.js 20+, Claude Code |
 
 ### En 30 secondes, via CDN
 
@@ -62,35 +44,38 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <wf-toolbar></wf-toolbar>
 ```
 
-`@0.6.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.6` suit automatiquement les correctifs 0.6.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent.
+`@0.6.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.6` suit automatiquement les correctifs 0.6.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent (pour travailler hors ligne, copiez le dossier `lib/` et pointez vers `lib/wf.css` et `lib/wf.js`).
 
-### En local
+Ensuite, piochez dans le [catalogue](https://ismomh.github.io/wf/catalog.html) : chaque composant a son exemple à copier.
 
-Copier le dossier `lib/` dans le projet (ou cloner le dépôt) et pointer vers les fichiers locaux :
-
-```html
-<link rel="stylesheet" href="lib/wf.css">
-<script src="lib/wf.js" defer></script>
-```
-
-Pour prévisualiser : `npm run serve`, puis ouvrir `http://localhost:3000` ; les pages se rechargent toutes seules à chaque modification.
-Pour vérifier : `npm install` puis `PW_CHANNEL=chrome npm run check` (ou `npx playwright install chromium` une fois, puis `npm run check`), et `npm test`.
-
-### Nouveau projet : `wf init`
+### Un projet avec l'éditeur
 
 ```bash
-npm install -g github:ismomh/wf   # installe la commande wf depuis GitHub (une fois ; npm install -g github:ismomh/wf#v0.6.0 pour une version précise)
-wf init mes-maquettes --name "Mon app"
+npm install -g github:ismomh/wf   # installe la commande wf depuis GitHub (une fois)
+wf init mes-maquettes             # app.json, theme.css, deux écrans d'exemple, skill Claude Code
 cd mes-maquettes
-wf serve                          # aperçu avec rechargement automatique
-wf generate app.json --watch      # régénère les pages à chaque modification du JSON
+wf edit --open                    # éditeur visuel dans le navigateur
 ```
 
-Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` (npm télécharge wf depuis GitHub pour l'occasion).
+- Les écrans sont décrits dans `app.json` ([Écrans en JSON](#écrans-en-json)) ; `wf edit` les affiche et permet de les modifier **visuellement** : un clic sur un composant dans l'aperçu ouvre ses propriétés, la mini-barre ajoute, déplace, duplique ou regroupe, et le JSON est mis à jour (Ctrl+S enregistre et régénère les pages).
+- Sans éditeur : `wf serve` (aperçu avec rechargement automatique) et `wf generate app.json --watch`.
+- Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` ; version précise : `npm install -g github:ismomh/wf#v0.6.0`.
+- `wf init --no-skill` pour ne pas créer le skill Claude Code.
 
-`wf init` crée `app.json` (deux écrans d'exemple : annotations, étapes, modale cliquable), `theme.css` (thème du projet), le **skill Claude Code** `.claude/skills/wf/` (voir « Assistant IA ») et génère les pages ; `--no-skill` pour s'en passer.
+### Avec Claude Code
 
-### Éditeur dans le navigateur : `wf edit`
+`wf init` ajoute au projet un skill Claude Code (`.claude/skills/wf/` : référence des composants et façon de travailler avec wf) ; dans un projet existant, `wf skill`.
+
+```bash
+cd mes-maquettes
+wf serve &          # aperçu avec rechargement automatique
+claude
+> Ajoute un écran « Factures » : filtres, tableau paginé, et une modale de création.
+```
+
+Claude modifie `app.json`, régénère les pages, et le navigateur se recharge. Détails : [Assistant IA](#assistant-ia--skill-claude-code-ou-mcp).
+
+## Éditeur dans le navigateur : `wf edit`
 
 ```bash
 cd mes-maquettes
@@ -112,6 +97,7 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 - Coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror), et des **noms de pages** après `href="`, `src="` ou un `@` dans une liste (aussi dans `app.json`) ; **vérification** soulignée : composant ou attribut inconnu, lien vers une page absente, composant en erreur dans l'aperçu (F8 ou clic dans la barre d'état : problème suivant).
 - **Aperçu en direct** à chaque frappe, sans enregistrer ; thème et appareil (mobile, tablette, bureau, rendus à leur vraie largeur).
 - **JSON / YAML** : aperçu en direct (génération en mémoire), complétion des composants et de leurs attributs dans `app.json`, erreurs de syntaxe soulignées ; Ctrl+S enregistre et régénère les pages.
+- **Édition visuelle d'un `app.json`** : sélection, inspecteur, mini-barre, glisser-déposer et regroupement fonctionnent aussi sur les écrans générés, et chaque modification est **écrite dans le JSON** (les nœuds non modifiés gardent leur forme). Ouvrir une page générée ouvre son JSON source sur cet écran (« Voir le HTML généré » reste possible). YAML : aperçu seulement.
 
 **Fichiers**
 - **Onglets**, renommer, supprimer, **recherche dans tout le projet** (Ctrl+Maj+F), nouvel écran depuis un modèle (vide, liste, formulaire, détail, tableau de bord).
@@ -391,6 +377,37 @@ Exemple complet : thème `marque` de `examples/reservation/app.css`.
 - Chaque composant mémorise son **contenu source** et se re-rend depuis celui-ci : on peut imbriquer librement composites et primitives, et changer un attribut à chaud.
 - `WF.ready()` est résolu quand tous les imports sont chargés (utile pour des scripts de page).
 - Limites v0.1 : pas de `|` dans le texte d'une option ; `<wf-import>` n'exécute pas de `<script>` (mettez le JS dans un fichier .js).
+
+## Structure du dépôt
+
+```
+wf/
+├── lib/wf.js              # cœur + primitives
+├── lib/wf.css             # thèmes clean (défaut) et sketch
+├── start.html             # page « Démarrer » du site
+├── catalog.html           # catalogue généré depuis le registre
+├── export.html            # documentation de l'export PNG / PDF (site)
+├── generate.html          # documentation des écrans en JSON (site)
+├── wf-app.schema.json     # schéma du format JSON (généré par npm run check)
+├── wf-reference.md        # référence pour LLM (générée par npm run check)
+├── scripts/wf.mjs         # commande unique : wf init | generate | serve | edit | export | skill | mcp
+├── scripts/generate.mjs   # génération des pages depuis un JSON / YAML
+├── scripts/export.mjs     # export PNG / PDF
+├── scripts/serve.mjs      # serveur avec rechargement automatique
+├── scripts/init.mjs       # création d'un projet
+├── scripts/mcp.mjs        # serveur MCP pour assistant IA
+├── scripts/edit.mjs       # serveur de l'éditeur (wf edit) ; interface dans editor/
+├── scripts/check.mjs      # vérification Playwright : erreurs console, captures, référence
+├── test/                  # tests (npm test), lancés avec check par la CI sur chaque PR
+├── examples/reservation/  # projet d'exemple écrit en HTML
+│   ├── components.html    # composites déclaratifs (<wf-define>), dont le layout
+│   ├── app.js / app.css   # composants de projet en JS (app-*) et thème « marque »
+│   ├── index.html         # écran liste (annotations, états)
+│   └── reservation.html   # écran formulaire (étapes, modale cliquable)
+└── examples/json/         # la même application décrite en JSON, pages générées
+```
+
+Contribuer : `npm install`, puis `PW_CHANNEL=chrome npm run check` (ou `npx playwright install chromium` une fois, puis `npm run check`) et `npm test` ; `npm run serve` pour prévisualiser le dépôt (http://localhost:3000, rechargement automatique).
 
 ## Licence
 

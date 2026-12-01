@@ -7,6 +7,7 @@ Langue du projet : français (code commenté en français, libellés en françai
 
 - `lib/wf.js` — cœur (classe `WF.Element`, `WF.define`, `<wf-define>`, `<wf-import>`, `<wf-include>`, registre, `WF.reference()`) puis les primitives `wf-*`.
 - `lib/wf.css` — thèmes : `:root` = clean (défaut), `[data-wf-theme~="sketch"]` (`~=` pour qu'un thème de projet puisse s'y combiner : `data-wf-theme="sketch marque"`). Les thèmes ne définissent **que des variables** `--wf-*`. Les thèmes de projet vivent dans la CSS du projet et se déclarent avec `<html data-wf-themes="…">`.
+- `start.html` — page « Démarrer » du site (CDN, projet avec `wf edit`, Claude Code) : la tenir à jour quand l'installation ou les commandes changent.
 - `catalog.html` — catalogue généré à l'exécution depuis `WF.registry`.
 - `export.html` — page du site documentant `npm run export` : la tenir à jour quand les options de `scripts/export.mjs` changent.
 - `generate.html` — page du site documentant les écrans en JSON (`npm run generate`) : la tenir à jour avec `scripts/generate.mjs`.
@@ -77,7 +78,7 @@ Versions en semver, tag `vX.Y.Z` ; le CDN jsDelivr sert ensuite `https://cdn.jsd
 La publication est **automatique** : `.github/workflows/release.yml` crée le tag et la release dès qu'une version sans tag arrive sur `main`.
 
 1. Sur une branche, mettre la nouvelle version dans `lib/wf.js` (`WF.version` et l'en-tête `/*!`), `lib/wf.css` (en-tête `/*!`), `package.json` et `package-lock.json`.
-2. Remplacer `@<ancienne version>` par `@X.Y.Z` dans les liens CDN de la section « Démarrer » du `README.md` (le badge de version se met à jour seul depuis la dernière release).
+2. Remplacer `@<ancienne version>` par `@X.Y.Z` dans les liens CDN de la section « Démarrer » du `README.md` et de `start.html` (le badge de version se met à jour seul depuis la dernière release).
 3. Écrire les notes dans `releases/vX.Y.Z.md` (nouveautés, extrait CDN, changements cassants, lien `compare/vA.B.C...vX.Y.Z`).
 4. `npm run check` (régénère `wf-reference.md` et `wf-app.schema.json`, qui portent le numéro de version), committer, PR.
 5. La fusion dans `main` publie la release. Le workflow vérifie d'abord que la version est partout la même et que les notes existent ; sinon il échoue sans rien publier. Vérifier ensuite son exécution (`gh api repos/ismomh/wf/actions/runs`) et la release (`gh api repos/ismomh/wf/releases/latest`).
