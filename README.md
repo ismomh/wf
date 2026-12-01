@@ -317,7 +317,7 @@ Une seule commande, `wf` : installée avec `npm install -g github:ismomh/wf`, la
 | `wf init [dossier]` | crée un projet de maquettes (`app.json`, `theme.css`, pages, skill Claude Code) |
 | `wf skill [dossier] [--force]` | ajoute (ou met à jour) le skill Claude Code dans un projet existant |
 | `wf generate app.json [--watch]` | génère les pages depuis le JSON (ou YAML) |
-| `wf serve [--port 3000]` | sert le dossier courant, avec rechargement automatique |
+| `wf serve [--port 3000] [--host 0.0.0.0]` | sert le dossier courant, avec rechargement automatique (cette machine seulement ; `--host 0.0.0.0` pour le réseau local) |
 | `wf edit [--open]` | éditeur dans le navigateur : fichiers, composants, aperçu en direct |
 | `wf export <pages…>` | exporte en PNG / PDF (Playwright requis) |
 | `wf mcp` | serveur MCP pour un assistant IA |
@@ -376,6 +376,7 @@ Exemple complet : thème `marque` de `examples/reservation/app.css`.
 - **Light DOM** : pas de Shadow DOM, donc une seule feuille CSS globale, export et capture faciles.
 - Chaque composant mémorise son **contenu source** et se re-rend depuis celui-ci : on peut imbriquer librement composites et primitives, et changer un attribut à chaud.
 - `WF.ready()` est résolu quand tous les imports sont chargés (utile pour des scripts de page).
+- **Réseau** : `wf serve`, `wf export` et `wf edit` n'écoutent que sur la machine (`127.0.0.1`), sans fenêtre du pare-feu. Seuls `wf serve --host 0.0.0.0` et le partage téléphone de `wf edit`, demandés explicitement, s'ouvrent au réseau local (Windows demande alors l'autorisation pour Node.js).
 - Limites v0.1 : pas de `|` dans le texte d'une option ; `<wf-import>` n'exécute pas de `<script>` (mettez le JS dans un fichier .js).
 
 ## Structure du dépôt

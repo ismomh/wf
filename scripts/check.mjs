@@ -21,6 +21,7 @@ const APPS = ['examples/json/app.json']; // applications JSON dont les pages gé
 const THEMES = ['sketch', 'clean'];
 
 const server = serve(process.cwd());
+await server.ready;
 const base = server.base;
 const browser = await launchOrExit();
 await mkdir('.check', { recursive: true });
