@@ -101,7 +101,9 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 - **Sélection aperçu ↔ code** : un clic sur un composant dans l'aperçu sélectionne sa balise dans le code ; le composant sous le curseur est encadré dans l'aperçu. Le bouton « ⌖ Sélection » repasse en mode interaction pour tester les clics du prototype.
 - **Inspecteur** : attributs du composant sélectionné avec leur description, cases à cocher pour les attributs présents, listes pour les variantes ; chaque modification réécrit la balise.
 - **Actions sur un bloc** : monter, descendre, dupliquer, supprimer, envelopper dans une carte, **annoter** (pastille numérotée + ligne dans `wf-specs`) ; au clavier dans l'aperçu : Alt+↑/↓, Ctrl+D, Suppr.
-- **Palette de composants** (wf et projet), filtrable avec Ctrl+K : un clic insère au curseur, **glisser-déposer** dans l'aperçu place le composant avant ou après un bloc.
+- **Ajouter à un endroit précis** : au-dessus du composant sélectionné, une mini-barre propose « + avant », « + dedans » (pour les conteneurs : carte, colonne, onglet, layout…) et « + après » ; un sélecteur avec aperçu s'ouvre (filtre, ↑ ↓, Entrée). Les mêmes boutons sont dans l'inspecteur ; « ↥ » sélectionne le bloc parent.
+- **Glisser-déposer dans l'aperçu** : déplacer un bloc avec sa poignée ⠿ (ou en le faisant glisser une fois sélectionné), et déposer un composant de la palette ; le repère indique la place : avant, après, ou **dedans** (au centre d'un conteneur).
+- **Palette de composants** (wf et projet), filtrable avec Ctrl+K : un clic insère au curseur, le bouton 👁 montre l'**aperçu du composant** (rendu avec les styles et le thème du projet, code, insérer, copier).
 
 **Code**
 - Coloration et complétion des balises `wf-*` et de leurs attributs (CodeMirror) ; **vérification** soulignée : composant ou attribut inconnu, lien vers une page absente, composant en erreur dans l'aperçu (F8 ou clic dans la barre d'état : problème suivant).
@@ -116,7 +118,9 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 - **Exporter** : PNG ou PDF de la page, PDF unique du dossier (Playwright requis).
 - **📱 Voir sur un téléphone** : QR code vers la page, servie en lecture seule sur le réseau local avec un jeton dans l'adresse, jusqu'à « Arrêter le partage ».
 
-Raccourcis : Ctrl+S enregistrer, Ctrl+Entrée rafraîchir l'aperçu, Ctrl+K palette, Ctrl+Maj+F recherche, F8 problème suivant.
+**Disposition** : les séparateurs entre les panneaux se glissent pour les redimensionner (double-clic : taille par défaut) ; les boutons « ☰ Panneau », « Code » et « Aperçu » masquent ou affichent chaque zone. La disposition est mémorisée.
+
+Raccourcis : Ctrl+S enregistrer, Ctrl+Entrée rafraîchir l'aperçu, Ctrl+K palette, Ctrl+Maj+F recherche, F8 problème suivant, Ctrl+B panneau latéral.
 
 L'éditeur n'écoute que sur `127.0.0.1` ; ses accès aux fichiers passent par un jeton propre à chaque lancement et restent limités au dossier du projet. Le partage sur téléphone, seule exception, ne démarre que sur demande et ne sert que les fichiers, en lecture. CodeMirror (et le générateur de QR code `uqr`) sont des dépendances **optionnelles de l'outil** (installées avec wf, servies en local) : sans lui, l'éditeur passe à une zone de texte simple. La bibliothèque `wf.js` reste sans aucune dépendance.
 Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page sans import s'ouvre aussi en `file://`.
