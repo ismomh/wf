@@ -26,6 +26,26 @@ test('wf init crée un projet qui se génère sans avertissement, et ne réécri
   const g = run('generate.mjs', [join(dir, 'app.json')]);
   assert.equal(g.status, 0, g.stdout + g.stderr);
   assert.equal(run('wf.mjs', ['init', dir]).status, 2);
+  // Skill Claude Code : instructions + référence de la version installée
+  const skill = await readFile(join(dir, '.claude/skills/wf/SKILL.md'), 'utf8');
+  assert.match(skill, /^---\nname: wf\ndescription: .+\n---\n/);
+  assert.match(skill, /\[reference\.md\]\(reference\.md\)/);
+  const version = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version;
+  assert.match(await readFile(join(dir, '.claude/skills/wf/reference.md'), 'utf8'), new RegExp(`Référence wf v${version.replace(/\./g, '\\.')}`));
+});
+
+test('wf skill : ajout, pas de remplacement sans --force ; wf init --no-skill', async () => {
+  const dir = await tmp();
+  assert.equal(run('wf.mjs', ['skill', dir]).status, 0);
+  const file = join(dir, '.claude/skills/wf/SKILL.md');
+  await writeFile(file, 'modifié à la main');
+  assert.match(run('wf.mjs', ['skill', dir]).stdout, /existe déjà/);
+  assert.equal(await readFile(file, 'utf8'), 'modifié à la main');
+  assert.equal(run('wf.mjs', ['skill', dir, '--force']).status, 0);
+  assert.match(await readFile(file, 'utf8'), /name: wf/);
+  const bare = await tmp();
+  assert.equal(run('wf.mjs', ['init', bare, '--no-skill']).status, 0);
+  assert.ok(existsSync(join(bare, 'app.json')) && !existsSync(join(bare, '.claude')));
 });
 
 test("generate ne remplace jamais une page écrite à la main (sauf --force)", async () => {

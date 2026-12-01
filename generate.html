@@ -33,7 +33,7 @@
 
   <wf-heading level="2" title="Démarrer"></wf-heading>
 
-<pre><code>wf init mes-maquettes                   # nouveau projet : app.json, theme.css, pages
+<pre><code>wf init mes-maquettes                   # nouveau projet : app.json, theme.css, pages, skill Claude Code
 npm run generate -- app.json            # pages générées à côté du JSON
 npm run generate -- app.json --watch    # régénère à chaque modification
 npm run generate -- app.yaml            # le même format en YAML
@@ -158,7 +158,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
     libellé de menu contenant <code>|</code> ou <code>@</code> | <code>"title": "A|B"</code>
   </wf-table>
 
-  <wf-alert variant="info" title="Avec un assistant IA :">le serveur MCP de wf (<code>claude mcp add wf -- wf mcp</code>, après <code>npm install -g github:ismomh/wf</code>) lui donne la référence et un outil <code>wf_generate</code> qui écrit le JSON, génère les pages et renvoie les avertissements à corriger.</wf-alert>
+  <wf-alert variant="info" title="Avec un assistant IA :">dans Claude Code, le skill écrit par <code>wf init</code> (ou <code>wf skill</code>) dans <code>.claude/skills/wf/</code> lui apprend à écrire le JSON, générer et vérifier les pages. Pour les autres assistants, le serveur MCP de wf (<code>claude mcp add wf -- wf mcp</code>, après <code>npm install -g github:ismomh/wf</code>) lui donne la référence et un outil <code>wf_generate</code> qui écrit le JSON, génère les pages et renvoie les avertissements à corriger.</wf-alert>
 
   <wf-note>Pour un LLM : donnez-lui <code>wf-reference.md</code> (section « Application entière en JSON ») et demandez un <code>app.json</code> ; le schéma peut aussi contraindre sa sortie.</wf-note>
 

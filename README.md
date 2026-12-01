@@ -88,7 +88,7 @@ wf generate app.json --watch      # régénère les pages à chaque modification
 
 Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` (npm télécharge wf depuis GitHub pour l'occasion).
 
-`wf init` crée `app.json` (deux écrans d'exemple : annotations, étapes, modale cliquable), `theme.css` (thème du projet) et génère les pages.
+`wf init` crée `app.json` (deux écrans d'exemple : annotations, étapes, modale cliquable), `theme.css` (thème du projet), le **skill Claude Code** `.claude/skills/wf/` (voir « Assistant IA ») et génère les pages ; `--no-skill` pour s'en passer.
 
 ### Éditeur dans le navigateur : `wf edit`
 
@@ -328,16 +328,26 @@ Une seule commande, `wf` : installée avec `npm install -g github:ismomh/wf`, la
 
 | Commande | Rôle |
 |---|---|
-| `wf init [dossier]` | crée un projet de maquettes (`app.json`, `theme.css`, pages) |
+| `wf init [dossier]` | crée un projet de maquettes (`app.json`, `theme.css`, pages, skill Claude Code) |
+| `wf skill [dossier] [--force]` | ajoute (ou met à jour) le skill Claude Code dans un projet existant |
 | `wf generate app.json [--watch]` | génère les pages depuis le JSON (ou YAML) |
 | `wf serve [--port 3000]` | sert le dossier courant, avec rechargement automatique |
 | `wf edit [--open]` | éditeur dans le navigateur : fichiers, composants, aperçu en direct |
 | `wf export <pages…>` | exporte en PNG / PDF (Playwright requis) |
 | `wf mcp` | serveur MCP pour un assistant IA |
 
-Dans ce dépôt, les mêmes commandes existent en `npm run init|generate|serve|edit|export|mcp`, plus `npm run check` et `npm test`.
+Dans ce dépôt, les mêmes commandes existent en `npm run init|generate|serve|edit|export|mcp` (et `node scripts/wf.mjs skill`), plus `npm run check` et `npm test`.
 
-## Assistant IA (MCP)
+## Assistant IA : skill Claude Code ou MCP
+
+**Avec Claude Code, le skill est l'approche recommandée.** Claude Code a déjà accès aux fichiers et au terminal : il lui suffit de savoir comment travailler avec wf. `wf init` (ou `wf skill` dans un projet existant) écrit :
+
+- `.claude/skills/wf/SKILL.md` : où écrire (JSON ou HTML, pages générées à ne pas toucher, layout, thème, composants `app-`), la boucle de travail et les règles de maquette ;
+- `.claude/skills/wf/reference.md` : la référence complète des composants de la version installée.
+
+Claude Code ne charge le skill que lorsqu'on lui parle de maquettes (peu de contexte consommé). La boucle reste rapide : `wf generate` (sans navigateur) et l'aperçu en direct de `wf serve` / `wf edit` ; une capture PNG seulement sur demande ou pour une mise en page délicate. Après une mise à jour de wf : `wf skill --force`. Committez `.claude/` pour que toute l'équipe en profite.
+
+**Le serveur MCP** sert surtout aux assistants sans terminal (Claude Desktop, autres clients) :
 
 `wf mcp` est un serveur [MCP](https://modelcontextprotocol.io) sans dépendance : un assistant (Claude Code, Claude Desktop…) peut lire la référence des composants, écrire une application en JSON, la générer et l'exporter, dans le dossier où il est lancé.
 
