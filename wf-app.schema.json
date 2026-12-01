@@ -2772,7 +2772,7 @@
       ]
     },
     "wf-col": {
-      "description": "Colonne optionnelle dans wf-columns, avec titre et étendue.",
+      "description": "Colonne optionnelle dans wf-columns (grille), avec titre et étendue ; dans wf-row, colonne de largeur proportionnelle à span.",
       "anyOf": [
         {
           "type": "null"
@@ -2822,7 +2822,7 @@
               ]
             },
             "span": {
-              "description": "Nombre de colonnes occupées (limité au nombre de colonnes de la grille)",
+              "description": "Dans wf-columns : nombre de colonnes occupées (limité au nombre de colonnes de la grille). Dans wf-row : part de la largeur (span=\"6\" + span=\"6\" = deux moitiés, 4 + 8 = un tiers / deux tiers)",
               "anyOf": [
                 {
                   "type": "string"

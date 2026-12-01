@@ -626,6 +626,7 @@ frame.addEventListener('load', async () => {
   else status(`Aperçu à jour · ${new Date().toLocaleTimeString('fr-FR')} · éditeur : ${ed.kind}`, 'ok');
   state.guides = !!store.get('wf-edit-guides');
   applyGuides();
+  applyNotes();
   highlight(state.selected, 'sel');
   renderMulti();
 });
@@ -797,6 +798,8 @@ const WRAPS = [
   ['col', 'Colonne', 'dans une seule colonne (wf-col)'],
   ['card', 'Carte', 'dans une carte (wf-card)'],
   ['tabs', 'Onglets', 'un onglet par élément (wf-tabs + wf-tab)'],
+  ['accordion', 'Accordéon', 'une section repliable par élément (wf-accordion)'],
+  ['section', 'Section repliable', 'tous dans une seule section (wf-accordion)'],
   ['states', 'États', 'un état par élément (wf-states + wf-state)'],
   ['marker', 'Annotation', 'dans une annotation numérotée (wf-marker)'],
 ];
@@ -834,13 +837,15 @@ function wrapSelection(kind) {
     marker: `<wf-marker n="${max + 1}">\n${in1}${range}\n${indent}</wf-marker>`,
     columns: `<wf-columns cols="${nodes.length}">\n${nodes.map((n) => (n.tag === 'wf-col' ? `${in1}${one(n, in1)}` : `${in1}<wf-col>\n${in2}${one(n, in2)}\n${in1}</wf-col>`)).join('\n')}\n${indent}</wf-columns>`,
     tabs: `<wf-tabs>\n${each((i) => `<wf-tab label="Onglet ${i + 1}"${i ? '' : ' active'}>`, '</wf-tab>')}\n${indent}</wf-tabs>`,
+    accordion: each((i) => `<wf-accordion title="Section ${i + 1}"${i ? '' : ' open'}>`, '</wf-accordion>').replace(new RegExp(`^${in1}`, 'gm'), indent).replace(/^\s+/, ''),
+    section: `<wf-accordion title="Section" open>\n${in1}${range}\n${indent}</wf-accordion>`,
     states: `<wf-states>\n${each((i) => `<wf-state label="État ${i + 1}"${i ? '' : ' active'}>`, '</wf-state>')}\n${indent}</wf-states>`,
   }[kind];
   ed.replace(first.start, last.end, out);
   state.multi = [];
   reselectAt(first.start);
   renderMulti();
-  status(`${nodes.length} bloc(s) enveloppé(s) dans <wf-${kind}>.`, 'ok');
+  status(`${nodes.length} bloc(s) enveloppé(s) dans <wf-${{ accordion: 'accordion', section: 'accordion' }[kind] || kind}>.`, 'ok');
 }
 
 /* Repères : contours et étiquettes des rangées et colonnes dans l'aperçu */
@@ -869,6 +874,26 @@ function applyGuides() {
   requestAnimationFrame(() => { highlight(state.selected, 'sel'); renderMulti(); });
 }
 $('#btn-guides').addEventListener('click', () => { state.guides = !state.guides; store.set('wf-edit-guides', state.guides); applyGuides(); });
+
+/* Notes : même préférence que la case « Notes » de <wf-toolbar> (localStorage « wf-hide-notes », même origine que l'aperçu). */
+const notesHidden = () => { try { return localStorage.getItem('wf-hide-notes') === '1'; } catch { return false; } };
+function applyNotes() {
+  const hide = notesHidden();
+  $('#btn-notes').classList.toggle('is-active', !hide);
+  $('#btn-notes').setAttribute('aria-pressed', String(!hide));
+  const d = frame.contentDocument;
+  if (!d?.documentElement) return;
+  d.documentElement.classList.toggle('wf-hide-notes', hide);
+  for (const box of d.querySelectorAll('wf-toolbar input[type=checkbox]')) box.checked = !hide;
+  requestAnimationFrame(() => { highlight(state.selected, 'sel'); renderMulti(); });
+}
+$('#btn-notes').addEventListener('click', () => {
+  const hide = !notesHidden();
+  try { localStorage.setItem('wf-hide-notes', hide ? '1' : '0'); } catch { /* stockage indisponible */ }
+  applyNotes();
+});
+// Case « Notes » cochée dans l'aperçu (wf-toolbar) : le bouton suit
+addEventListener('storage', (e) => { if (e.key === 'wf-hide-notes') applyNotes(); });
 
 /* ------------------------------------------------------------------------- */
 /* Placement : avant, dedans (conteneurs), après                              */
@@ -1609,34 +1634,46 @@ async function createScreen(title, file, tpl, dir = null) {
 /* ========================================================================= */
 const currentPage = () => (state.tab && isApp(state.tab.path) ? `${dirOf(state.tab.path)}${$('#screen').value}` : state.lastPage);
 
+// Résultat dans le bandeau (il reste affiché ; la ligne d'état est réécrite à chaque rafraîchissement de l'aperçu)
+const showLog = (log) => { const w = open('', '_blank'); if (w) { w.document.title = 'Journal de l\'export'; w.document.body.innerHTML = `<pre style="white-space:pre-wrap;font:13px ui-monospace,monospace">${esc(log || '(vide)')}</pre>`; } };
 $('#export').addEventListener('change', async (e) => {
-  const kind = e.target.value;
-  e.target.value = '';
+  const sel = e.target, kind = sel.value;
+  sel.value = '';
   const page = currentPage();
-  if (!kind || !page) { status('Ouvrez une page à exporter.', 'warn'); return; }
+  if (!kind) return;
+  if (!page) { setBanner('Export : ouvrez d\'abord une page HTML (ou un app.json et choisissez un écran).', [['Fermer', () => setBanner('')]]); return; }
   if (isDirty(state.tab)) await save();
+  sel.disabled = true;
+  setBanner(`Export ${kind === 'single' ? 'du PDF unique' : `${kind.toUpperCase()} de ${page}`} en cours… (lancement du navigateur, quelques secondes)`);
   status('Export en cours…');
   try {
     const dir = dirOf(page);
     const opts = kind === 'single' ? { pages: [dir || '.'], format: 'pdf', single: true, name: dir.replace(/\/$/, '').split('/').pop() || state.project } : { pages: [page], format: kind };
     const r = await api('export', { method: 'POST', body: JSON.stringify(opts) });
-    status(`Exporté${r.code === 1 ? ' (avec avertissements)' : ''} : `, r.code === 1 ? 'warn' : 'ok');
-    const s = $('#status');
-    s.querySelector('.ed-problems')?.remove();
-    r.files.forEach((f, i) => { const a = document.createElement('a'); a.href = `/${f}`; a.target = '_blank'; a.textContent = f; s.append(i ? ', ' : '', a); });
-    if (!r.files.length) s.append(r.log.split('\n').pop());
+    const files = r.files || [];
+    if (!files.length) {
+      setBanner(`Export terminé sans fichier reconnu : ${r.log.split('\n').filter(Boolean).pop() || '?'} (dossier : ${r.dir || 'export'})`, [['Journal', () => showLog(r.log)], ['Fermer', () => setBanner('')]]);
+    } else {
+      setBanner(`Exporté${r.code === 1 ? ' avec avertissements' : ''} : ${files.join(', ')} — dans ${r.dir || 'export/'}`, [
+        ...files.slice(0, 3).map((f) => [`Ouvrir ${f.split('/').pop()}`, () => open(`/${f}`, '_blank')]),
+        ...(r.code === 1 ? [['Journal', () => showLog(r.log)]] : []),
+        ['Fermer', () => setBanner('')],
+      ]);
+    }
+    status(`Exporté : ${files.join(', ') || 'voir le bandeau'}`, r.code === 1 || !files.length ? 'warn' : 'ok');
   } catch (err) {
     const lines = err.message.split('\n').map((l) => l.replace(/^[✗!]\s*/, '').trim()).filter(Boolean);
     const main = lines.find((l) => /navigateur|Playwright/i.test(l)) || lines.pop() || err.message;
     status(`Export impossible : ${main}`, 'error');
     if (/navigateur|Playwright/i.test(main)) {
       const cmd = /Playwright est introuvable/.test(main) ? 'npm install -g github:ismomh/wf' : 'npx playwright install chromium';
-      setBanner(`L'export a besoin d'un navigateur Chromium : installez Google Chrome (détecté automatiquement), ou lancez « ${cmd} » puis réessayez.`, [
+      setBanner(`Export impossible : ${main}. L'export a besoin d'un navigateur Chromium : installez Google Chrome ou Microsoft Edge (détectés automatiquement), ou lancez « ${cmd} » puis réessayez.`, [
         ['Copier la commande', async () => { try { await navigator.clipboard.writeText(cmd); status('Commande copiée.', 'ok'); } catch { status(cmd); } }],
+        ['Journal', () => showLog(err.message)],
         ['Fermer', () => setBanner('')],
       ]);
-    }
-  }
+    } else setBanner(`Export impossible : ${main}`, [['Journal', () => showLog(err.message)], ['Fermer', () => setBanner('')]]);
+  } finally { sel.disabled = false; }
 });
 
 $('#btn-share').addEventListener('click', async () => {

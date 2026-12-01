@@ -233,6 +233,9 @@ textarea.wf-control { resize: vertical; min-height: 0; }
 .wf-row > * { margin-bottom: 0 !important; }
 .wf-row > wf-input, .wf-row > wf-select { flex: 1 1 150px; max-width: 260px; }
 .wf-row > wf-row:first-child:not(:only-child) { flex: 1 1 auto; }
+/* wf-col dans une rangée : largeur proportionnelle à span (span="6" + span="6" = deux moitiés) */
+.wf-row > wf-col { flex: var(--wf-span, 1) 1 0%; min-width: 0; }
+@media (max-width: 720px) { .wf-row > wf-col { flex-basis: 100%; } }
 
 /* ================================================================== */
 /* Tableau                                                            */
@@ -467,7 +470,7 @@ html.wf-states-all .wf-state-caption { display: block; margin-bottom: 6px; color
 .wf-device figcaption, .wf-device > figcaption { color: var(--wf-muted); font-size: .88em; }
 /* Dans un appareil étroit, les blocs se comportent comme sur petit écran */
 @container (max-width: 720px) {
-  .wf-columns { grid-template-columns: 1fr; } wf-col { grid-column: auto !important; }
+  .wf-columns { grid-template-columns: 1fr; } wf-col { grid-column: auto !important; } .wf-row > wf-col { flex-basis: 100%; }
   .wf-layout, .wf-layout.is-right, .wf-layout.is-full-header, .wf-layout.is-right.is-full-header { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "side" "main" "foot"; }
   .wf-layout-sidebar, .wf-layout.is-right .wf-layout-sidebar { width: auto; border: 0; border-bottom: var(--wf-bw) solid var(--wf-line); }
   .wf-layout-sidebar .wf-sidebar-items { flex-direction: row; flex-wrap: wrap; }
