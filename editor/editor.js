@@ -30,6 +30,22 @@ const store = {
   del: (k) => { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } },
 };
 
+
+/* Document de l'édition visuelle : la page HTML ouverte ou, pour une application JSON, le HTML virtuel de l'écran
+   affiché (produit par le générateur, annoté data-wf-src). Chaque modification de ce HTML est reconvertie en JSON. */
+const isVdoc = () => !!state.vdoc && state.tab?.mode === 'json' && isApp(state.tab.path);
+const visualMode = () => state.tab?.mode === 'html' || isVdoc();
+const doc = {
+  get: () => (isVdoc() ? state.vdoc.text : ed.get()),
+  replace(from, to, text, sel) {
+    if (!isVdoc()) return ed.replace(from, to, text, sel);
+    const v = state.vdoc;
+    v.text = v.text.slice(0, from) + text + v.text.slice(to);
+    if (!v.queued) { v.queued = true; queueMicrotask(() => { v.queued = false; flushVdoc(v); }); }
+  },
+  insert(text) { if (!isVdoc()) return ed.insert(text); doc.replace(state.vdoc.text.length, state.vdoc.text.length, text); },
+  select(from, to) { if (!isVdoc()) ed.select(from, to); },
+};
 /* ========================================================================= */
 /* Éditeur de code                                                            */
 /* ========================================================================= */
@@ -197,7 +213,30 @@ function renderTabs() {
   document.title = `${state.tab ? `${isDirty(state.tab) ? '● ' : ''}${state.tab.path} — ` : ''}wf edit`;
 }
 
-async function openFile(path, at) {
+/** JSON source d'une page générée (mention « Généré par wf … depuis app.json »), ou null. */
+async function generatedSource(path) {
+  try {
+    const { content } = await api(`file?path=${encodeURIComponent(path)}`);
+    const rel = content.slice(0, 600).match(/Généré par wf[^\n]*? depuis (\S+) :/)?.[1];
+    const src = rel && new URL(rel, `http://x/${dirOf(path)}`).pathname.slice(1);
+    return src && state.files.some((f) => f.path === src) ? src : null;
+  } catch { return null; }
+}
+
+async function openFile(path, at, { raw = false } = {}) {
+  // Page générée : on ouvre le JSON source sur cet écran (l'édition visuelle y écrit directement)
+  if (!raw && !at && state.files.find((f) => f.path === path)?.generated) {
+    const src = await generatedSource(path);
+    if (src) {
+      state.pendingScreen = path.slice(dirOf(src).length);
+      await openFile(src);
+      setBanner(`${path} est généré depuis ${src} : l'édition visuelle modifie directement le JSON (Ctrl+S enregistre et régénère les pages).`, [
+        ['Voir le HTML généré', () => openFile(path, null, { raw: true })],
+        ['Fermer', () => setBanner('')],
+      ]);
+      return;
+    }
+  }
   let tab = state.tabs.find((t) => t.path === path);
   if (!tab) {
     const { content } = await api(`file?path=${encodeURIComponent(path)}`);
@@ -220,7 +259,7 @@ function switchTab(tab) {
   const f = state.files.find((x) => x.path === tab.path);
   const text = ed.get();
   setBanner(f?.generated ? 'Ce fichier est généré depuis un JSON : vos modifications seront écrasées à la prochaine génération. Modifiez plutôt le JSON.'
-    : isApp(tab.path) ? 'Application en JSON / YAML : l\'aperçu suit la frappe ; Ctrl+S enregistre et régénère les pages.'
+    : isApp(tab.path) ? (tab.mode === 'json' ? 'Application en JSON : l\'aperçu suit la frappe, et l\'édition visuelle dans l\'aperçu modifie le JSON ; Ctrl+S enregistre et régénère les pages.' : 'Application en YAML : l\'aperçu suit la frappe ; Ctrl+S enregistre et régénère les pages (édition visuelle : JSON uniquement).')
       : tab.mode === 'html' && !isPage(text) ? 'Fragment (composites chargés par <wf-import>) : l\'aperçu montre la dernière page ouverte, rafraîchie à l\'enregistrement.' : '');
   renderFiles();
   renderTabs();
@@ -228,7 +267,8 @@ function switchTab(tab) {
   renderInspector(null);
   history.replaceState(null, '', `#${encodeURIComponent(tab.path)}`);
   $('#screen').hidden = !isApp(tab.path);
-  $('#btn-select').disabled = !(tab.mode === 'html' && isPage(text));
+  $('#btn-select').disabled = !((tab.mode === 'html' && isPage(text)) || (tab.mode === 'json' && isApp(tab.path)));
+  state.vdoc = null;
   if (tab.mode === 'html' && isPage(text)) { state.lastPage = tab.path; preview(); } else if (isApp(tab.path)) appPreview(); else previewFile();
   ed.focus();
 }
@@ -580,16 +620,40 @@ async function appPreview() {
   try {
     const r = await api(`preview?path=${encodeURIComponent(tab.path)}`, { method: 'POST', body: text });
     if (tab !== state.tab) return;
+    r.text = text;
     state.jsonPreview = r;
     state.appWarnings = r.warnings;
-    const cur = $('#screen').value;
+    const cur = r.screens.some((x) => x.file === state.pendingScreen) ? state.pendingScreen : $('#screen').value;
+    state.pendingScreen = null;
     $('#screen').innerHTML = r.screens.map((s) => `<option value="${esc(s.file)}"${s.file === cur ? ' selected' : ''}>${esc(s.title)}</option>`).join('');
     showAppScreen();
   } catch (e) { status(`Aperçu impossible : ${e.message}`, 'error'); }
 }
 function showAppScreen() {
   if (!state.jsonPreview || !state.tab) return;
+  const file = $('#screen').value;
+  const scr = state.jsonPreview.screens.find((x) => x.file === file);
+  const old = state.vdoc;
+  state.vdoc = null;
   state.previewText = null;
+  if (state.tab.mode === 'json' && scr?.content != null) {
+    try {
+      const spec = JSON.parse(state.jsonPreview.text);
+      const index = spec.screens.findIndex((x) => x.file === file);
+      if (index >= 0) {
+        state.vdoc = { file, index, text: scr.content, reuse: buildReuse(htmlToContent(scr.content), spec.screens[index].content ?? []) };
+        state.previewText = scr.content;
+        // Sélection conservée : même position dans l'arbre après régénération (le HTML a pu être reformaté)
+        if (old?.file === file && old.text !== scr.content && state.selected != null) {
+          const before = treeOf(old.text), after = treeOf(scr.content);
+          const map = (st) => nodeByPath(after, pathOf(before, st))?.start ?? null;
+          state.selected = map(state.selected);
+          state.multi = state.multi.map(map).filter((x) => x != null);
+          renderInspector(state.selected != null ? nodeByStart(after, state.selected) : null);
+        } else if (old?.file !== file) { state.selected = null; state.multi = []; renderInspector(null); }
+      }
+    } catch { /* JSON envoyé illisible : pas d'édition visuelle */ }
+  }
   keepScroll();
   frame.removeAttribute('srcdoc');
   frame.src = `${state.jsonPreview.base}${dirOf(state.tab.path)}${$('#screen').value}`;
@@ -750,7 +814,7 @@ function placeTools(el, target) {
 /* ------------------------------------------------------------------------- */
 /** Maj+clic : tous les blocs entre la sélection et celui-ci ; Ctrl+clic : ajoute / retire un bloc. Même parent seulement. */
 function extendSelection(node, mode) {
-  const tree = treeOf(ed.get());
+  const tree = treeOf(doc.get());
   const primary = nodeByStart(tree, state.selected);
   if (!primary || primary.parent !== node.parent) {
     status('Sélection multiple : seulement des blocs voisins (même parent). Nouvelle sélection.', 'warn');
@@ -819,7 +883,7 @@ $('#wrap-list').addEventListener('click', (e) => {
 
 /** Enveloppe les blocs sélectionnés (voisins) dans un composant de regroupement. */
 function wrapSelection(kind) {
-  const text = ed.get();
+  const text = doc.get();
   const tree = treeOf(text);
   const nodes = (state.multi.length ? state.multi : [state.selected]).map((s0) => nodeByStart(tree, s0)).filter(Boolean).sort((a, b) => a.start - b.start);
   if (!nodes.length) return;
@@ -841,7 +905,7 @@ function wrapSelection(kind) {
     section: `<wf-accordion title="Section" open>\n${in1}${range}\n${indent}</wf-accordion>`,
     states: `<wf-states>\n${each((i) => `<wf-state label="État ${i + 1}"${i ? '' : ' active'}>`, '</wf-state>')}\n${indent}</wf-states>`,
   }[kind];
-  ed.replace(first.start, last.end, out);
+  doc.replace(first.start, last.end, out);
   state.multi = [];
   reselectAt(first.start);
   renderMulti();
@@ -940,10 +1004,10 @@ function insertionFor(text, node, where, block, blockIndent = '') {
 
 /** Insère un composant (exemple de la palette) avant / dedans / après un bloc, puis le sélectionne. */
 function placeBlock(example, node, where) {
-  const text = ed.get();
-  if (!node) { ed.insert(`${example}\n`); return; }
+  const text = doc.get();
+  if (!node) { doc.insert(`${example}\n`); return; }
   const { pos, insert, offset } = insertionFor(text, node, where, example);
-  ed.replace(pos, pos, insert, [pos + offset]);
+  doc.replace(pos, pos, insert, [pos + offset]);
   reselectAt(pos + offset);
   status('Composant ajouté.', 'ok');
 }
@@ -952,7 +1016,7 @@ function placeBlock(example, node, where) {
 function moveBlock(src, target, where) {
   if (!src || !target || src === target) return;
   if (target.start >= src.start && target.end <= src.end) { status('Impossible de déplacer un bloc à l\'intérieur de lui-même.', 'warn'); return; }
-  const text = ed.get();
+  const text = doc.get();
   // Retrait du bloc source (avec sa ligne si elle ne contient que lui)
   const lineStart = text.lastIndexOf('\n', src.start - 1) + 1;
   const from = text.slice(lineStart, src.start).trim() ? src.start : lineStart;
@@ -964,17 +1028,17 @@ function moveBlock(src, target, where) {
   if (pos >= to) pos -= to - from;
   const without = text.slice(0, from) + text.slice(to);
   const next = without.slice(0, pos) + ins.insert + without.slice(pos);
-  ed.replace(0, text.length, next);
+  doc.replace(0, text.length, next);
   reselectAt(pos + ins.offset);
   status('Bloc déplacé.', 'ok');
 }
 
 function reselectAt(start) {
-  const n = nodeByStart(treeOf(ed.get()), start);
+  const n = nodeByStart(treeOf(doc.get()), start);
   if (!n) return;
   state.selected = n.start;
   renderInspector(n);
-  ed.select(n.start, n.openEnd);
+  doc.select(n.start, n.openEnd);
 }
 const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < frame.contentWindow.innerHeight; };
 
@@ -992,7 +1056,7 @@ function setupFrame(w) {
     if (tool) { toolAction(tool.dataset.wfTool, Number(overlay('tools').dataset.start)); return; }
     const el = srcOf(e.target);
     if (!el) return;
-    if (ed.get() !== state.previewText) { status('Aperçu en cours de mise à jour : recliquez dans un instant.', 'warn'); preview(); return; }
+    if (doc.get() !== state.previewText) { status('Aperçu en cours de mise à jour : recliquez dans un instant.', 'warn'); if (isVdoc()) appPreview(); else preview(); return; }
     const node = nodeByStart(treeOf(state.previewText), Number(el.dataset.wfSrc));
     if (node && (e.shiftKey || e.ctrlKey || e.metaKey) && state.selected != null) extendSelection(node, e.shiftKey ? 'range' : 'toggle');
     else if (node) selectNode(node, true);
@@ -1011,7 +1075,7 @@ function setupFrame(w) {
     const handle = e.target.closest?.('[data-wf-tool="move"]');
     const el = handle ? null : srcOf(e.target);
     const start = handle ? Number(overlay('tools').dataset.start) : el ? Number(el.dataset.wfSrc) : NaN;
-    if (!Number.isFinite(start) || ed.get() !== state.previewText) { e.preventDefault(); return; }
+    if (!Number.isFinite(start) || doc.get() !== state.previewText) { e.preventDefault(); return; }
     state.moveStart = start;
     e.dataTransfer.setData('text/plain', 'wf-move');
     e.dataTransfer.effectAllowed = 'move';
@@ -1037,8 +1101,8 @@ function setupFrame(w) {
     const at = state.dropAt;
     const name = state.dragName, moving = state.moveStart;
     state.dragName = null; state.moveStart = null;
-    if (!at || ed.get() !== state.previewText) return;
-    const tree = treeOf(ed.get());
+    if (!at || doc.get() !== state.previewText) return;
+    const tree = treeOf(doc.get());
     const target = nodeByStart(tree, at.start);
     if (moving != null) moveBlock(nodeByStart(tree, moving), target, at.where);
     else { const m = state.registry.find((x) => x.name === name); if (m) placeBlock(m.example, target, at.where); }
@@ -1047,7 +1111,7 @@ function setupFrame(w) {
 
 /** Boutons de la mini-barre : ouvrir le sélecteur de composants à l'endroit voulu, ou remonter au parent. */
 function toolAction(tool, start) {
-  const node = nodeByStart(treeOf(ed.get()), start);
+  const node = nodeByStart(treeOf(doc.get()), start);
   if (!node) return;
   if (tool === 'parent') {
     let p = node.parent;
@@ -1065,7 +1129,7 @@ function selectNode(node, fromPreview) {
   state.selected = node.start;
   state.multi = [node.start];
   renderMulti();
-  if (fromPreview) ed.select(node.start, node.openEnd);
+  if (fromPreview) doc.select(node.start, node.openEnd);
   highlight(node.start, 'sel');
   renderInspector(node);
 }
@@ -1114,7 +1178,7 @@ function optionsOf(desc) {
 
 function renderInspector(node) {
   const box = $('#inspector');
-  if (!node || state.tab?.mode !== 'html') { box.hidden = true; delete box.dataset.start; return; }
+  if (!node || !visualMode()) { box.hidden = true; delete box.dataset.start; return; }
   const meta = state.registry.find((m) => m.name === node.tag);
   const known = Object.entries(meta?.attrs || {});
   const extra = node.attrs.filter((a) => a.name !== 'data-wf-src' && !(meta?.attrs && a.name in meta.attrs)).map((a) => [a.name, '']);
@@ -1140,14 +1204,14 @@ function renderInspector(node) {
 
 function currentNode() {
   const start = Number($('#inspector').dataset.start);
-  return Number.isFinite(start) ? nodeByStart(treeOf(ed.get()), start) : null;
+  return Number.isFinite(start) ? nodeByStart(treeOf(doc.get()), start) : null;
 }
 
 function setAttr(name, value) {
   const node = currentNode();
   if (!node) return;
-  ed.replace(node.start, node.openEnd, rewriteOpenTag(ed.get(), node, name, value));
-  const fresh = nodeByStart(treeOf(ed.get()), node.start);
+  doc.replace(node.start, node.openEnd, rewriteOpenTag(doc.get(), node, name, value));
+  const fresh = nodeByStart(treeOf(doc.get()), node.start);
   if (fresh) { state.selected = fresh.start; renderInspector(fresh); }
 }
 
@@ -1167,15 +1231,15 @@ $('#inspector').addEventListener('click', (e) => {
 });
 
 function keyActions(e) {
-  if (!state.selectMode || state.selected == null || state.tab?.mode !== 'html') return;
-  if (e.key === 'Escape' && state.multi.length > 1) { const n = nodeByStart(treeOf(ed.get()), state.selected); if (n) selectNode(n, false); return; }
+  if (!state.selectMode || state.selected == null || !visualMode()) return;
+  if (e.key === 'Escape' && state.multi.length > 1) { const n = nodeByStart(treeOf(doc.get()), state.selected); if (n) selectNode(n, false); return; }
   let act = { Delete: 'del', Backspace: 'del' }[e.key];
   if (e.altKey && e.key === 'ArrowUp') act = 'up';
   if (e.altKey && e.key === 'ArrowDown') act = 'down';
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') act = 'dup';
   if (!act) return;
   e.preventDefault();
-  const n = nodeByStart(treeOf(ed.get()), state.selected);
+  const n = nodeByStart(treeOf(doc.get()), state.selected);
   if (n) { renderInspector(n); blockAction(act); }
 }
 
@@ -1183,14 +1247,14 @@ function keyActions(e) {
 function blockAction(act) {
   const node = currentNode();
   if (!node) return;
-  const text = ed.get();
+  const text = doc.get();
   const indent = indentAt(text, node.start);
   const block = text.slice(node.start, node.end);
   const siblings = node.parent.children;
   const i = siblings.indexOf(node);
   const reselect = (start) => {
-    const n = nodeByStart(treeOf(ed.get()), start);
-    if (n) { state.selected = n.start; renderInspector(n); ed.select(n.start, n.openEnd); }
+    const n = nodeByStart(treeOf(doc.get()), start);
+    if (n) { state.selected = n.start; renderInspector(n); doc.select(n.start, n.openEnd); }
   };
   if (act === 'unwrap') {
     if (!isContainer(node) || node.tag === 'body') return;
@@ -1198,7 +1262,7 @@ function blockAction(act) {
     const inner = text.slice(node.openEnd, close).replace(/^\s*\n/, '').replace(/\n\s*$/, '');
     const childIndent = node.children[0] ? indentAt(text, node.children[0].start) : `${indent}  `;
     const body = reindent(inner.replace(new RegExp(`^${childIndent}`), ''), childIndent, indent);
-    ed.replace(node.start, node.end, body.trim() ? body : '');
+    doc.replace(node.start, node.end, body.trim() ? body : '');
     reselectAt(node.start);
     status(`<${node.tag}> retiré, contenu conservé.`, 'ok');
     return;
@@ -1209,8 +1273,8 @@ function blockAction(act) {
     const ins = insertionFor(text, node, 'inside', '<wf-col>\n  <wf-placeholder kind="text" lines="2"></wf-placeholder>\n</wf-col>');
     const tag = rewriteOpenTag(text, node, 'cols', String(Math.max(cols, kids + 1)));
     // De la fin vers le début : nouvelle colonne puis balise ouvrante (cols)
-    ed.replace(ins.pos, ins.pos, ins.insert);
-    ed.replace(node.start, node.openEnd, tag);
+    doc.replace(ins.pos, ins.pos, ins.insert);
+    doc.replace(node.start, node.openEnd, tag);
     reselectAt(node.start);
     status(`Colonne ajoutée (${Math.max(cols, kids + 1)} colonnes).`, 'ok');
     return;
@@ -1220,17 +1284,17 @@ function blockAction(act) {
     if (!other) { status(act === 'up' ? 'Déjà en premier.' : 'Déjà en dernier.', 'warn'); return; }
     const [a, b] = act === 'up' ? [other, node] : [node, other];
     const between = text.slice(a.end, b.start);
-    ed.replace(a.start, b.end, text.slice(b.start, b.end) + between + text.slice(a.start, a.end));
+    doc.replace(a.start, b.end, text.slice(b.start, b.end) + between + text.slice(a.start, a.end));
     reselect(act === 'up' ? a.start : a.start + (b.end - b.start) + between.length);
   } else if (act === 'dup') {
-    ed.replace(node.end, node.end, `\n${indent}${block}`);
+    doc.replace(node.end, node.end, `\n${indent}${block}`);
     reselect(node.end + 1 + indent.length);
   } else if (act === 'del') {
     const lineStart = text.lastIndexOf('\n', node.start - 1) + 1;
     const from = text.slice(lineStart, node.start).trim() ? node.start : lineStart;
     const nl = text.indexOf('\n', node.end);
     const to = nl >= 0 && !text.slice(node.end, nl).trim() ? nl + 1 : node.end;
-    ed.replace(from, to, '');
+    doc.replace(from, to, '');
     state.selected = null;
     renderInspector(null);
     highlight(null, 'sel');
@@ -1256,7 +1320,7 @@ function blockAction(act) {
         edits.push([node.start, node.end, wrapped]);
       } else edits.push([node.start, node.end, `${wrapped}\n${indent}<wf-specs>\n${indent}  ${spec.line}\n${indent}</wf-specs>`]);
     } else edits.push([node.start, node.end, wrapped]);
-    for (const [from, to, ins] of edits.sort((x, y) => y[0] - x[0])) ed.replace(from, to, ins); // de la fin vers le début
+    for (const [from, to, ins] of edits.sort((x, y) => y[0] - x[0])) doc.replace(from, to, ins); // de la fin vers le début
     reselect(node.start);
     if (spec) status(`Annotation ${spec.n} ajoutée : complétez sa ligne dans <wf-specs>.`, 'ok');
   }
@@ -1377,7 +1441,7 @@ addEventListener('mousedown', (e) => { if (!$('#peek').hidden && !e.target.close
 const WHERE = { before: 'avant', inside: 'à la fin de', after: 'après' };
 let pick = null;
 function openPicker(node, where) {
-  if (!node || state.tab?.mode !== 'html') return;
+  if (!node || !visualMode()) return;
   pick = { start: node.start, where, items: [], index: 0 };
   $('#pick-title').textContent = `Ajouter ${WHERE[where]} <${node.tag}>`;
   $('#pick-filter').value = '';
@@ -1402,7 +1466,7 @@ function choosePick(i) {
   const m = pick?.items[i];
   if (!m) return;
   $('#dlg-pick').close();
-  placeBlock(m.example, nodeByStart(treeOf(ed.get()), pick.start), pick.where);
+  placeBlock(m.example, nodeByStart(treeOf(doc.get()), pick.start), pick.where);
 }
 $('#pick-filter').addEventListener('input', () => { pick.index = 0; renderPicker(); });
 $('#pick-filter').addEventListener('keydown', (e) => {
@@ -1464,6 +1528,81 @@ dragGutter('#g2', (e) => {
   applyLayout();
 });
 applyLayout();
+
+/** HTML d'un écran → contenu JSON (nœuds, chaînes HTML et textes conservés ; nombres entiers ou décimaux convertis). */
+function htmlToContent(htmlText) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = htmlText;
+  const value = (v) => (v === '' ? true : /^-?\d+(\.\d+)?$/.test(v) && String(Number(v)) === v ? Number(v) : v);
+  const conv = (n) => {
+    if (n.nodeType === 3) { const t = n.textContent.trim(); return t || null; }
+    if (n.nodeType !== 1) return null;
+    const tag = n.localName;
+    if (!tag.includes('-')) return tag === 'span' && n.getAttribute('slot') && n.attributes.length === 1 ? n.innerHTML.trim() : n.outerHTML;
+    const body = {};
+    for (const a of n.attributes) if (a.name !== 'slot' && a.name !== 'data-wf-src') body[a.name] = value(a.value);
+    const content = [], slots = {};
+    for (const c of n.childNodes) {
+      const v = conv(c);
+      if (v == null) continue;
+      const slot = c.nodeType === 1 && c.getAttribute('slot');
+      if (slot) (slots[slot] ||= []).push(v); else content.push(v);
+    }
+    if (content.length) body.content = content.length === 1 && typeof content[0] === 'string' ? content[0] : content;
+    if (Object.keys(slots).length) body.slots = slots;
+    return { [tag.startsWith('wf-') ? tag.slice(3) : tag]: Object.keys(body).length ? body : null };
+  };
+  return [...tpl.content.childNodes].map(conv).filter((v) => v != null);
+}
+
+/** Nœuds d'origine retrouvés par leur forme convertie : on les garde tels quels (style du JSON préservé). */
+const nodeKey = (n) => JSON.stringify(n);
+const childLists = (n) => {
+  if (!n || typeof n !== 'object' || Array.isArray(n)) return [];
+  const b = Object.values(n)[0];
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return Array.isArray(b) ? [['content', b]] : [];
+  return [['content', b.content], ...Object.entries(b.slots || {}).map(([k, v]) => [`slots.${k}`, v])].filter(([, v]) => v != null);
+};
+function buildReuse(converted, original, map = new Map()) {
+  const a = Array.isArray(converted) ? converted : [converted], b = Array.isArray(original) ? original : [original];
+  if (a.length !== b.length) return map;
+  a.forEach((n, i) => {
+    if (n && typeof n === 'object') map.set(nodeKey(n), b[i]);
+    const ca = new Map(childLists(n)), cb = new Map(childLists(b[i]));
+    for (const [k, v] of ca) if (cb.has(k)) buildReuse(v, cb.get(k), map);
+  });
+  return map;
+}
+function reuseNodes(list, map) {
+  return list.map((n) => {
+    if (!n || typeof n !== 'object') return n;
+    if (map.has(nodeKey(n))) return map.get(nodeKey(n));
+    const body = Object.values(n)[0];
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      if (Array.isArray(body.content)) body.content = reuseNodes(body.content, map);
+      for (const k of Object.keys(body.slots || {})) body.slots[k] = reuseNodes(body.slots[k], map);
+    }
+    return n;
+  });
+}
+
+/** Écrit dans le JSON le contenu de l'écran modifié visuellement, puis relance l'aperçu. */
+function flushVdoc(v) {
+  if (v !== state.vdoc || !isVdoc()) return;
+  let spec;
+  try { spec = JSON.parse(ed.get()); } catch (e) { status(`JSON invalide : corrigez-le avant d'éditer visuellement (${e.message}).`, 'error'); return; }
+  const screen = spec.screens?.[v.index];
+  if (!screen || screen.file !== v.file) { status(`Écran ${v.file} introuvable dans le JSON : rafraîchissez l'aperçu.`, 'error'); return; }
+  screen.content = reuseNodes(htmlToContent(v.text), v.reuse);
+  ed.setText(`${JSON.stringify(spec, null, 2)}\n`);
+  changed();
+  clearTimeout(appTimer);
+  appPreview();
+}
+
+/** Chemin (indices des enfants) d'un nœud de l'arbre HTML, pour retrouver la sélection après régénération. */
+const pathOf = (tree, start) => { const n = nodeByStart(tree, start); const out = []; for (let x = n; x && x.parent; x = x.parent) out.unshift(x.parent.children.indexOf(x)); return n ? out : null; };
+const nodeByPath = (tree, path) => path?.reduce((n, i) => n?.children[i], tree) || null;
 
 /** Exemple HTML → nœuds du format JSON de wf ({ "card": { attributs, content, slots } }). */
 function htmlToNodes(htmlText) {

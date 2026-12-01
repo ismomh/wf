@@ -35,9 +35,11 @@ async function libraryComponents() {
 
 /**
  * Génère les fichiers d'une application (sans les écrire). Option text : contenu à utiliser à la place du fichier.
- * @returns {Promise<{ files: Array<{ path, content }>, warnings: string[] }>}
+ * Option annotate(html) (aperçu de wf edit) : le contenu de chaque écran est produit sans indentation, passé à annotate
+ * pour la page, et renvoyé dans contents (fichier → HTML de l'écran), base de l'édition visuelle du JSON.
+ * @returns {Promise<{ files: Array<{ path, content }>, warnings: string[], contents?: Map<string, string> }>}
  */
-export async function generateApp(appFile, { out, text: given } = {}) {
+export async function generateApp(appFile, { out, text: given, annotate } = {}) {
   const warnings = [];
   const fail = (msg) => { throw new Error(msg); };
   let spec;
@@ -192,6 +194,7 @@ ${nodes(app.header, 'app.header', 4)}      </wf-nav>
 
   // --- Une page par écran -------------------------------------------------------
   const out_ = [{ path: join(outDir, 'layout.html'), content: layout }];
+  const contents = annotate ? new Map() : undefined;
   for (const s of screens) {
     current = s.file;
     if (s._flow) {
@@ -203,6 +206,12 @@ ${nodes(app.header, 'app.header', 4)}      </wf-nav>
         { flow: [...lines, ...isolated] },
       ];
     }
+    let body;
+    if (annotate) {
+      const content = nodes(s.content, `${s.file} content`, 0);
+      if (!s._flow) contents.set(s.file, content);
+      body = annotate(content);
+    } else body = nodes(s.content, `${s.file} content`, 2);
     const crumbs = Array.isArray(s.crumbs) ? s.crumbs.join('|') : (s.crumbs || '');
     const theme = s.theme || app.theme;
     const html = `<!doctype html>
@@ -219,13 +228,13 @@ ${(app.scripts || []).map((h) => `  <script src="${esc(h)}" defer></script>\n`).
   <wf-import src="layout.html"></wf-import>
 ${(app.imports || []).map((h) => `  <wf-import src="${esc(h)}"></wf-import>\n`).join('')}
   <${shell} active="${esc(s.menu === false ? '' : (s.label || s.title))}"${crumbs ? ` crumbs="${esc(crumbs)}"` : ''}>
-${nodes(s.content, `${s.file} content`, 2)}  </${shell}>
+${body}  </${shell}>
 ${app.toolbar === false ? '' : '\n  <wf-toolbar></wf-toolbar>\n'}</body>
 </html>
 `;
     out_.push({ path: join(outDir, s.file), content: html });
   }
-  return { files: out_, warnings };
+  return { files: out_, warnings, contents };
 }
 
 // --- CLI ------------------------------------------------------------------------

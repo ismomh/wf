@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { serve } from './server.mjs';
 import { generateApp } from './generate.mjs';
+import { annotate } from '../editor/html-tree.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WF_ROOT = join(HERE, '..');
@@ -255,7 +256,9 @@ export function startEditor(root, { port = 3100 } = {}) {
       } else if (p === '/__wf/api/preview' && req.method === 'POST') {
         const file = insideRoot(root, url.searchParams.get('path'));
         const text = await body(req);
-        const { files, warnings } = await generateApp(file, { text });
+        // Contenu de chaque écran annoté (data-wf-src) : l'éditeur visuel travaille sur ce HTML puis le reconvertit en JSON
+        const isJson = !/\.ya?ml$/i.test(file);
+        const { files, warnings, contents } = await generateApp(file, { text, annotate: isJson ? (h) => annotate(h) : undefined });
         const id = randomBytes(8).toString('hex');
         previews.set(id, new Map(files.map((f) => [relative(root, f.path).split(sep).join('/'), f.content])));
         while (previews.size > 6) previews.delete(previews.keys().next().value);
@@ -263,7 +266,7 @@ export function startEditor(root, { port = 3100 } = {}) {
         const screens = files.filter((f) => !f.path.endsWith('layout.html')).map((f) => {
           const name = relative(dirname(file), f.path).split(sep).join('/');
           const s = spec?.screens?.find((x) => x.file === name);
-          return { file: name, title: s?.title || (name === 'flow.html' ? 'Carte des écrans' : f.content.match(/<title>([^<—]+)/)?.[1]?.trim() || name) };
+          return { file: name, title: s?.title || (name === 'flow.html' ? 'Carte des écrans' : f.content.match(/<title>([^<—]+)/)?.[1]?.trim() || name), content: contents?.get(name) ?? null };
         });
         json(res, 200, { id, base: `/__wf/preview/${id}/`, screens, warnings });
       } else if (p === '/__wf/api/export' && req.method === 'POST') {

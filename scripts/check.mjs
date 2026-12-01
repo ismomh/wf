@@ -13,7 +13,7 @@ import { serve, launchOrExit } from './server.mjs';
 import { buildSchema } from './schema.mjs';
 import { generateApp } from './generate.mjs';
 
-const PAGES = ['index.html', 'catalog.html', 'export.html', 'generate.html',
+const PAGES = ['index.html', 'start.html', 'catalog.html', 'export.html', 'generate.html',
   'examples/reservation/index.html', 'examples/reservation/reservation.html',
   'examples/json/index.html', 'examples/json/reservation.html', 'examples/json/salles.html',
   'examples/json/mobile.html', 'examples/json/flow.html'];

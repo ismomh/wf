@@ -44,10 +44,15 @@ test("wf edit : interface, jeton, chemins, écriture, génération", async () =>
     // Recherche, aperçu JSON en mémoire, renommer, supprimer
     const found = await (await api('search?q=Salut')).json();
     assert.deepEqual(found.results.map((r) => [r.path, r.line]), [['index.html', 1]]);
-    const prev = await (await api('preview?path=app.json', { method: 'POST', body: JSON.stringify({ app: { name: 'Mémoire', lib: '../lib/' }, screens: [{ file: 'a.html', title: 'A' }] }) })).json();
+    const prev = await (await api('preview?path=app.json', { method: 'POST', body: JSON.stringify({ app: { name: 'Mémoire', lib: '../lib/' }, screens: [{ file: 'a.html', title: 'A', content: [{ heading: { title: 'H' } }] }] }) })).json();
     assert.deepEqual(prev.screens.map((x) => x.file).sort(), ['a.html', 'flow.html']);
     const generated = await (await fetch(`${base}${prev.base}a.html`)).text();
     assert.match(generated, /Mémoire/, 'page générée en mémoire');
+    // Édition visuelle du JSON : HTML de chaque écran renvoyé, et annoté (data-wf-src) dans la page d'aperçu
+    const screenA = prev.screens.find((x) => x.file === 'a.html');
+    assert.equal(screenA.content, '<wf-heading title="H"></wf-heading>\n');
+    assert.match(generated, /<wf-heading title="H" data-wf-src="0">/);
+    assert.equal(prev.screens.find((x) => x.file === 'flow.html').content, null, 'carte des écrans non modifiable');
     assert.doesNotMatch(await readFile(join(dir, 'a.html'), 'utf8'), /Mémoire/, 'disque inchangé');
     assert.equal((await fetch(`${base}${prev.base}index.html`)).status, 200, 'fichiers du projet servis sous l\'aperçu');
     assert.equal((await api('rename?from=sous/nouveau.html&to=sous/renomme.html', { method: 'POST' })).status, 200);
