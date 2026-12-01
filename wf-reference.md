@@ -146,6 +146,7 @@ Bouton. Le contenu est le libellé ; sans libellé, bouton icône.
 | `ghost` | Variante discrète |
 | `icon` | Icône |
 | `href` | Lien (rend un <a>) |
+| `target` | Cible du lien : _blank = nouvel onglet |
 | `disabled` | Désactivé |
 | `block` | Pleine largeur |
 | `opens` | Id d'une modale ou d'un panneau à ouvrir au clic (prototype) |
