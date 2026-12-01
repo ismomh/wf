@@ -101,7 +101,7 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 - **Sélection aperçu ↔ code** : un clic sur un composant dans l'aperçu sélectionne sa balise dans le code ; le composant sous le curseur est encadré dans l'aperçu. Le bouton « ⌖ Sélection » repasse en mode interaction pour tester les clics du prototype.
 - **Inspecteur** : attributs du composant sélectionné avec leur description, cases à cocher pour les attributs présents, listes pour les variantes ; chaque modification réécrit la balise.
 - **Actions sur un bloc** : monter, descendre, dupliquer, supprimer, envelopper dans une carte, **annoter** (pastille numérotée + ligne dans `wf-specs`) ; au clavier dans l'aperçu : Alt+↑/↓, Ctrl+D, Suppr.
-- **Ajouter à un endroit précis** : au-dessus du composant sélectionné, une mini-barre propose « + avant », « + dedans » (pour les conteneurs : carte, colonne, onglet, layout…) et « + après » ; un sélecteur avec aperçu s'ouvre (filtre, ↑ ↓, Entrée). Les mêmes boutons sont dans l'inspecteur ; « ↥ » sélectionne le bloc parent.
+- **Ajouter à un endroit précis** : au-dessus du composant sélectionné, une mini-barre propose « + avant », « + dedans » (pour les conteneurs : carte, colonne, onglet, layout…) et « + après » ; un sélecteur avec aperçu s'ouvre (filtre, ↑ ↓, Entrée). La même barre permet de **dupliquer** (⧉) ou supprimer (✕) le bloc, et « ↥ » sélectionne le bloc parent. Les mêmes actions sont dans l'inspecteur.
 - **Glisser-déposer dans l'aperçu** : déplacer un bloc avec sa poignée ⠿ (ou en le faisant glisser une fois sélectionné), et déposer un composant de la palette ; le repère indique la place : avant, après, ou **dedans** (au centre d'un conteneur).
 - **Palette de composants** (wf et projet), filtrable avec Ctrl+K : un clic insère au curseur, le bouton 👁 montre l'**aperçu du composant** (rendu avec les styles et le thème du projet, code, insérer, copier).
 
@@ -286,7 +286,7 @@ Toute une application dans un fichier `app.json` (layout, menu, écrans), puis `
 
 ## Export PNG / PDF
 
-Pour partager une maquette ou l'insérer dans un document ([documentation complète](https://ismomh.github.io/wf/export.html)). Prérequis : `npm install` et un Chromium (comme pour `npm run check`).
+Pour partager une maquette ou l'insérer dans un document ([documentation complète](https://ismomh.github.io/wf/export.html)). Playwright est installé avec wf ; il faut aussi un navigateur : **Google Chrome ou Microsoft Edge installés sont utilisés automatiquement**, sinon `npx playwright install chromium` télécharge le Chromium de Playwright (on peut aussi imposer un navigateur avec `PW_CHANNEL` ou `PW_EXECUTABLE_PATH`).
 
 ```bash
 npm run export -- examples/reservation                                      # toutes les pages du dossier, en PNG

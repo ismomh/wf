@@ -544,6 +544,8 @@ function placeTools(el, target) {
     + btn('before', '+ avant', 'Ajouter un composant avant')
     + (isContainer(node) ? btn('inside', '+ dedans', 'Ajouter un composant à la fin de ce bloc') : '')
     + btn('after', '+ après', 'Ajouter un composant après')
+    + btn('dup', '⧉', 'Dupliquer ce bloc (Ctrl+D)')
+    + btn('del', '✕', 'Supprimer ce bloc (Suppr)')
     + (node.parent && node.parent.tag !== '#root' && node.parent.tag !== 'body' ? btn('parent', '↥', 'Sélectionner le bloc parent') : '');
   t.style.display = 'flex';
   // L'aperçu peut être réduit (appareil rendu à sa vraie largeur) : la mini-barre garde sa taille à l'écran
@@ -715,6 +717,7 @@ function toolAction(tool, start) {
     return;
   }
   if (tool === 'move') return;
+  if (tool === 'dup' || tool === 'del') { renderInspector(node); blockAction(tool); return; }
   openPicker(node, tool);
 }
 
@@ -1208,7 +1211,18 @@ $('#export').addEventListener('change', async (e) => {
     s.querySelector('.ed-problems')?.remove();
     r.files.forEach((f, i) => { const a = document.createElement('a'); a.href = `/${f}`; a.target = '_blank'; a.textContent = f; s.append(i ? ', ' : '', a); });
     if (!r.files.length) s.append(r.log.split('\n').pop());
-  } catch (err) { status(`Export impossible : ${err.message.split('\n').filter(Boolean).pop()}`, 'error'); }
+  } catch (err) {
+    const lines = err.message.split('\n').map((l) => l.replace(/^[✗!]\s*/, '').trim()).filter(Boolean);
+    const main = lines.find((l) => /navigateur|Playwright/i.test(l)) || lines.pop() || err.message;
+    status(`Export impossible : ${main}`, 'error');
+    if (/navigateur|Playwright/i.test(main)) {
+      const cmd = /Playwright est introuvable/.test(main) ? 'npm install -g github:ismomh/wf' : 'npx playwright install chromium';
+      setBanner(`L'export a besoin d'un navigateur Chromium : installez Google Chrome (détecté automatiquement), ou lancez « ${cmd} » puis réessayez.`, [
+        ['Copier la commande', async () => { try { await navigator.clipboard.writeText(cmd); status('Commande copiée.', 'ok'); } catch { status(cmd); } }],
+        ['Fermer', () => setBanner('')],
+      ]);
+    }
+  }
 });
 
 $('#btn-share').addEventListener('click', async () => {
