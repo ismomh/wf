@@ -24,7 +24,7 @@
     <wf-button href="https://github.com/ismomh/wf#export-png--pdf">Voir le README</wf-button>
   </wf-heading>
 
-  <wf-alert variant="info" title="Prérequis :">l'export tourne en local avec Node.js et Playwright (pas dans le navigateur). Dans le dépôt : <code>npm install</code>, puis un Chromium : <code>npx playwright install chromium</code>, ou Chrome déjà installé avec <code>PW_CHANNEL=chrome</code>, ou n'importe quel Chromium avec <code>PW_EXECUTABLE_PATH=/chemin/vers/chromium</code>.</wf-alert>
+  <wf-alert variant="info" title="Prérequis :">l'export tourne en local avec Node.js et Playwright (pas dans le navigateur), installés avec wf. Il lui faut un navigateur Chromium : <strong>Google Chrome ou Microsoft Edge, s'ils sont installés, sont utilisés automatiquement</strong> ; sinon <code>npx playwright install chromium</code> télécharge celui de Playwright. Pour imposer un navigateur : <code>PW_CHANNEL=chrome</code> ou <code>PW_EXECUTABLE_PATH=/chemin/vers/chromium</code>.</wf-alert>
 
   <wf-columns cols="3" card>
     <wf-col title="PNG">Une image pleine page par écran, en densité ×2 par défaut. Idéal pour un ticket, une revue ou un message.</wf-col>

@@ -160,3 +160,10 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0
 #pick-list button.is-active { background: #e8efff; border-color: #b9cdf9; }
 #pick-preview { overflow: auto; }
 #pick-preview .ed-peek-frame { height: 100%; min-height: 200px; }
+
+/* --- Envelopper ------------------------------------------------------------------ */
+.ed-wrap-dlg { width: min(520px, calc(100vw - 32px)); }
+.ed-wrap-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ed-wrap-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left; }
+.ed-wrap-list button small { color: var(--muted); font-size: .82em; }
+.ed-wrap-list button:hover, .ed-wrap-list button:focus { border-color: var(--accent); background: #f3f7ff; }

@@ -2822,7 +2822,7 @@
               ]
             },
             "span": {
-              "description": "Nombre de colonnes occupées",
+              "description": "Nombre de colonnes occupées (limité au nombre de colonnes de la grille)",
               "anyOf": [
                 {
                   "type": "string"

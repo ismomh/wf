@@ -9,7 +9,7 @@
 // ou PW_EXECUTABLE_PATH=/chemin/vers/chromium, sinon `npx playwright install chromium` une fois.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { relative } from 'node:path';
-import { serve, launch } from './server.mjs';
+import { serve, launchOrExit } from './server.mjs';
 import { buildSchema } from './schema.mjs';
 import { generateApp } from './generate.mjs';
 
@@ -22,7 +22,7 @@ const THEMES = ['sketch', 'clean'];
 
 const server = serve(process.cwd());
 const base = server.base;
-const browser = await launch();
+const browser = await launchOrExit();
 await mkdir('.check', { recursive: true });
 let failures = 0;
 

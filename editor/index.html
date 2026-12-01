@@ -20,6 +20,7 @@
       <button type="button" data-panel="preview" title="Afficher / masquer l'aperçu">Aperçu</button>
     </span>
     <button type="button" id="btn-new" title="Nouvel écran">+ Nouvel écran</button>
+    <button type="button" id="btn-autosave" class="ed-toggle is-active" title="Enregistrement automatique toutes les 10 secondes">⟳ Auto</button>
     <button type="button" id="btn-save" class="ed-primary" title="Enregistrer (Ctrl+S)" disabled>Enregistrer</button>
   </header>
 
@@ -53,6 +54,7 @@
   <section class="ed-preview">
     <div class="ed-preview-bar">
       <button type="button" id="btn-select" class="ed-toggle is-active" title="Sélection : un clic dans l'aperçu sélectionne le composant (désactiver pour tester les clics du prototype)">⌖ Sélection</button>
+      <button type="button" id="btn-guides" class="ed-toggle" title="Repères : contours et étiquettes des rangées et colonnes, colonnes vides visibles">▦ Repères</button>
       <select id="screen" aria-label="Écran" hidden></select>
       <select id="theme" aria-label="Thème"></select>
       <span class="ed-devices" role="group" aria-label="Appareil">
@@ -98,6 +100,8 @@
   </dialog>
 
   <div id="peek" class="ed-peek" hidden></div>
+  <datalist id="ed-pages"></datalist>
+  <datalist id="ed-html"></datalist>
 
   <dialog id="dlg-pick" class="ed-pick-dlg">
     <h2 id="pick-title">Ajouter un composant</h2>
@@ -106,6 +110,13 @@
       <ul id="pick-list"></ul>
       <div id="pick-preview" class="ed-peek-box"></div>
     </div>
+    <menu><button type="button" onclick="this.closest('dialog').close()">Annuler</button></menu>
+  </dialog>
+
+  <dialog id="dlg-wrap" class="ed-wrap-dlg">
+    <h2 id="wrap-title">Envelopper dans…</h2>
+    <div id="wrap-list" class="ed-wrap-list"></div>
+    <p class="ed-muted">Astuce : Maj+clic dans l'aperçu sélectionne une suite de blocs voisins, Ctrl+clic ajoute ou retire un bloc.</p>
     <menu><button type="button" onclick="this.closest('dialog').close()">Annuler</button></menu>
   </dialog>
 
