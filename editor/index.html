@@ -30,7 +30,9 @@
       <ul class="ed-results" id="results" hidden></ul>
     </section>
     <section>
-      <h2>Fichiers</h2>
+      <h2 id="files-head" title="Déposer ici pour déplacer à la racine">Fichiers
+        <span class="ed-h2-actions"><button type="button" id="btn-new-file" title="Nouveau fichier (page, fragment, CSS, JS, JSON, YAML, Markdown)">+ Fichier</button><button type="button" id="btn-new-dir" title="Nouveau dossier à la racine">+ Dossier</button></span>
+      </h2>
       <ul class="ed-files" id="files"></ul>
     </section>
     <section class="ed-inspector" id="inspector" hidden></section>
@@ -92,6 +94,40 @@
         </select>
       </label>
       <p class="ed-muted" id="new-hint"></p>
+      <menu>
+        <button value="cancel" formnovalidate>Annuler</button>
+        <button value="ok" class="ed-primary">Créer</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-file">
+    <form method="dialog" id="form-file">
+      <h2>Nouveau fichier</h2>
+      <label>Type
+        <select name="kind">
+          <option value="page">Page HTML (écran)</option>
+          <option value="fragment">Fragment HTML (composites wf-define)</option>
+          <option value="css">Feuille CSS (thème, styles)</option>
+          <option value="js">Script JS (composants du projet)</option>
+          <option value="json">Application JSON (app.json)</option>
+          <option value="yaml">Application YAML (app.yaml)</option>
+          <option value="md">Markdown (notes)</option>
+        </select>
+      </label>
+      <label>Dossier <select name="dir"></select></label>
+      <label class="ed-page-only">Titre <input name="title" placeholder="Ex. Fiche client"></label>
+      <label>Nom du fichier <input name="name" required placeholder="fiche-client.html"></label>
+      <label class="ed-page-only">Modèle
+        <select name="template">
+          <option value="vide">Vide</option>
+          <option value="liste">Liste (recherche, tableau)</option>
+          <option value="formulaire">Formulaire (étapes, carte)</option>
+          <option value="detail">Détail (infos, historique)</option>
+          <option value="tableau">Tableau de bord (indicateurs)</option>
+        </select>
+      </label>
+      <p class="ed-muted" id="file-hint"></p>
       <menu>
         <button value="cancel" formnovalidate>Annuler</button>
         <button value="ok" class="ed-primary">Créer</button>

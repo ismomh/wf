@@ -54,6 +54,19 @@ test("wf edit : interface, jeton, chemins, écriture, génération", async () =>
     assert.equal((await api('rename?from=index.html&to=sous/renomme.html', { method: 'POST' })).status, 409, 'cible existante');
     assert.equal((await api('file?path=sous/renomme.html', { method: 'DELETE' })).status, 200);
     assert.equal((await api('file?path=../x.html', { method: 'DELETE' })).status, 403);
+    // Dossiers : créer (visible même vide), déplacer, refuser l'auto-inclusion, supprimer avec le compte des fichiers
+    assert.equal((await api('mkdir?path=ecrans/vide', { method: 'POST' })).status, 200);
+    assert.equal((await api('mkdir?path=ecrans/vide', { method: 'POST' })).status, 409, 'dossier existant');
+    assert.equal((await api('mkdir?path=../dehors', { method: 'POST' })).status, 403);
+    assert.ok((await (await api('info')).json()).dirs.includes('ecrans/vide'), 'dossier vide listé');
+    assert.equal((await api('file?path=ecrans/p.html', { method: 'PUT', body: '<p>x</p>' })).status, 200);
+    assert.equal((await api('rename?from=ecrans&to=ecrans/vide/x&dir=1', { method: 'POST' })).status, 400, 'pas dans lui-même');
+    assert.equal((await api('rename?from=ecrans&to=sous/ecrans&dir=1', { method: 'POST' })).status, 200);
+    const moved = await (await api('info')).json();
+    assert.ok(moved.files.some((f) => f.path === 'sous/ecrans/p.html') && moved.dirs.includes('sous/ecrans/vide'));
+    assert.equal((await api('dir?path=', { method: 'DELETE' })).status, 400, 'racine refusée');
+    assert.deepEqual(await (await api('dir?path=sous/ecrans', { method: 'DELETE' })).json(), { ok: true, files: 1 });
+    assert.ok(!(await (await api('info')).json()).dirs.some((d) => d.startsWith('sous/ecrans')));
     // Partage : lecture seule, protégé par un jeton dans le chemin
     const sh = await (await api('share?page=index.html', { method: 'POST' })).json();
     assert.ok(sh.port > 0);

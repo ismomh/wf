@@ -86,11 +86,11 @@ function codemirrorMap() {
 /* ---------------------------------------------------------------------------- */
 /* Fichiers du projet                                                            */
 /* ---------------------------------------------------------------------------- */
-async function listFiles(root, dir = root, out = []) {
+async function listFiles(root, dir = root, out = [], dirs = null) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.') || SKIP.has(e.name)) continue;
     const p = join(dir, e.name);
-    if (e.isDirectory()) await listFiles(root, p, out);
+    if (e.isDirectory()) { dirs?.push(relative(root, p).split(sep).join('/')); await listFiles(root, p, out, dirs); }
     else if (EDITABLE.has(extname(e.name).toLowerCase())) {
       const head = extname(e.name) === '.html' ? (await readFile(p, 'utf8')).slice(0, 400) : '';
       out.push({ path: relative(root, p).split(sep).join('/'), generated: head.includes(MARK), page: /<!doctype|<html[\s>]/i.test(head) });
@@ -189,7 +189,9 @@ export function startEditor(root, { port = 3100 } = {}) {
     try {
       if (p === '/__wf/api/info' && req.method === 'GET') {
         const pkg = JSON.parse(await readFile(join(WF_ROOT, 'package.json'), 'utf8'));
-        json(res, 200, { project: root.split(sep).pop(), version: pkg.version, codemirror: !!cm, files: await listFiles(root) });
+        const dirs = [];
+        const files = await listFiles(root, root, [], dirs);
+        json(res, 200, { project: root.split(sep).pop(), version: pkg.version, codemirror: !!cm, files, dirs: dirs.sort() });
       } else if (p === '/__wf/api/file' && req.method === 'GET') {
         const file = insideRoot(root, url.searchParams.get('path'));
         json(res, 200, { path: url.searchParams.get('path'), content: await readFile(file, 'utf8') });
@@ -214,6 +216,27 @@ export function startEditor(root, { port = 3100 } = {}) {
         const file = insideRoot(root, url.searchParams.get('path'));
         await rm(file);
         json(res, 200, { ok: true });
+      } else if (p === '/__wf/api/mkdir' && req.method === 'POST') {
+        const dir = insideDir(root, url.searchParams.get('path'));
+        if (dir === root || !/^[\w\- ./]+$/.test(url.searchParams.get('path') || '')) throw Object.assign(new Error('nom de dossier invalide'), { status: 400 });
+        if (existsSync(dir)) throw Object.assign(new Error('ce dossier existe déjà'), { status: 409 });
+        await mkdir(dir, { recursive: true });
+        json(res, 200, { ok: true, path: relative(root, dir).split(sep).join('/') });
+      } else if (p === '/__wf/api/dir' && req.method === 'DELETE') {
+        const dir = insideDir(root, url.searchParams.get('path'));
+        if (dir === root || !(await stat(dir)).isDirectory()) throw Object.assign(new Error('dossier invalide'), { status: 400 });
+        const count = (await listFiles(root, dir)).length;
+        await rm(dir, { recursive: true });
+        json(res, 200, { ok: true, files: count });
+      } else if (p === '/__wf/api/rename' && req.method === 'POST' && url.searchParams.get('dir')) {
+        // Dossier : renommer ou déplacer (jamais dans lui-même)
+        const from = insideDir(root, url.searchParams.get('from')), to = insideDir(root, url.searchParams.get('to'));
+        if (from === root || to === root || !(await stat(from)).isDirectory()) throw Object.assign(new Error('dossier invalide'), { status: 400 });
+        if (to === from || to.startsWith(from + sep)) throw Object.assign(new Error('impossible de déplacer un dossier dans lui-même'), { status: 400 });
+        if (existsSync(to)) throw Object.assign(new Error('un fichier ou dossier porte déjà ce nom'), { status: 409 });
+        await mkdir(dirname(to), { recursive: true });
+        await rename(from, to);
+        json(res, 200, { ok: true, path: relative(root, to).split(sep).join('/') });
       } else if (p === '/__wf/api/rename' && req.method === 'POST') {
         const from = insideRoot(root, url.searchParams.get('from')), to = insideRoot(root, url.searchParams.get('to'));
         if (existsSync(to)) throw Object.assign(new Error('un fichier porte déjà ce nom'), { status: 409 });

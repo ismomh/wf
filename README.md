@@ -114,6 +114,8 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 
 **Fichiers**
 - **Onglets**, renommer, supprimer, **recherche dans tout le projet** (Ctrl+Maj+F), nouvel écran depuis un modèle (vide, liste, formulaire, détail, tableau de bord).
+- **Arborescence** repliable (état mémorisé), dossiers vides visibles. **« + Fichier »** : page HTML (depuis un modèle, avec l'en-tête et le layout d'une page du même dossier), fragment de composites `<wf-define>`, CSS, JS, `app.json` / `app.yaml`, Markdown, dans le dossier choisi ; **« + Dossier »**, et au survol d'un dossier : « + » (fichier dedans), « 📁+ » (sous-dossier), renommer, supprimer (confirmation avec le nombre de fichiers).
+- **Glisser-déposer** un fichier ou un dossier sur un dossier (ou sur l'en-tête « Fichiers » pour la racine) pour le déplacer ; les onglets ouverts suivent, et une alerte signale les fichiers qui mentionnaient l'ancien nom (liens à vérifier).
 - **Enregistrement automatique** toutes les 10 secondes, activé par défaut (« ⟳ Auto » pour le couper, réglage mémorisé) ; un JSON invalide n'est pas enregistré automatiquement.
 - **Brouillon automatique** dans le navigateur (proposé à la réouverture) et **alerte si un fichier ouvert change sur le disque** (Git, Claude, autre éditeur) : rechargé s'il n'a pas de modification, sinon vous choisissez.
 
