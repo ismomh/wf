@@ -17,11 +17,12 @@ const RELOAD = '<script>new EventSource("/__wf/reload").onmessage = () => locati
 const IGNORED = /(^|[/\\])(node_modules|\.git|\.check|export)([/\\]|$)/;
 
 /**
- * Sert le dossier `root` en HTTP ; renvoie { base, close }.
- * Options : port (défaut : port libre), host (défaut : toutes les interfaces), livereload (recharge les pages
- * quand un fichier change), handler(req, res, url) : routes supplémentaires, renvoie true si la requête est traitée.
+ * Sert le dossier `root` en HTTP ; renvoie { base, ready, close, server } (ready : promesse résolue à l'écoute).
+ * Options : port (défaut : port libre), host (défaut : 127.0.0.1, la machine seule : aucune fenêtre du pare-feu ;
+ * « 0.0.0.0 » pour le réseau local), livereload (recharge les pages quand un fichier change),
+ * handler(req, res, url) : routes supplémentaires, renvoie true si la requête est traitée.
  */
-export function serve(root, { port = 0, host, livereload = false, handler } = {}) {
+export function serve(root, { port = 0, host = '127.0.0.1', livereload = false, handler } = {}) {
   const clients = new Set();
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -64,7 +65,12 @@ export function serve(root, { port = 0, host, livereload = false, handler } = {}
     });
   }
   const close = () => { watcher?.close(); for (const c of clients) c.end(); server.close(); };
-  return { base: `http://localhost:${server.address()?.port ?? port}/`, close, server };
+  // Adresse de la machine elle-même : 127.0.0.1 explicite (« localhost » peut désigner ::1, où rien n'écoute)
+  const local = host === '127.0.0.1' ? '127.0.0.1' : 'localhost';
+  // Calculée à la demande : avec une adresse précise, le port n'est connu qu'une fois le serveur à l'écoute
+  const ready = new Promise((ok, ko) => { server.once('listening', ok); server.once('error', ko); });
+  ready.catch(() => {}); // l'erreur reste signalée par l'événement 'error' du serveur
+  return { ready, get base() { return `http://${local}:${server.address()?.port ?? port}/`; }, close, server };
 }
 
 /**

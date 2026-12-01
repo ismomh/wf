@@ -131,6 +131,7 @@ for (const arg of positionals) {
 
 // --- Export ------------------------------------------------------------------
 const server = serve(ROOT);
+await server.ready;
 const browser = await launchOrExit();
 let warnings = 0;
 let count = 0;
