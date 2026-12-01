@@ -7,12 +7,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { generateApp } from './generate.mjs';
 import { SCHEMA_URL } from './schema.mjs';
+import { writeSkill } from './skill.mjs';
 
 let args;
 try {
   args = parseArgs({ allowPositionals: true, options: {
     name: { type: 'string', default: 'Mon application' },
     lib: { type: 'string', default: 'cdn' },
+    'no-skill': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   } });
 } catch (e) { console.error(`✗ ${e.message}`); process.exit(2); }
@@ -24,9 +26,11 @@ Usage : wf init [dossier] [options]        (dossier par défaut : le dossier cou
 
   --name <nom>   nom de l'application       (défaut : « Mon application »)
   --lib <lib>    "cdn" (défaut) ou chemin vers le dossier lib/ de wf
+  --no-skill     sans le skill Claude Code (.claude/skills/wf/)
   -h, --help     affiche cette aide
 
-Crée app.json (deux écrans d'exemple), theme.css (thème du projet), puis génère les pages.`);
+Crée app.json (deux écrans d'exemple), theme.css (thème du projet), le skill Claude Code
+(.claude/skills/wf/ : comment travailler avec wf, référence des composants), puis génère les pages.`);
   process.exit(0);
 }
 const dir = resolve(positionals[0] || '.');
@@ -92,9 +96,10 @@ await writeFile(appFile, JSON.stringify(app, null, 2) + '\n');
 if (!existsSync(join(dir, 'theme.css'))) await writeFile(join(dir, 'theme.css'), theme);
 const { files } = await generateApp(appFile);
 for (const f of files) await writeFile(f.path, f.content);
+const skill = o['no-skill'] ? [] : await writeSkill(dir);
 const rel = relative(process.cwd(), dir) || '.';
-console.log(`✓ Projet créé dans ${rel} : app.json, theme.css, ${files.map((f) => relative(dir, f.path)).join(', ')}
+console.log(`✓ Projet créé dans ${rel} : app.json, theme.css, ${files.map((f) => relative(dir, f.path)).join(', ')}${skill.length ? '\n✓ Skill Claude Code : .claude/skills/wf/ (SKILL.md, reference.md)' : ''}
 
 Ensuite :
   ${rel === '.' ? '' : `cd ${rel} && `}wf serve                       # aperçu avec rechargement automatique
-  wf generate app.json --watch   # régénère à chaque modification du JSON`);
+  wf generate app.json --watch   # régénère à chaque modification du JSON${skill.length ? '\n  claude                         # Claude Code utilise le skill wf pour vos demandes de maquettes' : ''}`);

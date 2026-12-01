@@ -13,6 +13,7 @@ const COMMANDS = {
   serve: ['serve.mjs', 'sert le dossier courant avec rechargement automatique'],
   edit: ['edit.mjs', 'éditeur dans le navigateur : fichiers, composants, aperçu en direct'],
   export: ['export.mjs', 'exporte des pages en PNG / PDF (Playwright requis)'],
+  skill: ['skill.mjs', 'ajoute le skill Claude Code de wf au projet (.claude/skills/wf/)'],
   mcp: ['mcp.mjs', 'serveur MCP (stdio) pour un assistant IA : référence, génération, export'],
 };
 const [cmd, ...rest] = process.argv.slice(2);
