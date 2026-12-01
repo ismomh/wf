@@ -504,7 +504,10 @@ const OVERLAY = {
   hover: 'display:none;position:absolute;pointer-events:none;z-index:2147483646;outline:2px dashed #2563eb;outline-offset:1px;border-radius:3px',
   sel: 'display:none;position:absolute;pointer-events:none;z-index:2147483647;outline:2px solid #2563eb;outline-offset:1px;border-radius:3px;background:rgba(37,99,235,.06)',
   drop: 'display:none;position:absolute;pointer-events:none;z-index:2147483647;height:3px;background:#db2777;border-radius:2px',
+  dropin: 'display:none;position:absolute;pointer-events:none;z-index:2147483646;outline:2px dashed #db2777;outline-offset:2px;border-radius:4px;background:rgba(219,39,119,.06)',
+  tools: 'display:none;position:absolute;z-index:2147483647;gap:2px;padding:2px;border-radius:6px;background:#1f2937;box-shadow:0 2px 8px rgba(0,0,0,.25);font:12px/1 system-ui,sans-serif',
 };
+const TOOL_BTN = 'border:0;border-radius:4px;padding:4px 7px;background:transparent;color:#fff;cursor:pointer;font:inherit;white-space:nowrap';
 function overlay(kind) {
   const d = frame.contentDocument;
   if (!d?.body) return null;
@@ -527,18 +530,126 @@ function highlight(start, kind) {
   const target = el.getBoundingClientRect().height ? el : el.firstElementChild || el;
   Object.assign(o.style, { display: 'block', ...px(boxOf(target)) });
   if (kind === 'sel' && !inView(target)) target.scrollIntoView({ block: 'center' });
+  if (kind === 'sel') placeTools(el, target);
+}
+
+/** Mini-barre au-dessus de la sélection : ajouter avant / dedans / après, déplacer (poignée), sélectionner le parent. */
+function placeTools(el, target) {
+  const t = overlay('tools');
+  if (!t) return;
+  const node = state.previewText !== null ? nodeByStart(treeOf(state.previewText), Number(el.dataset.wfSrc)) : null;
+  if (!node || !state.selectMode) { t.style.display = 'none'; return; }
+  const btn = (tool, label, title, extra = '') => `<button type="button" data-wf-tool="${tool}" title="${title}" style="${TOOL_BTN}"${extra}>${label}</button>`;
+  t.innerHTML = btn('move', '⠿', 'Glisser pour déplacer ce bloc', ' draggable="true"')
+    + btn('before', '+ avant', 'Ajouter un composant avant')
+    + (isContainer(node) ? btn('inside', '+ dedans', 'Ajouter un composant à la fin de ce bloc') : '')
+    + btn('after', '+ après', 'Ajouter un composant après')
+    + (node.parent && node.parent.tag !== '#root' && node.parent.tag !== 'body' ? btn('parent', '↥', 'Sélectionner le bloc parent') : '');
+  t.style.display = 'flex';
+  // L'aperçu peut être réduit (appareil rendu à sa vraie largeur) : la mini-barre garde sa taille à l'écran
+  const scale = Number((frame.style.transform.match(/scale\(([\d.]+)\)/) || [])[1]) || 1;
+  const h = 30 / scale;
+  const b = boxOf(target);
+  const top = b.top - h < frame.contentWindow.scrollY ? b.top + 4 : b.top - h;
+  Object.assign(t.style, { left: `${Math.max(2, b.left)}px`, top: `${top}px`, transform: scale < 1 ? `scale(${1 / scale})` : '', transformOrigin: 'left top' });
+  t.dataset.start = node.start;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Placement : avant, dedans (conteneurs), après                              */
+/* ------------------------------------------------------------------------- */
+const CONTAINERS = new Set(['body', 'wf-card', 'wf-col', 'wf-columns', 'wf-row', 'wf-tab', 'wf-tabs', 'wf-state', 'wf-states', 'wf-layout',
+  'wf-modal', 'wf-drawer', 'wf-accordion', 'wf-device', 'wf-marker', 'wf-heading', 'wf-sidebar', 'wf-nav', 'wf-toast', 'wf-empty']);
+const isContainer = (n) => !!n && n.end > n.openEnd && !n.selfClosing && (CONTAINERS.has(n.tag) || (n.tag.includes('-') && !n.tag.startsWith('wf-') && n.children.length > 0));
+
+/** Zone de dépôt selon la position verticale du pointeur dans le bloc visé. */
+function zoneFor(node, box, y) {
+  const rel = (y - box.top) / (box.height || 1);
+  if (isContainer(node)) return rel < 0.25 ? 'before' : rel > 0.75 ? 'after' : 'inside';
+  return rel < 0.5 ? 'before' : 'after';
+}
+
+function showDrop(el, where) {
+  const line = overlay('drop'), box = overlay('dropin');
+  if (!el || !where) { line.style.display = 'none'; box.style.display = 'none'; return; }
+  const target = el.getBoundingClientRect().height ? el : el.firstElementChild || el;
+  const b = boxOf(target);
+  if (where === 'inside') { line.style.display = 'none'; Object.assign(box.style, { display: 'block', ...px(b) }); return; }
+  box.style.display = 'none';
+  Object.assign(line.style, { display: 'block', left: `${b.left}px`, width: `${b.width}px`, top: `${where === 'after' ? b.top + b.height + 3 : b.top - 6}px` });
+}
+
+/**
+ * Texte à insérer pour placer un bloc par rapport à un nœud.
+ * Renvoie { pos, insert, offset } : offset = position du bloc dans le texte inséré (pour le resélectionner).
+ */
+function insertionFor(text, node, where, block, blockIndent = '') {
+  if (where === 'inside') {
+    const close = text.lastIndexOf('</', node.end - 1);
+    const lineStart = text.lastIndexOf('\n', close - 1) + 1;
+    const ownLine = !text.slice(lineStart, close).trim();
+    const first = node.children.find((c) => c.start >= node.openEnd);
+    const inner = first ? indentAt(text, first.start) : `${indentAt(text, node.start)}  `;
+    const code = reindent(block, blockIndent, inner);
+    return ownLine ? { pos: lineStart, insert: `${inner}${code}\n`, offset: inner.length } : { pos: close, insert: `\n${inner}${code}\n${indentAt(text, node.start)}`, offset: 1 + inner.length };
+  }
+  const indent = indentAt(text, node.start);
+  const code = reindent(block, blockIndent, indent);
+  return where === 'after' ? { pos: node.end, insert: `\n${indent}${code}`, offset: 1 + indent.length } : { pos: node.start, insert: `${code}\n${indent}`, offset: 0 };
+}
+
+/** Insère un composant (exemple de la palette) avant / dedans / après un bloc, puis le sélectionne. */
+function placeBlock(example, node, where) {
+  const text = ed.get();
+  if (!node) { ed.insert(`${example}\n`); return; }
+  const { pos, insert, offset } = insertionFor(text, node, where, example);
+  ed.replace(pos, pos, insert, [pos + offset]);
+  reselectAt(pos + offset);
+  status('Composant ajouté.', 'ok');
+}
+
+/** Déplace un bloc existant avant / dedans / après un autre (glisser-déposer dans l'aperçu). */
+function moveBlock(src, target, where) {
+  if (!src || !target || src === target) return;
+  if (target.start >= src.start && target.end <= src.end) { status('Impossible de déplacer un bloc à l\'intérieur de lui-même.', 'warn'); return; }
+  const text = ed.get();
+  // Retrait du bloc source (avec sa ligne si elle ne contient que lui)
+  const lineStart = text.lastIndexOf('\n', src.start - 1) + 1;
+  const from = text.slice(lineStart, src.start).trim() ? src.start : lineStart;
+  const nl = text.indexOf('\n', src.end);
+  const to = nl >= 0 && !text.slice(src.end, nl).trim() ? nl + 1 : src.end;
+  const ins = insertionFor(text, target, where, text.slice(src.start, src.end), indentAt(text, src.start));
+  let pos = ins.pos;
+  if (pos > from && pos < to) return;
+  if (pos >= to) pos -= to - from;
+  const without = text.slice(0, from) + text.slice(to);
+  const next = without.slice(0, pos) + ins.insert + without.slice(pos);
+  ed.replace(0, text.length, next);
+  reselectAt(pos + ins.offset);
+  status('Bloc déplacé.', 'ok');
+}
+
+function reselectAt(start) {
+  const n = nodeByStart(treeOf(ed.get()), start);
+  if (!n) return;
+  state.selected = n.start;
+  renderInspector(n);
+  ed.select(n.start, n.openEnd);
 }
 const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < frame.contentWindow.innerHeight; };
 
 function setupFrame(w) {
   const d = w.document;
   const srcOf = (t) => (t && t.closest ? t.closest('[data-wf-src]') : null);
-  d.addEventListener('mousemove', (e) => { if (state.selectMode) highlight(srcOf(e.target)?.dataset.wfSrc, 'hover'); });
+  const inTools = (t) => !!(t && t.closest && t.closest('#__wf-tools'));
+  d.addEventListener('mousemove', (e) => { if (state.selectMode && !inTools(e.target)) highlight(srcOf(e.target)?.dataset.wfSrc, 'hover'); });
   d.addEventListener('mouseleave', () => highlight(null, 'hover'));
   d.addEventListener('click', (e) => {
     if (!state.selectMode) return;
     e.preventDefault();
     e.stopPropagation();
+    const tool = e.target.closest?.('[data-wf-tool]');
+    if (tool) { toolAction(tool.dataset.wfTool, Number(overlay('tools').dataset.start)); return; }
     const el = srcOf(e.target);
     if (!el) return;
     if (ed.get() !== state.previewText) { status('Aperçu en cours de mise à jour : recliquez dans un instant.', 'warn'); preview(); return; }
@@ -547,28 +658,64 @@ function setupFrame(w) {
   }, true);
   d.addEventListener('keydown', keyActions);
   w.addEventListener('scroll', () => { highlight(state.selected, 'sel'); highlight(null, 'hover'); });
-  // Glisser-déposer depuis la palette
+
+  // Déplacer un bloc : poignée ⠿ de la mini-barre, ou glisser directement un bloc sélectionné
+  d.addEventListener('mousedown', (e) => {
+    if (!state.selectMode || inTools(e.target)) return;
+    const el = srcOf(e.target);
+    if (el && Number(el.dataset.wfSrc) === state.selected) el.setAttribute('draggable', 'true');
+  }, true);
+  d.addEventListener('dragstart', (e) => {
+    if (!state.selectMode) return;
+    const handle = e.target.closest?.('[data-wf-tool="move"]');
+    const el = handle ? null : srcOf(e.target);
+    const start = handle ? Number(overlay('tools').dataset.start) : el ? Number(el.dataset.wfSrc) : NaN;
+    if (!Number.isFinite(start) || ed.get() !== state.previewText) { e.preventDefault(); return; }
+    state.moveStart = start;
+    e.dataTransfer.setData('text/plain', 'wf-move');
+    e.dataTransfer.effectAllowed = 'move';
+    overlay('tools').style.display = 'none';
+  });
+  d.addEventListener('dragend', () => { state.moveStart = null; showDrop(null); d.querySelectorAll('[draggable="true"][data-wf-src]').forEach((x) => x.removeAttribute('draggable')); highlight(state.selected, 'sel'); });
+
   d.addEventListener('dragover', (e) => {
-    if (!state.dragName) return;
+    if (!state.dragName && state.moveStart == null) return;
     e.preventDefault();
     const el = srcOf(e.target);
-    const o = overlay('drop');
-    if (!el) { o.style.display = 'none'; state.dropAt = null; return; }
-    const b = boxOf(el);
-    const after = e.clientY + w.scrollY > b.top + b.height / 2;
-    state.dropAt = { start: Number(el.dataset.wfSrc), after };
-    Object.assign(o.style, { display: 'block', left: `${b.left}px`, width: `${b.width}px`, top: `${after ? b.top + b.height + 3 : b.top - 6}px` });
+    const node = el && nodeByStart(treeOf(state.previewText), Number(el.dataset.wfSrc));
+    if (!node) { showDrop(null); state.dropAt = null; return; }
+    const target = el.getBoundingClientRect().height ? el : el.firstElementChild || el;
+    const where = zoneFor(node, boxOf(target), e.clientY + w.scrollY);
+    state.dropAt = { start: node.start, where };
+    showDrop(el, where);
   });
   d.addEventListener('drop', (e) => {
-    if (!state.dragName) return;
+    if (!state.dragName && state.moveStart == null) return;
     e.preventDefault();
-    overlay('drop').style.display = 'none';
-    const m = state.registry.find((x) => x.name === state.dragName);
+    showDrop(null);
     const at = state.dropAt;
-    state.dragName = null;
-    if (!m || !at || ed.get() !== state.previewText) return;
-    insertBlock(m.example, nodeByStart(treeOf(ed.get()), at.start), at.after);
+    const name = state.dragName, moving = state.moveStart;
+    state.dragName = null; state.moveStart = null;
+    if (!at || ed.get() !== state.previewText) return;
+    const tree = treeOf(ed.get());
+    const target = nodeByStart(tree, at.start);
+    if (moving != null) moveBlock(nodeByStart(tree, moving), target, at.where);
+    else { const m = state.registry.find((x) => x.name === name); if (m) placeBlock(m.example, target, at.where); }
   });
+}
+
+/** Boutons de la mini-barre : ouvrir le sélecteur de composants à l'endroit voulu, ou remonter au parent. */
+function toolAction(tool, start) {
+  const node = nodeByStart(treeOf(ed.get()), start);
+  if (!node) return;
+  if (tool === 'parent') {
+    let p = node.parent;
+    while (p && p.tag !== '#root' && !p.tag.includes('-')) p = p.parent;
+    if (p && p.tag !== '#root') selectNode(p, true);
+    return;
+  }
+  if (tool === 'move') return;
+  openPicker(node, tool);
 }
 
 function selectNode(node, fromPreview) {
@@ -628,6 +775,7 @@ function renderInspector(node) {
     + '<div class="ed-insp-actions"><button type="button" data-act="up" title="Monter (Alt+↑ dans l\'aperçu)">↑</button><button type="button" data-act="down" title="Descendre (Alt+↓)">↓</button>'
     + '<button type="button" data-act="dup" title="Dupliquer (Ctrl+D dans l\'aperçu)">Dupliquer</button><button type="button" data-act="del" title="Supprimer (Suppr dans l\'aperçu)">Supprimer</button>'
     + '<button type="button" data-act="card" title="Envelopper dans une carte">Carte</button><button type="button" data-act="note" title="Ajouter une annotation numérotée">① Annoter</button></div>'
+    + `<div class="ed-insp-actions"><span class="ed-muted">Ajouter :</span><button type="button" data-add="before">avant</button>${isContainer(node) ? '<button type="button" data-add="inside">dedans</button>' : ''}<button type="button" data-add="after">après</button></div>`
     + (rows || '<p class="ed-muted">Aucun attribut.</p>');
   box.hidden = false;
   box.dataset.start = node.start;
@@ -654,7 +802,12 @@ $('#inspector').addEventListener('change', (e) => {
   } else if (t.dataset.attr) setAttr(t.dataset.attr, t.value === '' ? null : t.value);
 });
 $('#inspector').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.attr) { e.preventDefault(); e.target.blur(); } });
-$('#inspector').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) blockAction(b.dataset.act); });
+$('#inspector').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (b) blockAction(b.dataset.act);
+  const add = e.target.closest('[data-add]');
+  if (add) openPicker(currentNode(), add.dataset.add);
+});
 
 function keyActions(e) {
   if (!state.selectMode || state.selected == null || state.tab?.mode !== 'html') return;
@@ -728,17 +881,6 @@ function blockAction(act) {
   }
 }
 
-/** Insère un exemple de composant avant / après un bloc (glisser-déposer). */
-function insertBlock(example, node, after) {
-  const text = ed.get();
-  if (!node) { ed.insert(`${example}\n`); return; }
-  const indent = indentAt(text, node.start);
-  const code = reindent(example, '', indent);
-  if (after) ed.replace(node.end, node.end, `\n${indent}${code}`, [node.end + 1 + indent.length]);
-  else ed.replace(node.start, node.start, `${code}\n${indent}`, [node.start]);
-  status('Composant inséré.', 'ok');
-}
-
 /* ========================================================================= */
 /* Palette de composants                                                      */
 /* ========================================================================= */
@@ -761,8 +903,8 @@ function renderPalette() {
     ['Autres', usable.filter((m) => m.name.startsWith('wf-') && !known.has(m.name))],
     ['Projet', usable.filter((m) => !m.name.startsWith('wf-'))],
   ].map(([t, l]) => [t, l.filter(match)]).filter(([, l]) => l.length);
-  $('#palette').innerHTML = groups.map(([t, l]) => `<h3>${esc(t)}</h3>${l.map((m) => `<button type="button" draggable="true" data-insert="${esc(m.name)}" title="${esc(m.description)}">`
-    + `&lt;${esc(m.name)}&gt;<small>${esc(m.description)}</small></button>`).join('')}`).join('') || '<p class="ed-muted">Aucun composant.</p>';
+  $('#palette').innerHTML = groups.map(([t, l]) => `<h3>${esc(t)}</h3>${l.map((m) => `<div class="ed-pal-item"><button type="button" draggable="true" data-insert="${esc(m.name)}" title="${esc(m.description)}">`
+    + `&lt;${esc(m.name)}&gt;<small>${esc(m.description)}</small></button><button type="button" class="ed-peek-btn" data-peek="${esc(m.name)}" title="Aperçu du composant">👁</button></div>`).join('')}`).join('') || '<p class="ed-muted">Aucun composant.</p>';
 }
 $('#palette-filter').addEventListener('input', renderPalette);
 const exampleFor = (m) => {
@@ -771,6 +913,8 @@ const exampleFor = (m) => {
   return JSON.stringify(nodes.length === 1 ? nodes[0] : nodes, null, 2);
 };
 $('#palette').addEventListener('click', (e) => {
+  const peek = e.target.closest('[data-peek]');
+  if (peek) { togglePeek(peek.dataset.peek, peek); return; }
   const b = e.target.closest('[data-insert]');
   if (!b || !state.tab) return;
   const m = state.registry.find((x) => x.name === b.dataset.insert);
@@ -785,6 +929,160 @@ $('#palette').addEventListener('dragstart', (e) => {
   e.dataTransfer.effectAllowed = 'copy';
 });
 $('#palette').addEventListener('dragend', () => { state.dragName = null; try { overlay('drop').style.display = 'none'; } catch { /* */ } });
+
+/* ------------------------------------------------------------------------- */
+/* Aperçu d'un composant (palette, sélecteur)                                 */
+/* ------------------------------------------------------------------------- */
+/** En-tête, imports et attributs <html> de la page de référence : le composant s'affiche avec les styles, thèmes et composites du projet. */
+async function componentShell() {
+  const ref = referencePage();
+  const shell = { head: '<link rel="stylesheet" href="/__wf/lib/wf.css"><script src="/__wf/lib/wf.js" defer></script>', imports: '', dir: '', html: '' };
+  if (ref) {
+    const refTab = state.tabs.find((t) => t.path === ref);
+    const text = refTab ? textOf(refTab) : (await api(`file?path=${encodeURIComponent(ref)}`).catch(() => ({ content: '' }))).content;
+    shell.head = (text.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1] || shell.head).replace(/<title>[\s\S]*?<\/title>/i, '');
+    shell.imports = (text.match(/<wf-import[^>]*><\/wf-import>/g) || []).join('');
+    shell.dir = dirOf(ref);
+    shell.html = (text.match(/<html([^>]*)>/i)?.[1] || '').replace(/\sdata-wf-theme="[^"]*"/, '');
+  }
+  let theme = '';
+  try { theme = frame.contentDocument.documentElement.dataset.wfTheme || ''; } catch { /* */ }
+  return { ...shell, theme };
+}
+
+async function renderComponentPreview(box, meta) {
+  if (!meta) { box.innerHTML = ''; return; }
+  const sh = await componentShell();
+  const doc = `<!doctype html><html${sh.html}${sh.theme ? ` data-wf-theme="${esc(sh.theme)}"` : ''}><head><base href="${location.origin}/${sh.dir}">${sh.head}`
+    + '<style>html,body{margin:0}body{padding:16px;max-width:none}wf-toolbar{display:none!important}</style></head>'
+    + `<body>${sh.imports}${meta.example}</body></html>`;
+  box.innerHTML = `<iframe class="ed-peek-frame" title="Aperçu de ${esc(meta.name)}"></iframe>`;
+  const f = box.firstElementChild;
+  f.addEventListener('load', async () => {
+    try {
+      await f.contentWindow.WF?.ready?.();
+      await new Promise((r) => setTimeout(r, 60));
+      f.style.height = `${Math.min(440, Math.max(60, f.contentDocument.documentElement.scrollHeight))}px`;
+    } catch { /* */ }
+  });
+  f.srcdoc = doc;
+}
+
+function togglePeek(name, anchorEl) {
+  const peek = $('#peek');
+  if (!peek.hidden && peek.dataset.name === name) { peek.hidden = true; return; }
+  const m = state.registry.find((x) => x.name === name);
+  if (!m) return;
+  peek.dataset.name = name;
+  peek.innerHTML = `<header><code>&lt;${esc(m.name)}&gt;</code><button type="button" data-peek-close title="Fermer (Échap)">×</button></header>`
+    + `<p>${esc(m.description)}</p><div class="ed-peek-box"></div><pre>${esc(m.example)}</pre>`
+    + '<menu><button type="button" data-peek-insert class="ed-primary">Insérer au curseur</button><button type="button" data-peek-copy>Copier le code</button></menu>';
+  peek.hidden = false;
+  const r = anchorEl.getBoundingClientRect(), side = $('.ed-side').getBoundingClientRect();
+  peek.style.left = `${side.right + 8}px`;
+  peek.style.top = `${Math.max(56, Math.min(r.top - 20, innerHeight - 520))}px`;
+  renderComponentPreview(peek.querySelector('.ed-peek-box'), m);
+}
+$('#peek').addEventListener('click', async (e) => {
+  const name = $('#peek').dataset.name;
+  const m = state.registry.find((x) => x.name === name);
+  if (e.target.closest('[data-peek-close]')) $('#peek').hidden = true;
+  else if (e.target.closest('[data-peek-insert]') && m && state.tab) { const indent = indentAt(ed.get(), ed.cursor()); ed.insert(reindent(exampleFor(m), '', indent) + (state.tab.mode === 'json' ? ',\n' : '\n') + indent); }
+  else if (e.target.closest('[data-peek-copy]') && m) { try { await navigator.clipboard.writeText(exampleFor(m)); status('Code copié.', 'ok'); } catch { status('Copie impossible.', 'warn'); } }
+});
+addEventListener('mousedown', (e) => { if (!$('#peek').hidden && !e.target.closest('#peek, [data-peek]')) $('#peek').hidden = true; });
+
+/* Sélecteur de composants : « + avant / dedans / après » à un endroit précis */
+const WHERE = { before: 'avant', inside: 'à la fin de', after: 'après' };
+let pick = null;
+function openPicker(node, where) {
+  if (!node || state.tab?.mode !== 'html') return;
+  pick = { start: node.start, where, items: [], index: 0 };
+  $('#pick-title').textContent = `Ajouter ${WHERE[where]} <${node.tag}>`;
+  $('#pick-filter').value = '';
+  renderPicker();
+  $('#dlg-pick').showModal();
+  $('#pick-filter').focus();
+}
+function renderPicker() {
+  const q = $('#pick-filter').value.trim().toLowerCase();
+  pick.items = state.registry.filter((m) => m.example && !HIDDEN.has(m.name) && (!q || m.name.includes(q) || (m.description || '').toLowerCase().includes(q)));
+  pick.index = Math.min(pick.index, Math.max(0, pick.items.length - 1));
+  $('#pick-list').innerHTML = pick.items.map((m, i) => `<li><button type="button" data-pick="${i}" class="${i === pick.index ? 'is-active' : ''}">&lt;${esc(m.name)}&gt;<small>${esc(m.description)}</small></button></li>`).join('')
+    || '<li class="ed-muted">Aucun composant.</li>';
+  schedulePickPreview();
+}
+let pickTimer = null;
+function schedulePickPreview() {
+  clearTimeout(pickTimer);
+  pickTimer = setTimeout(() => renderComponentPreview($('#pick-preview'), pick?.items[pick.index]), 150);
+}
+function choosePick(i) {
+  const m = pick?.items[i];
+  if (!m) return;
+  $('#dlg-pick').close();
+  placeBlock(m.example, nodeByStart(treeOf(ed.get()), pick.start), pick.where);
+}
+$('#pick-filter').addEventListener('input', () => { pick.index = 0; renderPicker(); });
+$('#pick-filter').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    pick.index = Math.max(0, Math.min(pick.items.length - 1, pick.index + (e.key === 'ArrowDown' ? 1 : -1)));
+    $('#pick-list').querySelectorAll('[data-pick]').forEach((b, i) => b.classList.toggle('is-active', i === pick.index));
+    $('#pick-list .is-active')?.scrollIntoView({ block: 'nearest' });
+    schedulePickPreview();
+  } else if (e.key === 'Enter') { e.preventDefault(); choosePick(pick.index); }
+});
+$('#pick-list').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) choosePick(Number(b.dataset.pick)); });
+$('#pick-list').addEventListener('mouseover', (e) => {
+  const b = e.target.closest('[data-pick]');
+  if (!b || Number(b.dataset.pick) === pick.index) return;
+  pick.index = Number(b.dataset.pick);
+  $('#pick-list').querySelectorAll('[data-pick]').forEach((x, i) => x.classList.toggle('is-active', i === pick.index));
+  schedulePickPreview();
+});
+
+/* ------------------------------------------------------------------------- */
+/* Panneaux : redimensionner, masquer, afficher (mémorisé)                    */
+/* ------------------------------------------------------------------------- */
+const LAYOUT_KEY = 'wf-edit-layout';
+const layout = { side: 250, ratio: 0.5, hidden: { side: false, code: false, preview: false }, ...(store.get(LAYOUT_KEY) || {}) };
+function applyLayout() {
+  const b = document.body.style, h = layout.hidden;
+  if (h.code && h.preview) h.preview = false; // au moins une zone de travail
+  b.setProperty('--side-w', h.side ? '0px' : `${layout.side}px`);
+  b.setProperty('--g1', h.side ? '0px' : '5px');
+  // Zone seule : 1fr (une somme de fractions inférieure à 1 ne remplirait pas la largeur)
+  b.setProperty('--code-fr', h.code ? '0fr' : h.preview ? '1fr' : `${layout.ratio}fr`);
+  b.setProperty('--prev-fr', h.preview ? '0fr' : h.code ? '1fr' : `${1 - layout.ratio}fr`);
+  b.setProperty('--g2', h.code || h.preview ? '0px' : '5px');
+  for (const k of ['side', 'code', 'preview']) {
+    document.body.classList.toggle(`no-${k}`, !!h[k]);
+    document.querySelector(`[data-panel="${k}"]`)?.classList.toggle('is-active', !h[k]);
+  }
+  store.set(LAYOUT_KEY, layout);
+}
+document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => { layout.hidden[b.dataset.panel] = !layout.hidden[b.dataset.panel]; applyLayout(); }));
+function dragGutter(id, onMove) {
+  const g = $(id);
+  g.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    document.body.classList.add('is-resizing');
+    const move = (ev) => onMove(ev);
+    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); document.body.classList.remove('is-resizing'); applyLayout(); };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', up);
+  });
+  g.addEventListener('dblclick', () => { Object.assign(layout, { side: 250, ratio: 0.5 }); applyLayout(); });
+}
+dragGutter('#g1', (e) => { layout.side = Math.max(170, Math.min(560, e.clientX)); applyLayout(); });
+dragGutter('#g2', (e) => {
+  const code = $('.ed-code').getBoundingClientRect(), prev = $('.ed-preview').getBoundingClientRect();
+  layout.ratio = Math.max(0.15, Math.min(0.85, (e.clientX - code.left) / (prev.right - code.left)));
+  applyLayout();
+});
+applyLayout();
 
 /** Exemple HTML → nœuds du format JSON de wf ({ "card": { attributs, content, slots } }). */
 function htmlToNodes(htmlText) {
@@ -937,6 +1235,8 @@ addEventListener('keydown', (e) => {
   else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#search').focus(); }
   else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette-filter').focus(); }
   else if (e.key === 'F8') { e.preventDefault(); ed.nextProblem(); }
+  else if (mod && !e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); layout.hidden.side = !layout.hidden.side; applyLayout(); }
+  else if (e.key === 'Escape' && !$('#peek').hidden) $('#peek').hidden = true;
 });
 addEventListener('beforeunload', (e) => { if (state.tabs.some(isDirty)) { e.preventDefault(); e.returnValue = ''; } });
 

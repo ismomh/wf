@@ -14,6 +14,11 @@
     <strong class="ed-brand">wf <span>edit</span></strong>
     <span class="ed-project" id="project"></span>
     <span class="ed-spacer"></span>
+    <span class="ed-panels" role="group" aria-label="Panneaux">
+      <button type="button" data-panel="side" title="Panneau latéral : fichiers, propriétés, composants (Ctrl+B)">☰ Panneau</button>
+      <button type="button" data-panel="code" title="Afficher / masquer le code">Code</button>
+      <button type="button" data-panel="preview" title="Afficher / masquer l'aperçu">Aperçu</button>
+    </span>
     <button type="button" id="btn-new" title="Nouvel écran">+ Nouvel écran</button>
     <button type="button" id="btn-save" class="ed-primary" title="Enregistrer (Ctrl+S)" disabled>Enregistrer</button>
   </header>
@@ -35,11 +40,15 @@
     </section>
   </aside>
 
+  <div class="ed-gutter" id="g1" title="Glisser pour redimensionner (double-clic : taille par défaut)"></div>
+
   <main class="ed-code">
     <nav class="ed-tabs" id="tabs" aria-label="Fichiers ouverts"></nav>
     <div class="ed-banner" id="banner" hidden></div>
     <div id="editor" class="ed-editor"></div>
   </main>
+
+  <div class="ed-gutter" id="g2" title="Glisser pour redimensionner (double-clic : taille par défaut)"></div>
 
   <section class="ed-preview">
     <div class="ed-preview-bar">
@@ -86,6 +95,18 @@
         <button value="ok" class="ed-primary">Créer</button>
       </menu>
     </form>
+  </dialog>
+
+  <div id="peek" class="ed-peek" hidden></div>
+
+  <dialog id="dlg-pick" class="ed-pick-dlg">
+    <h2 id="pick-title">Ajouter un composant</h2>
+    <input type="search" id="pick-filter" placeholder="Filtrer… (↑ ↓ pour choisir, Entrée pour ajouter)" aria-label="Filtrer les composants">
+    <div class="ed-pick">
+      <ul id="pick-list"></ul>
+      <div id="pick-preview" class="ed-peek-box"></div>
+    </div>
+    <menu><button type="button" onclick="this.closest('dialog').close()">Annuler</button></menu>
   </dialog>
 
   <dialog id="dlg-share">
