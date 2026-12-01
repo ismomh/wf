@@ -626,6 +626,7 @@ frame.addEventListener('load', async () => {
   else status(`Aperçu à jour · ${new Date().toLocaleTimeString('fr-FR')} · éditeur : ${ed.kind}`, 'ok');
   state.guides = !!store.get('wf-edit-guides');
   applyGuides();
+  applyNotes();
   highlight(state.selected, 'sel');
   renderMulti();
 });
@@ -869,6 +870,26 @@ function applyGuides() {
   requestAnimationFrame(() => { highlight(state.selected, 'sel'); renderMulti(); });
 }
 $('#btn-guides').addEventListener('click', () => { state.guides = !state.guides; store.set('wf-edit-guides', state.guides); applyGuides(); });
+
+/* Notes : même préférence que la case « Notes » de <wf-toolbar> (localStorage « wf-hide-notes », même origine que l'aperçu). */
+const notesHidden = () => { try { return localStorage.getItem('wf-hide-notes') === '1'; } catch { return false; } };
+function applyNotes() {
+  const hide = notesHidden();
+  $('#btn-notes').classList.toggle('is-active', !hide);
+  $('#btn-notes').setAttribute('aria-pressed', String(!hide));
+  const d = frame.contentDocument;
+  if (!d?.documentElement) return;
+  d.documentElement.classList.toggle('wf-hide-notes', hide);
+  for (const box of d.querySelectorAll('wf-toolbar input[type=checkbox]')) box.checked = !hide;
+  requestAnimationFrame(() => { highlight(state.selected, 'sel'); renderMulti(); });
+}
+$('#btn-notes').addEventListener('click', () => {
+  const hide = !notesHidden();
+  try { localStorage.setItem('wf-hide-notes', hide ? '1' : '0'); } catch { /* stockage indisponible */ }
+  applyNotes();
+});
+// Case « Notes » cochée dans l'aperçu (wf-toolbar) : le bouton suit
+addEventListener('storage', (e) => { if (e.key === 'wf-hide-notes') applyNotes(); });
 
 /* ------------------------------------------------------------------------- */
 /* Placement : avant, dedans (conteneurs), après                              */
