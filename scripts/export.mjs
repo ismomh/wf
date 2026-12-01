@@ -11,7 +11,7 @@
 import { parseArgs } from 'node:util';
 import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { serve, launch } from './server.mjs';
+import { serve, launchOrExit } from './server.mjs';
 
 const HELP = `wf export — exporte des wireframes en PNG / PDF
 
@@ -131,7 +131,7 @@ for (const arg of positionals) {
 
 // --- Export ------------------------------------------------------------------
 const server = serve(ROOT);
-const browser = await launch();
+const browser = await launchOrExit();
 let warnings = 0;
 let count = 0;
 const pageUrl = (page) => page.url || server.base + encodeURI(page.file);

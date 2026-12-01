@@ -68,18 +68,38 @@ export function serve(root, { port = 0, host, livereload = false, handler } = {}
 }
 
 /**
- * Lance Chromium. Variables d'environnement :
- * PW_CHANNEL=chrome (Chrome installé) ou PW_EXECUTABLE_PATH=/chemin/vers/chromium ;
- * sinon le navigateur de Playwright (`npx playwright install chromium` une fois).
+ * Lance un navigateur Chromium. Ordre d'essai :
+ * 1. PW_EXECUTABLE_PATH=/chemin/vers/chromium ou PW_CHANNEL=chrome|msedge s'ils sont définis ;
+ * 2. le Chromium téléchargé par Playwright (`npx playwright install chromium`) ;
+ * 3. Google Chrome, puis Microsoft Edge, s'ils sont installés sur la machine.
+ * En cas d'échec, l'erreur explique quoi installer (code « WF_NO_BROWSER »).
  */
 export async function launch() {
   let chromium;
   try { ({ chromium } = await import('playwright')); } catch {
-    console.error('✗ Playwright est nécessaire pour cette commande : npm install playwright (puis npx playwright install chromium).');
+    throw Object.assign(new Error('Playwright est introuvable : réinstallez wf (npm install -g github:ismomh/wf) ou lancez npm install playwright dans le projet.'), { code: 'WF_NO_BROWSER' });
+  }
+  if (process.env.PW_EXECUTABLE_PATH || process.env.PW_CHANNEL) {
+    const opts = {};
+    if (process.env.PW_CHANNEL) opts.channel = process.env.PW_CHANNEL;
+    if (process.env.PW_EXECUTABLE_PATH) opts.executablePath = process.env.PW_EXECUTABLE_PATH;
+    try { return await chromium.launch(opts); } catch (e) {
+      throw Object.assign(new Error(`Impossible de lancer le navigateur indiqué par ${process.env.PW_EXECUTABLE_PATH ? 'PW_EXECUTABLE_PATH' : 'PW_CHANNEL'} : ${String(e.message).split('\n')[0]}`), { code: 'WF_NO_BROWSER' });
+    }
+  }
+  const errors = [];
+  for (const opts of [{}, { channel: 'chrome' }, { channel: 'msedge' }]) {
+    try { return await chromium.launch(opts); } catch (e) { errors.push(`${opts.channel || 'chromium de Playwright'} : ${String(e.message).split('\n')[0]}`); }
+  }
+  throw Object.assign(new Error('Aucun navigateur trouvé pour l\'export. Installez Google Chrome, ou téléchargez le Chromium de Playwright : npx playwright install chromium'
+    + ` (essais : ${errors.join(' ; ')})`), { code: 'WF_NO_BROWSER' });
+}
+
+/** Lance le navigateur ou quitte avec un message clair (commandes en ligne). */
+export async function launchOrExit() {
+  try { return await launch(); } catch (e) {
+    console.error(`✗ ${e.code === 'WF_NO_BROWSER' ? e.message.replace(/ \(essais : .*$/, '') : e.message}`);
+    if (e.code === 'WF_NO_BROWSER' && /essais/.test(e.message)) console.error(`  ${e.message.match(/\(essais : (.*)\)$/)?.[1] || ''}`);
     process.exit(2);
   }
-  const opts = {};
-  if (process.env.PW_CHANNEL) opts.channel = process.env.PW_CHANNEL;
-  if (process.env.PW_EXECUTABLE_PATH) opts.executablePath = process.env.PW_EXECUTABLE_PATH;
-  return chromium.launch(opts);
 }
