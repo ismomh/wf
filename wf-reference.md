@@ -281,7 +281,7 @@ Colonne optionnelle dans wf-columns, avec titre et étendue.
 | Attribut | Description |
 |---|---|
 | `title` | Titre de la colonne |
-| `span` | Nombre de colonnes occupées |
+| `span` | Nombre de colonnes occupées (limité au nombre de colonnes de la grille) |
 
 ```html
 <wf-columns cols="3">
