@@ -43,10 +43,18 @@ button:disabled { opacity: .5; cursor: default; }
 .ed-files li button { display: flex; gap: 6px; align-items: center; width: 100%; padding: 4px 8px; border: 0; border-radius: 5px; background: none; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86em; }
 .ed-files li button:hover { background: var(--bg); }
 .ed-files li button.is-active { background: #e8efff; color: var(--accent); font-weight: 600; }
-.ed-files .ed-dir { margin: 8px 0 2px; padding: 0 8px; color: var(--muted); font-size: .78em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.ed-files .ed-dir:first-child { margin-top: 0; }
+/* Arborescence : indentation par profondeur, dossiers repliables, cible de dépôt */
+.ed-files li > button[data-path] { padding-left: calc(22px + var(--depth, 0) * 14px) !important; }
+.ed-files li > button[data-toggle] { padding-left: calc(6px + var(--depth, 0) * 14px) !important; color: var(--muted); font-weight: 600; }
+.ed-files .ed-caret { display: inline-block; width: 10px; font-size: .85em; }
+.ed-files li[draggable] { cursor: grab; }
+.ed-files li.is-drop > button, #files-head.is-drop { outline: 2px dashed var(--accent); outline-offset: -2px; background: #e8efff; border-radius: 5px; }
+.ed-files li.ed-muted { padding: 4px 8px; font-size: .86em; }
+#files-head { display: flex; align-items: center; gap: 6px; }
+.ed-h2-actions { margin-left: auto; display: inline-flex; gap: 4px; }
+.ed-h2-actions button { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); font-size: 1em; letter-spacing: 0; text-transform: none; color: var(--fg); cursor: pointer; }
+.ed-h2-actions button:hover { border-color: var(--accent); color: var(--accent); }
 .ed-files .ed-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-files li button { padding-left: 14px; }
 .ed-files .ed-tag { margin-left: auto; padding: 0 6px; border-radius: 99px; background: var(--bg); color: var(--muted); font-family: system-ui, sans-serif; font-size: .8em; }
 .ed-palette-box { flex: 1; display: flex; flex-direction: column; min-height: 0; border-bottom: 0 !important; }
 .ed-palette-box input { width: 100%; padding: 5px 8px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; }
@@ -82,6 +90,7 @@ dialog { width: min(440px, calc(100vw - 32px)); padding: 20px; border: 1px solid
 dialog::backdrop { background: rgba(15, 23, 42, .35); }
 dialog h2 { margin: 0 0 12px; font-size: 1.1em; }
 dialog label { display: block; margin-bottom: 10px; font-weight: 600; font-size: .92em; }
+dialog label[hidden] { display: none; }
 dialog input, dialog select { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-weight: 400; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 0; padding: 0; }
 

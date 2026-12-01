@@ -127,16 +127,45 @@ function treeOf(text) {
 /* ========================================================================= */
 /* Fichiers et onglets                                                        */
 /* ========================================================================= */
+/* Arborescence des fichiers : dossiers repliables (état mémorisé), dossiers vides visibles,
+   actions au survol, glisser-déposer d'un fichier ou d'un dossier sur un dossier pour le déplacer. */
+const parentOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+const baseOf = (p) => p.slice(p.lastIndexOf('/') + 1);
+state.dirs = [];
+state.collapsed = new Set(store.get('wf-edit-collapsed') || []);
+
+function fileTree() {
+  const root = { path: '', dirs: new Map(), files: [] };
+  const dirNode = (path) => {
+    if (!path) return root;
+    const parent = dirNode(parentOf(path)), name = baseOf(path);
+    if (!parent.dirs.has(name)) parent.dirs.set(name, { path, dirs: new Map(), files: [] });
+    return parent.dirs.get(name);
+  };
+  for (const d of state.dirs) dirNode(d);
+  for (const f of state.files) dirNode(parentOf(f.path)).files.push(f);
+  return root;
+}
+
 function renderFiles() {
-  let dir = null;
-  $('#files').innerHTML = state.files.map((f) => {
-    const d = dirOf(f.path), name = f.path.slice(d.length);
-    const head = d !== dir ? `<li class="ed-dir">${esc(d || './')}</li>` : '';
-    dir = d;
-    return `${head}<li><button type="button" data-path="${esc(f.path)}" title="${esc(f.path)}" class="${f.path === state.tab?.path ? 'is-active' : ''}">`
-      + `<span class="ed-name">${esc(name)}</span>${f.generated ? '<span class="ed-tag" title="Généré depuis un JSON">généré</span>' : isApp(f.path) ? '<span class="ed-tag">app</span>' : ''}</button>`
-      + `<span class="ed-file-actions"><button type="button" data-rename="${esc(f.path)}" title="Renommer">✎</button><button type="button" data-delete="${esc(f.path)}" title="Supprimer">🗑</button></span></li>`;
-  }).join('');
+  const out = [];
+  const walkDir = (node, depth) => {
+    for (const d of [...node.dirs.values()].sort((a, b) => a.path.localeCompare(b.path))) {
+      const open = !state.collapsed.has(d.path);
+      out.push(`<li class="ed-dir" style="--depth:${depth}" draggable="true" data-drag="${esc(d.path)}" data-drag-dir="1" data-dir="${esc(d.path)}">`
+        + `<button type="button" data-toggle="${esc(d.path)}" title="${esc(d.path)}/" aria-expanded="${open}"><span class="ed-caret">${open ? '▾' : '▸'}</span><span class="ed-name">${esc(baseOf(d.path))}/</span></button>`
+        + `<span class="ed-file-actions"><button type="button" data-new-file="${esc(d.path)}" title="Nouveau fichier dans ce dossier">+</button><button type="button" data-new-dir="${esc(d.path)}" title="Nouveau sous-dossier">📁+</button>`
+        + `<button type="button" data-rename-dir="${esc(d.path)}" title="Renommer ou déplacer le dossier">✎</button><button type="button" data-delete-dir="${esc(d.path)}" title="Supprimer le dossier">🗑</button></span></li>`);
+      if (open) walkDir(d, depth + 1);
+    }
+    for (const f of node.files) {
+      out.push(`<li style="--depth:${depth}" draggable="true" data-drag="${esc(f.path)}"><button type="button" data-path="${esc(f.path)}" title="${esc(f.path)}" class="${f.path === state.tab?.path ? 'is-active' : ''}">`
+        + `<span class="ed-name">${esc(baseOf(f.path))}</span>${f.generated ? '<span class="ed-tag" title="Généré depuis un JSON">généré</span>' : isApp(f.path) ? '<span class="ed-tag">app</span>' : ''}</button>`
+        + `<span class="ed-file-actions"><button type="button" data-rename="${esc(f.path)}" title="Renommer ou déplacer">✎</button><button type="button" data-delete="${esc(f.path)}" title="Supprimer">🗑</button></span></li>`);
+    }
+  };
+  walkDir(fileTree(), 0);
+  $('#files').innerHTML = out.join('') || '<li class="ed-muted">Aucun fichier modifiable.</li>';
 }
 
 /** Pages proposées dans l'inspecteur (href, src), en chemins relatifs au fichier ouvert. */
@@ -151,7 +180,7 @@ function renderPageList() {
 
 async function refreshFiles() {
   const info = await api('info');
-  Object.assign(state, { files: info.files, project: info.project, version: info.version });
+  Object.assign(state, { files: info.files, dirs: info.dirs || [], project: info.project, version: info.version });
   $('#project').textContent = `${info.project} · wf ${info.version}`;
   renderFiles();
   renderPageList();
@@ -303,32 +332,142 @@ setInterval(() => { if (state.autosave) state.tabs.filter(isDirty).forEach((t) =
 renderAutosave();
 
 /* Renommer / supprimer / ouvrir */
+/** Met à jour les onglets ouverts (et brouillons) après un renommage / déplacement de fichier ou de dossier. */
+function retargetTabs(from, to, isDir) {
+  const map = (p) => (p === from ? to : isDir && p.startsWith(`${from}/`) ? to + p.slice(from.length) : null);
+  for (const t of state.tabs) {
+    const np = map(t.path);
+    if (np) { store.del(draftKey(t.path)); t.path = np; }
+  }
+  if (state.lastPage && map(state.lastPage)) state.lastPage = map(state.lastPage);
+  if (isDir) state.collapsed = new Set([...state.collapsed].map((d) => map(d) || d));
+}
+
+/** Renomme ou déplace un fichier / dossier, puis signale les liens qui mentionnaient l'ancien nom. */
+async function movePath(from, to, isDir) {
+  to = to.replace(/^\/+|\/+$/g, '');
+  if (!to || to === from) return;
+  if (isDir && (to === from || to.startsWith(`${from}/`))) { status('Impossible de déplacer un dossier dans lui-même.', 'warn'); return; }
+  try {
+    await api(`rename?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${isDir ? '&dir=1' : ''}`, { method: 'POST' });
+  } catch (err) { status(`Déplacement impossible : ${err.message}`, 'error'); return; }
+  retargetTabs(from, to, isDir);
+  await refreshFiles();
+  renderTabs();
+  status(`${isDir ? 'Dossier déplacé' : 'Déplacé'} : ${from} → ${to}`, 'ok');
+  // Liens à vérifier : mentions de l'ancien nom dans les autres fichiers
+  const name = baseOf(from);
+  if (!isDir && !/\.(html|css|js|json|ya?ml)$/i.test(name)) return;
+  try {
+    const { results } = await api(`search?q=${encodeURIComponent(name)}`);
+    const inside = (p) => (isDir ? p.startsWith(`${to}/`) : p === to);
+    const hits = results.filter((r) => !inside(r.path));
+    const depthChanged = parentOf(from).split('/').length !== parentOf(to).split('/').length || !parentOf(from) !== !parentOf(to);
+    const own = depthChanged && (isDir || /\.html$/i.test(to)) ? ' Les liens relatifs du contenu déplacé (wf.css, wf.js, imports) peuvent aussi devoir être ajustés.' : '';
+    if (hits.length) {
+      const files = new Set(hits.map((r) => r.path)).size;
+      setBanner(`${hits.length} mention(s) de « ${name} » dans ${files} fichier(s) : vérifiez les liens qui pointaient vers l'ancien chemin.${own}`, [
+        ['Voir', () => { $('#search').value = name; $('#search').dispatchEvent(new Event('input')); $('#search').focus(); }],
+        ['Masquer', () => setBanner('')],
+      ]);
+    } else if (own) setBanner(own.trim(), [['Masquer', () => setBanner('')]]);
+  } catch { /* recherche indisponible : sans conséquence */ }
+}
+
+async function newFolder(parent = '') {
+  const name = prompt(`Nom du nouveau dossier${parent ? ` dans ${parent}/` : ' (à la racine)'} :`, '');
+  if (!name?.trim()) return;
+  const path = parent ? `${parent}/${name.trim()}` : name.trim();
+  try {
+    await api(`mkdir?path=${encodeURIComponent(path)}`, { method: 'POST' });
+    for (let d = parent; d; d = parentOf(d)) state.collapsed.delete(d);
+    store.set('wf-edit-collapsed', [...state.collapsed]);
+    await refreshFiles();
+    status(`Dossier créé : ${path}/`, 'ok');
+  } catch (err) { status(`Création du dossier impossible : ${err.message}`, 'error'); }
+}
+
+async function deleteFolder(dir) {
+  const inside = state.files.filter((f) => f.path.startsWith(`${dir}/`));
+  const sub = state.dirs.filter((d) => d.startsWith(`${dir}/`)).length;
+  const what = inside.length ? `ses ${inside.length} fichier(s)${sub ? ` et ${sub} sous-dossier(s)` : ''}` : sub ? `ses ${sub} sous-dossier(s) vide(s)` : 'ce dossier vide';
+  if (!confirm(`Supprimer définitivement le dossier ${dir}/ et ${what} ?\nLes fichiers non modifiables par l'éditeur (images…) seront aussi supprimés.`)) return;
+  try {
+    const r = await api(`dir?path=${encodeURIComponent(dir)}`, { method: 'DELETE' });
+    for (const t of state.tabs.filter((x) => x.path.startsWith(`${dir}/`))) { t.saved = textOf(t); closeTab(t.path); }
+    if (state.lastPage?.startsWith(`${dir}/`)) state.lastPage = null;
+    await refreshFiles();
+    status(`Dossier supprimé : ${dir}/ (${r.files} fichier(s))`, 'ok');
+  } catch (err) { status(`Suppression impossible : ${err.message}`, 'error'); }
+}
+
 $('#files').addEventListener('click', async (e) => {
-  const ren = e.target.closest('[data-rename]'), del = e.target.closest('[data-delete]'), open = e.target.closest('[data-path]');
-  if (ren) {
-    const from = ren.dataset.rename;
-    const to = prompt('Nouveau chemin :', from);
-    if (!to || to === from) return;
+  const q = (a) => e.target.closest(`[${a}]`)?.getAttribute(a);
+  let v;
+  if ((v = q('data-new-file')) != null) openNewFile({ dir: v });
+  else if ((v = q('data-new-dir')) != null) newFolder(v);
+  else if ((v = q('data-rename-dir')) != null) {
+    const to = prompt('Nouveau chemin du dossier :', v);
+    if (to) movePath(v, to, true);
+  } else if ((v = q('data-delete-dir')) != null) deleteFolder(v);
+  else if ((v = q('data-toggle')) != null) {
+    if (state.collapsed.has(v)) state.collapsed.delete(v); else state.collapsed.add(v);
+    store.set('wf-edit-collapsed', [...state.collapsed]);
+    renderFiles();
+  } else if ((v = q('data-rename')) != null) {
+    const to = prompt('Nouveau chemin (un dossier inexistant est créé) :', v);
+    if (to) movePath(v, to, false);
+  } else if ((v = q('data-delete')) != null) {
+    if (!confirm(`Supprimer définitivement ${v} ?`)) return;
     try {
-      await api(`rename?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { method: 'POST' });
-      const tab = state.tabs.find((t) => t.path === from);
-      if (tab) { tab.path = to; store.del(draftKey(from)); }
+      await api(`file?path=${encodeURIComponent(v)}`, { method: 'DELETE' });
+      const tab = state.tabs.find((t) => t.path === v);
+      if (tab) { tab.saved = textOf(tab); closeTab(v); }
       await refreshFiles();
-      renderTabs();
-      status(`Renommé : ${from} → ${to} (pensez aux liens qui pointaient vers l'ancien nom).`, 'ok');
-    } catch (err) { status(`Renommage impossible : ${err.message}`, 'error'); }
-  } else if (del) {
-    const path = del.dataset.delete;
-    if (!confirm(`Supprimer définitivement ${path} ?`)) return;
-    try {
-      await api(`file?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
-      const tab = state.tabs.find((t) => t.path === path);
-      if (tab) { tab.saved = textOf(tab); closeTab(path); }
-      await refreshFiles();
-      status(`Supprimé : ${path}`, 'ok');
+      status(`Supprimé : ${v}`, 'ok');
     } catch (err) { status(`Suppression impossible : ${err.message}`, 'error'); }
-  } else if (open) openFile(open.dataset.path);
+  } else if ((v = q('data-path')) != null) openFile(v);
 });
+
+// Glisser-déposer dans l'arborescence : sur un dossier = dedans ; sur un fichier = dans son dossier ;
+// sur l'en-tête « Fichiers » ou le vide de la liste = à la racine.
+const DRAG_TYPE = 'application/x-wf-path';
+let dragged = null;
+const dropDir = (e) => {
+  const li = e.target.closest('#files li');
+  if (!li) return '';
+  return li.dataset.dir ?? parentOf(li.dataset.drag || '');
+};
+const clearDrop = () => document.querySelectorAll('.is-drop').forEach((x) => x.classList.remove('is-drop'));
+$('#files').addEventListener('dragstart', (e) => {
+  const li = e.target.closest('li[data-drag]');
+  if (!li) return;
+  dragged = { path: li.dataset.drag, dir: !!li.dataset.dragDir };
+  e.dataTransfer.setData(DRAG_TYPE, dragged.path);
+  e.dataTransfer.effectAllowed = 'move';
+});
+$('#files').addEventListener('dragend', () => { dragged = null; clearDrop(); });
+for (const zone of [$('#files'), $('#files-head')]) {
+  zone.addEventListener('dragover', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearDrop();
+    const d = zone.id === 'files-head' ? '' : dropDir(e);
+    (d ? $('#files').querySelector(`li[data-dir="${CSS.escape(d)}"]`) : $('#files-head'))?.classList.add('is-drop');
+  });
+  zone.addEventListener('dragleave', (e) => { if (!zone.contains(e.relatedTarget)) clearDrop(); });
+  zone.addEventListener('drop', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    clearDrop();
+    const target = zone.id === 'files-head' ? '' : dropDir(e);
+    const { path, dir } = dragged;
+    dragged = null;
+    if (parentOf(path) === target) return;
+    movePath(path, target ? `${target}/${baseOf(path)}` : baseOf(path), dir);
+  });
+}
 
 $('#tabs').addEventListener('click', (e) => {
   const close = e.target.closest('[data-close]');
@@ -1364,14 +1503,70 @@ $('#dlg-new').addEventListener('close', async () => {
   try { await createScreen(f.title.value.trim(), f.file.value.trim(), f.template.value); } catch (e) { status(`Création impossible : ${e.message}`, 'error'); }
 });
 
+/* Nouveau fichier : page, fragment, CSS, JS, application JSON / YAML, Markdown, dans le dossier choisi. */
+const FILE_KINDS = {
+  page: { ext: '.html', name: 'nouvelle-page' },
+  fragment: { ext: '.html', name: 'composants', hint: 'À charger dans les pages avec <wf-import src="…">.',
+    content: () => `<!--\n  Composites du projet : à importer avec <wf-import src="composants.html"></wf-import>.\n  Un gabarit, des {{paramètres}} et des <wf-slot>.\n-->\n\n<wf-define name="app-encart" params="titre" description="Encart titré.">\n  <template>\n    <wf-card title="{{titre}}">\n      <wf-slot></wf-slot>\n    </wf-card>\n  </template>\n</wf-define>\n` },
+  css: { ext: '.css', name: 'theme', hint: 'À référencer avec <link rel="stylesheet"> après wf.css.',
+    content: () => `/* Styles du projet : redéfinir les variables --wf-* (voir lib/wf.css). */\n:root {\n  /* --wf-accent: #2563eb; */\n}\n` },
+  js: { ext: '.js', name: 'app', hint: 'À charger avec <script defer> après wf.js.',
+    content: () => `// Composants du projet : WF.define('app-xxx', { description, attrs, example, render }).\nWF.define('app-exemple', {\n  description: 'Exemple de composant de projet.',\n  attrs: { label: 'Libellé' },\n  example: '<app-exemple label="Bonjour"></app-exemple>',\n  render: (el) => \`<wf-card title="\${WF.esc(el.attr('label', 'Exemple'))}">\${el.content}</wf-card>\`,\n});\n` },
+  json: { ext: '.json', name: 'app', hint: 'Application décrite en JSON : Ctrl+S génère les pages.',
+    content: () => `${JSON.stringify({ app: { name: 'Mon application', lib: 'cdn', theme: 'sketch' }, screens: [{ file: 'index.html', title: 'Accueil', icon: 'home', content: [{ heading: { title: 'Accueil' } }] }] }, null, 2)}\n` },
+  yaml: { ext: '.yaml', name: 'app', hint: 'Application décrite en YAML : Ctrl+S génère les pages.',
+    content: () => `app:\n  name: Mon application\n  lib: cdn\n  theme: sketch\nscreens:\n  - file: index.html\n    title: Accueil\n    icon: home\n    content:\n      - heading: { title: Accueil }\n` },
+  md: { ext: '.md', name: 'notes', content: () => '# Notes\n\n' },
+};
+
+function openNewFile({ dir = null, kind = 'page' } = {}) {
+  const f = $('#form-file');
+  f.reset();
+  const cur = dir ?? (state.tab ? parentOf(state.tab.path) : '');
+  f.dir.innerHTML = ['', ...state.dirs].map((d) => `<option value="${esc(d)}"${d === cur ? ' selected' : ''}>${esc(d ? `${d}/` : './ (racine)')}</option>`).join('');
+  f.kind.value = kind;
+  delete f.name.dataset.touched;
+  syncNewFile();
+  $('#dlg-file').showModal();
+}
+function syncNewFile() {
+  const f = $('#form-file'), k = FILE_KINDS[f.kind.value];
+  for (const el of f.querySelectorAll('.ed-page-only')) el.hidden = f.kind.value !== 'page';
+  f.title.required = f.kind.value === 'page';
+  if (!f.name.dataset.touched) f.name.value = `${f.kind.value === 'page' && f.title.value.trim() ? slug(f.title.value) : k.name}${k.ext}`;
+  $('#file-hint').textContent = f.kind.value === 'page' ? 'La page reprend l\'en-tête et le layout d\'une page du même dossier, sinon un modèle par défaut (CDN).' : k.hint || '';
+}
+$('#btn-new-file').addEventListener('click', (e) => { e.stopPropagation(); openNewFile(); });
+$('#btn-new-dir').addEventListener('click', (e) => { e.stopPropagation(); newFolder(''); });
+$('#form-file').kind.addEventListener('change', syncNewFile);
+$('#form-file').title.addEventListener('input', syncNewFile);
+$('#form-file').name.addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
+$('#dlg-file').addEventListener('close', async () => {
+  if ($('#dlg-file').returnValue !== 'ok') return;
+  const f = $('#form-file'), k = FILE_KINDS[f.kind.value], dir = f.dir.value;
+  let name = f.name.value.trim().replace(/^\/+/, '');
+  if (!/^[\w\- ./]+$/.test(name) || name.includes('..')) { status(`Nom de fichier invalide : ${name}`, 'error'); return; }
+  if (!/\.[a-z]+$/i.test(name)) name += k.ext;
+  try {
+    if (f.kind.value === 'page') { await createScreen(f.title.value.trim() || name.replace(/\.html$/, ''), name, f.template.value, dir); return; }
+    const path = dir ? `${dir}/${name}` : name;
+    if (state.files.some((x) => x.path === path) && !confirm(`${path} existe déjà : le remplacer ?`)) return;
+    state.savedAt.set(path, Date.now());
+    await api(`file?path=${encodeURIComponent(path)}`, { method: 'PUT', body: k.content() });
+    await refreshFiles();
+    await openFile(path);
+    status(`Fichier créé : ${path}`, 'ok');
+  } catch (err) { status(`Création impossible : ${err.message}`, 'error'); }
+});
+
 function referencePage() {
   if (state.tab?.mode === 'html' && isPage(ed.get())) return state.tab.path;
   return state.lastPage || state.files.find((x) => x.page && !x.generated)?.path || state.files.find((x) => x.page)?.path || null;
 }
 
-async function createScreen(title, file, tpl) {
+async function createScreen(title, file, tpl, dir = null) {
   const content = TEMPLATES[tpl](esc(title));
-  if (state.tab?.mode === 'json' && isApp(state.tab.path)) { // ajout au JSON ouvert
+  if (dir === null && state.tab?.mode === 'json' && isApp(state.tab.path)) { // ajout au JSON ouvert
     const spec = JSON.parse(ed.get());
     (spec.screens ||= []).push({ file, title, icon: 'file', content: htmlToNodes(content) });
     ed.setText(`${JSON.stringify(spec, null, 2)}\n`);
@@ -1380,8 +1575,10 @@ async function createScreen(title, file, tpl) {
     status(`Écran « ${title} » ajouté au JSON : Ctrl+S pour générer la page.`, 'ok');
     return;
   }
-  const refPath = referencePage();
-  const target = refPath ? dirOf(refPath) + file : file;
+  // Page de référence (en-tête, imports, layout) : dans le dossier imposé s'il y en a une, sinon modèle CDN
+  const inDir = dir === null ? null : state.files.filter((x) => x.page && dirOf(x.path) === (dir ? `${dir}/` : ''));
+  const refPath = dir === null ? referencePage() : (inDir.find((x) => !x.generated) || inDir[0])?.path || null;
+  const target = dir !== null ? (dir ? `${dir}/${file}` : file) : refPath ? dirOf(refPath) + file : file;
   if (state.files.some((x) => x.path === target) && !confirm(`${target} existe déjà : le remplacer ?`)) return;
   let page;
   if (refPath) {
@@ -1394,8 +1591,11 @@ async function createScreen(title, file, tpl) {
     const inner = content.split('\n').map((l) => `    ${l}`).join('\n');
     page = `${head}\n${imports ? `${imports}\n\n` : ''}${shell ? `  <${shell[1]} active="${esc(title)}">\n${inner}\n  </${shell[1]}>` : inner.replace(/^ {2}/gm, '')}\n${toolbar ? `\n${toolbar}\n` : ''}</body>\n</html>\n`;
   } else {
+    // wf du projet s'il en contient une copie (lib/wf.js), sinon le CDN de la version en cours
+    const local = state.files.find((x) => /(^|\/)wf\.js$/.test(x.path) && state.files.some((y) => y.path === x.path.replace(/js$/, 'css')));
+    const lib = local ? relPath(dirOf(target), dirOf(local.path)) : `https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/`;
     page = `<!doctype html>\n<html lang="fr" data-wf-theme="sketch">\n<head>\n  <meta charset="utf-8">\n  <title>${esc(title)}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/wf.css">\n  <script src="https://cdn.jsdelivr.net/gh/ismomh/wf@${state.version}/lib/wf.js" defer></script>\n</head>\n<body>\n${content}\n\n<wf-toolbar></wf-toolbar>\n</body>\n</html>\n`;
+  <link rel="stylesheet" href="${lib}wf.css">\n  <script src="${lib}wf.js" defer></script>\n</head>\n<body>\n${content}\n\n<wf-toolbar></wf-toolbar>\n</body>\n</html>\n`;
   }
   state.savedAt.set(target, Date.now());
   await api(`file?path=${encodeURIComponent(target)}`, { method: 'PUT', body: page });
