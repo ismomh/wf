@@ -1575,6 +1575,29 @@
                 }
               ]
             },
+            "target": {
+              "description": "Cible du lien : _blank = nouvel onglet",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
             "disabled": {
               "description": "Désactivé",
               "anyOf": [
@@ -1657,6 +1680,7 @@
                   "ghost",
                   "icon",
                   "href",
+                  "target",
                   "disabled",
                   "block",
                   "opens",

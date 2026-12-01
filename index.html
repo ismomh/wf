@@ -15,13 +15,14 @@
   </style>
 </head>
 <body>
-  <wf-nav brand="wf" icon="edit" items="*Accueil|Démarrer@start.html|Catalogue@catalog.html|Écrans en JSON@generate.html|Export@export.html|Exemple@examples/reservation/index.html">
+  <wf-nav brand="wf" icon="edit" items="*Accueil|Démarrer@start.html|Catalogue@catalog.html|Écrans en JSON@generate.html|Export@export.html">
+    <wf-button ghost icon="arrow-right" href="examples/reservation/index.html" target="_blank">Exemple</wf-button>
     <wf-button ghost icon="share" href="https://github.com/ismomh/wf">GitHub</wf-button>
   </wf-nav>
 
   <wf-heading title="wf — wireframes en HTML"
               subtitle="Web Components en vanilla JS, light DOM, sans build. Deux thèmes : sketch et clean.">
-    <wf-button href="examples/reservation/index.html">Voir l'exemple</wf-button>
+    <wf-button href="examples/reservation/index.html" target="_blank">Voir l'exemple</wf-button>
     <wf-button primary icon="arrow-right" href="start.html">Démarrer</wf-button>
   </wf-heading>
 
