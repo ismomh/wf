@@ -736,6 +736,7 @@ function selectionChanged() {
     const text = ed.get();
     const node = nodeAt(treeOf(text), ed.cursor());
     if (node && node.start === state.selected && !$('#inspector').hidden) return;
+    if (!state.selectMode) return; // mode interaction : pas de sélection
     state.selected = node?.start ?? null;
     if (text === state.previewText) highlight(state.selected, 'sel');
     renderInspector(node);
@@ -746,6 +747,12 @@ $('#btn-select').addEventListener('click', (e) => {
   state.selectMode = !state.selectMode;
   e.currentTarget.classList.toggle('is-active', state.selectMode);
   highlight(null, 'hover');
+  if (!state.selectMode) { // mode interaction : on efface la sélection en cours (cadre, mini-barre, inspecteur)
+    state.selected = null;
+    highlight(null, 'sel');
+    try { overlay('tools').style.display = 'none'; } catch { /* aperçu sans wf */ }
+    renderInspector(null);
+  }
   status(state.selectMode ? 'Sélection : cliquez un composant dans l\'aperçu.' : 'Mode interaction : les clics agissent dans le prototype (modales, onglets…).');
 });
 

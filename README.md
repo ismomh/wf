@@ -98,7 +98,7 @@ wf edit --open        # http://localhost:3100/__wf/editor/
 ```
 
 **Édition visuelle**
-- **Sélection aperçu ↔ code** : un clic sur un composant dans l'aperçu sélectionne sa balise dans le code ; le composant sous le curseur est encadré dans l'aperçu. Le bouton « ⌖ Sélection » repasse en mode interaction pour tester les clics du prototype.
+- **Sélection aperçu ↔ code** : un clic sur un composant dans l'aperçu sélectionne sa balise dans le code ; le composant sous le curseur est encadré dans l'aperçu. Le bouton « ⌖ Sélection » repasse en mode interaction pour tester les clics du prototype (la sélection en cours est alors effacée).
 - **Inspecteur** : attributs du composant sélectionné avec leur description, cases à cocher pour les attributs présents, listes pour les variantes ; chaque modification réécrit la balise.
 - **Actions sur un bloc** : monter, descendre, dupliquer, supprimer, envelopper dans une carte, **annoter** (pastille numérotée + ligne dans `wf-specs`) ; au clavier dans l'aperçu : Alt+↑/↓, Ctrl+D, Suppr.
 - **Ajouter à un endroit précis** : au-dessus du composant sélectionné, une mini-barre propose « + avant », « + dedans » (pour les conteneurs : carte, colonne, onglet, layout…) et « + après » ; un sélecteur avec aperçu s'ouvre (filtre, ↑ ↓, Entrée). La même barre permet de **dupliquer** (⧉) ou supprimer (✕) le bloc, et « ↥ » sélectionne le bloc parent. Les mêmes actions sont dans l'inspecteur.
