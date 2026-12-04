@@ -230,6 +230,9 @@ textarea.wf-control { resize: vertical; min-height: 0; }
 .wf-row[data-align="center"] { justify-content: center; }
 .wf-row[data-align="end"] { justify-content: flex-end; }
 .wf-row[data-align="between"] { justify-content: space-between; }
+.wf-row[data-valign="start"] { align-items: flex-start; }
+.wf-row[data-valign="center"] { align-items: center; }
+.wf-row[data-valign="stretch"] { align-items: stretch; }
 .wf-row > * { margin-bottom: 0 !important; }
 .wf-row > wf-input, .wf-row > wf-select { flex: 1 1 150px; max-width: 260px; }
 .wf-row > wf-row:first-child:not(:only-child) { flex: 1 1 auto; }
@@ -489,5 +492,13 @@ a.wf-flow-node:hover { border-color: var(--wf-primary); }
 .wf-flow-svg marker path { fill: var(--wf-line-strong); stroke: none; }
 .wf-flow-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .wf-flow-label { position: absolute; transform: translate(-50%, -50%); padding: 1px 8px; border-radius: 999px; background: var(--wf-bg); border: 1px solid var(--wf-line); color: var(--wf-muted); font-size: .78em; white-space: nowrap; }
+/* Mise en évidence : *Nom / « A => B » (mis en avant), +Nom / « A ~> B » (nouveau ou proposé) */
+.wf-flow-node.is-active { border-color: var(--wf-primary); border-width: calc(var(--wf-bw) + 1px); padding: 11px 13px; color: var(--wf-primary); background: color-mix(in srgb, var(--wf-primary) 9%, var(--wf-surface)); }
+.wf-flow-node.is-new { border-color: var(--wf-primary); border-style: dashed; box-shadow: none; }
+.wf-flow-svg path.is-active { stroke: var(--wf-primary); stroke-width: 3; }
+.wf-flow-svg path.is-new { stroke: var(--wf-primary); stroke-dasharray: 6 4; }
+.wf-flow-svg marker.is-hl path { fill: var(--wf-primary); }
+.wf-flow-label.is-active { border-color: var(--wf-primary); color: var(--wf-primary); font-weight: 600; }
+.wf-flow-label.is-new { border-color: var(--wf-primary); border-style: dashed; color: var(--wf-primary); }
 
 @media print { wf-toolbar { display: none; } body { background: #fff; } }

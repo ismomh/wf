@@ -236,6 +236,19 @@ Exemple complet : `app-shell` dans `examples/reservation/components.html`.
 <wf-flow>
   Tableau de bord@index.html > Nouvelle réservation@reservation.html : + Réserver
 </wf-flow>
+
+<!-- Diagramme d'états : *Nom = boîte mise en avant, +Nom = proposée ; => flèche mise en avant, ~> proposée -->
+<wf-flow>
+  Brouillon > *Soumise : soumettre
+  Soumise => Validée : valider
+  Soumise ~> +Rejetée : rejeter
+</wf-flow>
+
+<!-- Colonnes dans une rangée : valign="start" les aligne en haut (défaut : en bas, pour les barres de filtres) -->
+<wf-row valign="start">
+  <wf-col span="8">…</wf-col>
+  <wf-col span="4">…</wf-col>
+</wf-row>
 ```
 
 Autres composants : `wf-stepper`, `wf-dropdown`, `wf-drawer`, `wf-toast`, `wf-avatar`, `wf-list`, `wf-accordion`, `wf-progress`, `wf-timeline`, `wf-empty` — tous dans le [catalogue](https://ismomh.github.io/wf/catalog.html).
