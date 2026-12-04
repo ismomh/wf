@@ -277,7 +277,7 @@ Grille de colonnes égales ; chaque enfant est une colonne. Passe sur une colonn
 
 ### `<wf-col>`
 
-Colonne optionnelle dans wf-columns (grille), avec titre et étendue ; dans wf-row, colonne de largeur proportionnelle à span.
+Colonne optionnelle dans wf-columns (grille), avec titre et étendue ; dans wf-row, colonne de largeur proportionnelle à span (mettre valign="start" sur la rangée pour aligner les colonnes en haut).
 
 | Attribut | Description |
 |---|---|
@@ -293,18 +293,27 @@ Colonne optionnelle dans wf-columns (grille), avec titre et étendue ; dans wf-r
   <wf-col span="6"><wf-input type="search" placeholder="Champ A…"></wf-input></wf-col>
   <wf-col span="6"><wf-input type="search" placeholder="Champ B…"></wf-input></wf-col>
 </wf-row>
+<wf-row valign="start">
+  <wf-col span="8" title="Contenu"><wf-placeholder kind="text" lines="4"></wf-placeholder></wf-col>
+  <wf-col span="4" title="À côté"><wf-placeholder kind="text" lines="1"></wf-placeholder></wf-col>
+</wf-row>
 ```
 
 ### `<wf-row>`
 
-Ligne horizontale (barre d'outils, filtres, boutons).
+Ligne horizontale (barre d'outils, filtres, boutons) ; avec des wf-col, mise en page en colonnes (valign="start" conseillé).
 
 | Attribut | Description |
 |---|---|
-| `align` | start (défaut), center, end, between |
+| `align` | Alignement horizontal : start (défaut), center, end, between |
+| `valign` | Alignement vertical des enfants : end (défaut, champs et boutons alignés en bas), start (colonnes alignées en haut), center, stretch (même hauteur) |
 
 ```html
 <wf-row align="end"><wf-button>Annuler</wf-button><wf-button primary>Valider</wf-button></wf-row>
+<wf-row valign="start">
+  <wf-col span="8"><wf-placeholder kind="text" lines="5"></wf-placeholder></wf-col>
+  <wf-col span="4"><wf-placeholder kind="text" lines="2"></wf-placeholder></wf-col>
+</wf-row>
 ```
 
 ### `<wf-table>`
@@ -680,7 +689,7 @@ Cadre d'appareil (mobile, tablette, navigateur) : le contenu s'y adapte comme su
 
 ### `<wf-flow>`
 
-Carte des écrans (parcours) : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé » ; Écran@page.html rend la boîte cliquable.
+Carte des écrans (parcours), diagramme d'états ou de relations : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé », ou une boîte seule « A » ; Écran@page.html rend la boîte cliquable. Mise en évidence : *Nom = boîte mise en avant, +Nom = boîte nouvelle ou proposée (la marque vaut pour toutes les apparitions de la boîte, *+Nom cumule) ; « A => B » = flèche mise en avant, « A ~> B » = flèche nouvelle ou proposée.
 
 | Attribut | Description |
 |---|---|
@@ -692,6 +701,12 @@ Carte des écrans (parcours) : boîtes reliées par des flèches, disposées par
   Tableau de bord@# > Nouvelle réservation : + Réserver
   Nouvelle réservation > Confirmation
   Confirmation > Tableau de bord@# : Retour
+</wf-flow>
+<wf-flow>
+  Brouillon > Soumise : soumettre
+  *Soumise => Validée : valider
+  Soumise ~> Rejetée : rejeter
+  Validée > +Archivée
 </wf-flow>
 ```
 
