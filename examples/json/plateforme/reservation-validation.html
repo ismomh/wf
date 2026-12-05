@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réservations à valider — Gestion des salles</title>
+  <link rel="stylesheet" href="../../../lib/wf.css">
+  <script src="../../../lib/wf.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+
+  <app-layout active="Réservations à valider">
+    <wf-heading title="Réservations à valider" subtitle="Les réservations qui attendent votre décision"></wf-heading>
+    <wf-columns cols="2">
+      <wf-table selectable empty="Aucune réservation à valider" columns="Objet|Salle|Début|Demandeur" data-wf-attrs='{"bind":["objet","salle.nom","debut","demandeur.nomComplet"],"filter":"aTraiter","sort":["debut"]}' data-wf-derived='{"columns":["Objet","Salle","Début","Demandeur"]}'></wf-table>
+      <wf-card title="Détail">
+        <wf-button slot="footer" danger data-wf-attrs='{"transition":"rejeter"}'>Rejeter</wf-button>
+        <wf-button slot="footer" primary data-wf-attrs='{"transition":"valider"}'>Valider</wf-button>
+        <wf-input label="Objet" required data-wf-ext="field" data-wf-attrs='{"bind":"objet"}' data-wf-derived='{"label":"Objet","required":true}'></wf-input>
+        <wf-row>
+          <wf-input label="Début" required type="date" data-wf-ext="field" data-wf-attrs='{"bind":"debut"}' data-wf-derived='{"label":"Début","required":true,"type":"date"}'></wf-input>
+          <wf-input label="Fin" required type="date" data-wf-ext="field" data-wf-attrs='{"bind":"fin"}' data-wf-derived='{"label":"Fin","required":true,"type":"date"}'></wf-input>
+        </wf-row>
+        <wf-input label="Participants" type="number" data-wf-ext="field" data-wf-attrs='{"bind":"participants"}' data-wf-derived='{"label":"Participants","type":"number"}'></wf-input>
+        <wf-input label="Commentaire" hint="Obligatoire en cas de rejet" rows="3" data-wf-ext="field" data-wf-attrs='{"bind":"commentaire","hint":"Obligatoire en cas de rejet"}' data-wf-derived='{"label":"Commentaire","hint":"Obligatoire en cas de rejet","rows":3}'></wf-input>
+      </wf-card>
+    </wf-columns>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

@@ -30,6 +30,7 @@ Pour décrire plusieurs écrans d'un coup : un fichier `app.json` (schéma `wf-a
 - Nœud = chaîne (HTML) ou objet à **une seule clé**, le nom du composant (préfixe `wf-` optionnel) : `{ "card": { "title": "Profil", "content": [ … ] } }`.
 - Valeurs d'attributs : chaîne ou nombre ; `true` = booléen présent ; liste = valeurs jointes par `|` (`"options": ["A", "B"]`).
 - `content` : chaîne, nœud ou liste de nœuds ; une liste de chaînes dans une liste = ligne de tableau (`["30/11", "Salle A"]`) ; `"slots": { "actions": [ … ] }` pour les slots nommés.
+- Vocabulaire d'extension d'une plateforme : `"extensions": { "attributes": { "*": { "roles": {…} }, "button": { "transition": { JSON Schema } } }, "components": { "field": { "attributes": { "bind": {…} }, "required": ["bind"], "render": { "as": "input", "attributes": { "label": ["{label}", "{bind|label}"] } } } }, "lookup": { "bind": { "salle": { "label": "Salle" } } } }` (ou chemin d'un fichier JSON) ; seuls les attributs et composants déclarés sont acceptés, les composants d'extension sont rendus par leur repli (`render`).
 
 ```json
 { "app": { "name": "Mon app", "icon": "home", "theme": "sketch" },

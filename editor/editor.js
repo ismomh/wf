@@ -1,6 +1,6 @@
 // wf edit — logique de l'éditeur. Sans CodeMirror (import map absente), bascule sur une zone de texte.
 import { parse, annotate, nodeAt, nodeByStart, walk, attr, rewriteOpenTag, indentAt, reindent } from './html-tree.js';
-import { htmlDiagnostics, jsonCompletionSource, fileCompletionSource, relPath } from './assist.js';
+import { htmlDiagnostics, jsonCompletionSource, fileCompletionSource, relPath, restoreNode } from './assist.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -21,7 +21,7 @@ const state = {
 };
 const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 const modeOf = (p) => (/\.html$/.test(p) ? 'html' : /\.json$/.test(p) ? 'json' : /\.ya?ml$/.test(p) ? 'yaml' : /\.css$/.test(p) ? 'css' : /\.js$/.test(p) ? 'js' : 'text');
-const isApp = (p) => /\.(json|ya?ml)$/.test(p || '') && !/schema|package/.test(p);
+const isApp = (p) => /\.(json|ya?ml)$/.test(p || '') && !/schema|package|extensions/.test(p);
 const isPage = (t) => /<!doctype|<html[\s>]/i.test(t.slice(0, 600));
 const draftKey = (p) => `wf-draft:${state.project}:${p}`;
 const store = {
@@ -62,7 +62,7 @@ async function createEditor(parent) {
     const lang = new Compartment();
     const files = fileCompletionSource(() => state.files, () => dirOf(state.tab?.path || ''));
     const langFor = (mode) => (mode === 'html' ? [html({ extraTags: extraTags(), autoCloseTags: true }), htmlLanguage.data.of({ autocomplete: files })]
-      : mode === 'json' ? [json(), jsonLanguage.data.of({ autocomplete: jsonCompletionSource(() => state.registry, language.syntaxTree) }), jsonLanguage.data.of({ autocomplete: files })]
+      : mode === 'json' ? [json(), jsonLanguage.data.of({ autocomplete: jsonCompletionSource(() => state.registry, language.syntaxTree, () => state.jsonPreview?.extensions) }), jsonLanguage.data.of({ autocomplete: files })]
         : mode === 'css' ? css() : mode === 'js' ? javascript() : mode === 'yaml' && yamlMod ? yamlMod.yaml() : []);
     const jsonLint = jsonParseLinter();
     const linterExt = lint.linter((view) => {
@@ -1181,7 +1181,10 @@ function renderInspector(node) {
   if (!node || !visualMode()) { box.hidden = true; delete box.dataset.start; return; }
   const meta = state.registry.find((m) => m.name === node.tag);
   const known = Object.entries(meta?.attrs || {});
-  const extra = node.attrs.filter((a) => a.name !== 'data-wf-src' && !(meta?.attrs && a.name in meta.attrs)).map((a) => [a.name, '']);
+  // Vocabulaire d'extension : data-wf-ext / data-wf-derived restent cachés ; data-wf-attrs = attributs d'extension (JSON)
+  const extName = node.attrs.find((a) => a.name === 'data-wf-ext')?.value;
+  const extra = node.attrs.filter((a) => !['data-wf-src', 'data-wf-ext', 'data-wf-derived'].includes(a.name) && !(meta?.attrs && a.name in meta.attrs))
+    .map((a) => [a.name, a.name === 'data-wf-attrs' ? 'Attributs d\'extension (JSON), gardés dans le JSON sans effet sur le rendu' : '']);
   const rows = [...known, ...extra].map(([name, desc]) => {
     const a = node.attrs.find((x) => x.name === name);
     const opts = optionsOf(desc);
@@ -1191,7 +1194,8 @@ function renderInspector(node) {
       : `<input type="text" data-attr="${esc(name)}" value="${esc(value)}" placeholder="${a && a.value === null ? '(présent)' : name === 'href' || name === 'src' ? 'page.html' : ''}"${name === 'href' ? ' list="ed-pages" autocomplete="off"' : name === 'src' ? ' list="ed-html" autocomplete="off"' : ''}>`;
     return `<div class="ed-attr${a ? '' : ' is-off'}"><label><input type="checkbox" data-present="${esc(name)}"${a ? ' checked' : ''}>${esc(name)}</label>${input}${desc ? `<small>${esc(desc)}</small>` : ''}</div>`;
   }).join('');
-  box.innerHTML = `<h2>Propriétés</h2><div class="ed-insp-head"><code>&lt;${esc(node.tag)}&gt;</code>${meta?.description ? `<p>${esc(meta.description)}</p>` : ''}</div>`
+  const extDesc = extName && state.jsonPreview?.extensions?.components?.[extName]?.description;
+  box.innerHTML = `<h2>Propriétés</h2><div class="ed-insp-head">${extName ? `<code>${esc(extName)}</code> <span class="ed-muted">(extension, rendu par &lt;${esc(node.tag)}&gt;)</span>${extDesc ? `<p>${esc(extDesc)}</p>` : ''}` : `<code>&lt;${esc(node.tag)}&gt;</code>${meta?.description ? `<p>${esc(meta.description)}</p>` : ''}`}</div>`
     + '<div class="ed-insp-actions"><button type="button" data-act="up" title="Monter (Alt+↑ dans l\'aperçu)">↑</button><button type="button" data-act="down" title="Descendre (Alt+↓)">↓</button>'
     + '<button type="button" data-act="dup" title="Dupliquer (Ctrl+D dans l\'aperçu)">Dupliquer</button><button type="button" data-act="del" title="Supprimer (Suppr dans l\'aperçu)">Supprimer</button>'
     + '<button type="button" data-act="card" title="Envelopper dans une carte">Carte</button><button type="button" data-act="note" title="Ajouter une annotation numérotée">① Annoter</button></div>'
@@ -1539,8 +1543,8 @@ function htmlToContent(htmlText) {
     if (n.nodeType !== 1) return null;
     const tag = n.localName;
     if (!tag.includes('-')) return tag === 'span' && n.getAttribute('slot') && n.attributes.length === 1 ? n.innerHTML.trim() : n.outerHTML;
-    const body = {};
-    for (const a of n.attributes) if (a.name !== 'slot' && a.name !== 'data-wf-src') body[a.name] = value(a.value);
+    // Vocabulaire d'extension : composant d'extension (data-wf-ext) et attributs d'extension (data-wf-attrs) retrouvés
+    const [key, body] = restoreNode(tag, [...n.attributes].filter((a) => a.name !== 'slot' && a.name !== 'data-wf-src').map((a) => [a.name, a.value]), value, state.jsonPreview?.extensions);
     const content = [], slots = {};
     for (const c of n.childNodes) {
       const v = conv(c);
@@ -1550,7 +1554,7 @@ function htmlToContent(htmlText) {
     }
     if (content.length) body.content = content.length === 1 && typeof content[0] === 'string' ? content[0] : content;
     if (Object.keys(slots).length) body.slots = slots;
-    return { [tag.startsWith('wf-') ? tag.slice(3) : tag]: Object.keys(body).length ? body : null };
+    return { [key]: Object.keys(body).length ? body : null };
   };
   return [...tpl.content.childNodes].map(conv).filter((v) => v != null);
 }

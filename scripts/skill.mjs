@@ -30,6 +30,7 @@ Lire la partie utile avant d'écrire : ne jamais inventer un composant ou un att
 
 - **Projet en JSON** (\`app.json\` ou \`app.yaml\` présent) : modifier ce fichier, puis \`wf generate app.json\`.
   Les pages qui commencent par \`<!-- Généré par wf\` sont écrasées à chaque génération : ne jamais les modifier à la main.
+  Si le JSON déclare un vocabulaire d'extension (\`extensions\` : attributs et composants d'une plateforme), n'employer que les attributs et composants qu'il déclare ; ne pas retirer les attributs d'extension (\`bind\`, \`roles\`…), même sans effet visible.
 - **Pages HTML écrites à la main** : partir d'une page existante du même dossier (en-tête, \`wf.css\` / \`wf.js\`, \`<wf-import>\`, composite de layout).
 - **Layout commun** : écrit une seule fois (\`layout.html\` généré, ou un composite \`<wf-define>\` importé), puis réutilisé par chaque écran.
 - **Thème** : uniquement des variables \`--wf-*\` dans la CSS du projet (\`theme.css\`), jamais de styles sur les classes internes.

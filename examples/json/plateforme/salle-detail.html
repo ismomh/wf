@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salle — Gestion des salles</title>
+  <link rel="stylesheet" href="../../../lib/wf.css">
+  <script src="../../../lib/wf.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+
+  <app-layout active="" crumbs="Salles@salle-list.html|Salle">
+    <wf-heading title="Salle"></wf-heading>
+    <wf-columns cols="2">
+      <wf-card title="Identité">
+        <wf-input label="Nom" required data-wf-ext="field" data-wf-attrs='{"bind":"nom"}' data-wf-derived='{"label":"Nom","required":true}'></wf-input>
+        <wf-select label="Type" required options="Réunion|Formation|Visioconférence" data-wf-ext="field" data-wf-attrs='{"bind":"type"}' data-wf-derived='{"label":"Type","required":true,"options":["Réunion","Formation","Visioconférence"]}'></wf-select>
+        <wf-input label="Capacité" required type="number" data-wf-ext="field" data-wf-attrs='{"bind":"capacite"}' data-wf-derived='{"label":"Capacité","required":true,"type":"number"}'></wf-input>
+        <wf-checkbox label="Active" data-wf-ext="field" data-wf-attrs='{"bind":"active"}' data-wf-derived='{"label":"Active"}'></wf-checkbox>
+      </wf-card>
+      <wf-card title="Emplacement">
+        <wf-input label="Localisation" rows="2" data-wf-ext="field" data-wf-attrs='{"bind":"localisation"}' data-wf-derived='{"label":"Localisation","rows":2}'></wf-input>
+        <wf-input label="Photo" data-wf-ext="field" data-wf-attrs='{"bind":"photo"}' data-wf-derived='{"label":"Photo"}'></wf-input>
+      </wf-card>
+    </wf-columns>
+    <wf-row align="end">
+      <wf-button ghost data-wf-attrs='{"operation":"delete"}'>Supprimer</wf-button>
+      <wf-button primary data-wf-attrs='{"operation":"save"}'>Enregistrer</wf-button>
+    </wf-row>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

@@ -143,12 +143,61 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
         <code>menu</code> | <code>false</code> : écran absent du menu
         <code>crumbs</code> | fil d'Ariane : <code>["Accueil@index.html", "Page"]</code>
         <code>theme</code> | thème de cet écran
+        <code>lookup</code> | données des gabarits du vocabulaire d'extension, propres à l'écran
         <code>content</code> | nœuds de l'écran
       </wf-table>
     </wf-col>
   </wf-columns>
 
   <wf-alert variant="info" title="Complétion dans l'éditeur :">la ligne <code>"$schema": "https://ismomh.github.io/wf/wf-app.schema.json"</code> suffit à VS Code pour proposer les composants et leurs attributs, avec leur description. Le schéma est généré depuis le registre des composants à chaque <code>npm run check</code>.</wf-alert>
+
+  <wf-heading level="2" title="Vocabulaire d'extension"></wf-heading>
+
+  <p class="doc-text">Une plateforme qui décrit ses écrans au format JSON de wf (champ relié à un modèle de données, actions de boutons, rôles…) <strong>déclare ses ajouts</strong> dans la rubrique <code>extensions</code> de <code>app.json</code> : un objet, le chemin d'un fichier JSON (relatif à <code>app.json</code>), ou une liste des deux, fusionnés dans l'ordre. Seuls les attributs et composants déclarés sont acceptés. Les composants d'extension sont rendus par leur <strong>repli</strong> ; les attributs d'extension restent dans le JSON, sans effet sur le rendu, et <code>wf edit</code> les conserve à l'édition visuelle.</p>
+
+  <wf-tabs>
+    <wf-tab label="Vocabulaire" active>
+<pre><code>"extensions": {
+  "name": "defar",
+  "$defs": { "chemin": { "type": "string", "pattern": "^[a-z][A-Za-z0-9.]*$" } },
+  "attributes": {
+    "*":      { "roles": { "type": "array", "items": { "type": "string" } } },
+    "button": { "transition": { "type": "string" }, "operation": { "enum": ["create", "save", "delete"] } },
+    "table":  { "bind": { "type": "array", "items": { "$ref": "#/$defs/chemin" } } }
+  },
+  "components": {
+    "field": {
+      "description": "Champ relié à un attribut du modèle",
+      "attributes": { "bind": { "$ref": "#/$defs/chemin" }, "label": { "type": "string" } },
+      "required": ["bind"],
+      "render": { "as": ["{bind.as}", "input"],
+                  "attributes": { "label": ["{label}", "{bind|label}"], "required": "{bind.required}" } }
+    }
+  },
+  "render": { "table": { "columns": "{bind|label}" } },
+  "lookup": { "bind": { "salle": { "label": "Salle", "required": true, "as": "select" } } }
+}</code></pre>
+    </wf-tab>
+    <wf-tab label="Écran et rendu">
+<pre><code>{ "field": { "bind": "salle" } }
+{ "table": { "bind": ["objet", "salle"], "paged": true } }
+{ "button": { "content": "Valider", "transition": "valider", "roles": ["gestionnaire"] } }
+
+&lt;wf-select label="Salle" required data-wf-ext="field" data-wf-attrs='{"bind":"salle"}' data-wf-derived='{…}'&gt;&lt;/wf-select&gt;
+&lt;wf-table paged columns="Objet|Salle" data-wf-attrs='{"bind":["objet","salle"]}' data-wf-derived='{…}'&gt;&lt;/wf-table&gt;
+&lt;wf-button data-wf-attrs='{"transition":"valider","roles":["gestionnaire"]}'&gt;Valider&lt;/wf-button&gt;</code></pre>
+    </wf-tab>
+  </wf-tabs>
+
+  <wf-table columns="Rubrique|Rôle">
+    <code>attributes</code> | attributs ajoutés : <code>"*"</code> (tous les composants de wf et d'extension) ou un composant → nom → JSON Schema de la valeur ; pas d'attribut déjà défini par wf
+    <code>components</code> | composants ajoutés (sans <code>wf-</code>) : <code>description</code>, <code>attributes</code>, <code>required</code>, <code>render</code> (<code>as</code> : composant de repli, défaut <code>placeholder</code> ; <code>attributes</code> : gabarits)
+    <code>render</code> | attributs de repli des composants de wf, calculés quand ils sont absents
+    <code>lookup</code> | données des gabarits : attribut → valeur → <code>{ label, required, as… }</code> ; un écran peut avoir le sien
+    <code>$defs</code> | définitions partagées, citées par <code>{ "$ref": "#/$defs/nom" }</code>
+  </wf-table>
+
+  <p class="doc-text"><strong>Gabarits</strong> : <code>{bind}</code> = valeur de l'attribut (seul, il garde son type), <code>{bind.required}</code> = champ de <code>lookup.bind[valeur]</code>, <code>{bind|label}</code> = libellé du lookup, sinon dérivé du chemin (<code>demandeur.nomComplet</code> → « Nom complet ») ; une liste de gabarits prend le premier défini, un gabarit indéfini omet l'attribut, un attribut écrit dans le nœud l'emporte ; un attribut de repli que le composant choisi ne connaît pas n'est pas rendu (et un repli constant qui cite un attribut inconnu est signalé). <strong>Validation</strong> : <code>wf-app.schema.json</code> ne vérifie que la forme du vocabulaire (un schéma statique ne peut pas accepter des attributs déclarés dans le document) ; <code>npm run generate -- app.json --schema app.schema.json</code> écrit le schéma <strong>composé</strong> (wf + vocabulaire), strict, à citer dans <code>"$schema"</code> (comme <code>examples/json/plateforme/app.schema.json</code>, régénéré par <code>npm run check</code>) ; depuis du code, <code>composeSchema</code> et <code>validateApp</code> de <code>scripts/extensions.mjs</code>. Exemple complet : <a href="examples/json/plateforme/reservation-detail.html">écrans de defar</a> (<code>examples/json/plateforme/</code>).</p>
 
   <wf-heading level="2" title="Avertissements"></wf-heading>
 
@@ -160,7 +209,10 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
     lien vers une page qui n'est ni un écran ni un fichier existant | <code>"href": "absent.html"</code>
     icône inconnue (liste <code>$defs.icons</code> du schéma, plus <code>app.icons</code> ; contrôle omis si le projet charge des scripts sans <code>app.icons</code>) | <code>"icon": "licorne"</code>
     nœud à plusieurs clés | <code>{ "card": {}, "button": {} }</code>
-    libellé de menu contenant <code>|</code> ou <code>@</code> | <code>"title": "A|B"</code>
+    libellé de menu contenant une barre verticale ou une arobase (syntaxe des listes) | <code>"title": "Achats @ Dakar"</code>
+    attribut d'extension non conforme à son schéma | <code>"operation": "envoyer"</code>
+    attribut obligatoire d'un composant d'extension manquant | <code>{ "field": {} }</code>
+    vocabulaire incohérent (composant inconnu, attribut déjà défini par wf…) | <code>"attributes": { "button": { "primary": … } }</code>
   </wf-table>
 
   <wf-alert variant="info" title="Avec un assistant IA :">dans Claude Code, le skill écrit par <code>wf init</code> (ou <code>wf skill</code>) dans <code>.claude/skills/wf/</code> lui apprend à écrire le JSON, générer et vérifier les pages. Pour les autres assistants, le serveur MCP de wf (<code>claude mcp add wf -- wf mcp</code>, après <code>npm install -g github:ismomh/wf</code>) lui donne la référence et un outil <code>wf_generate</code> qui écrit le JSON, génère les pages et renvoie les avertissements à corriger.</wf-alert>

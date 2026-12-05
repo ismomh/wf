@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes réservations — Gestion des salles</title>
+  <link rel="stylesheet" href="../../../lib/wf.css">
+  <script src="../../../lib/wf.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+
+  <app-layout active="Mes réservations">
+    <wf-heading title="Mes réservations">
+      <wf-button primary icon="plus" href="reservation-detail.html" data-wf-attrs='{"operation":"create","screen":"reservation-detail"}' data-wf-derived='{"href":"reservation-detail.html"}'>Nouvelle réservation</wf-button>
+    </wf-heading>
+    <wf-table paged empty="Aucune réservation" columns="Objet|Salle|Début|Fin|Statut" data-wf-attrs='{"bind":["objet","salle","debut","fin","statut"],"filter":"mesReservations","sort":["-debut"],"search":["objet"],"filters":["statut","salle"],"screen":"reservation-detail"}' data-wf-derived='{"columns":["Objet","Salle","Début","Fin","Statut"]}'></wf-table>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

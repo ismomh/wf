@@ -13,6 +13,9 @@
     "$schema": {
       "type": "string"
     },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    },
     "app": {
       "type": "object",
       "required": [
@@ -226,6 +229,10 @@
               }
             ]
           },
+          "lookup": {
+            "$ref": "#/$defs/lookup",
+            "description": "Données des gabarits de rendu propres à cet écran (complètent celles du vocabulaire)"
+          },
           "content": {
             "$ref": "#/$defs/nodes"
           }
@@ -307,6 +314,429 @@
             "slots": {
               "$ref": "#/$defs/slots"
             }
+          }
+        }
+      ]
+    },
+    "lookup": {
+      "type": "object",
+      "description": "Données des gabarits de rendu du vocabulaire d'extension : attribut → valeur → { champ: valeur }",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object"
+        }
+      }
+    },
+    "extensions": {
+      "description": "Vocabulaire d'extension (attributs et composants d'une plateforme) : objet, fichier JSON ou liste. Ce schéma ne vérifie que sa forme : valider l'application avec le schéma composé (wf generate --schema, ou composeSchema / validateApp de scripts/extensions.mjs).",
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "Fichier de vocabulaire (JSON), relatif à app.json"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Vocabulaire d'extension : attributs et composants ajoutés par une plateforme (seuls ceux déclarés sont acceptés).",
+          "properties": {
+            "$schema": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "description": "Nom du vocabulaire (ex. defar)"
+            },
+            "description": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "$defs": {
+              "type": "object",
+              "description": "Définitions partagées, citées par { \"$ref\": \"#/$defs/nom\" }",
+              "additionalProperties": {
+                "type": [
+                  "object",
+                  "boolean"
+                ]
+              }
+            },
+            "attributes": {
+              "type": "object",
+              "description": "Attributs ajoutés aux composants de wf : \"*\" (tous) ou nom de composant (button, wf-table…) → attributs",
+              "propertyNames": {
+                "pattern": "^(\\*|[a-z][a-z0-9]*(-[a-z0-9]+)*)$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "description": "Attributs : nom → JSON Schema de la valeur",
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                  "not": {
+                    "enum": [
+                      "content",
+                      "slots"
+                    ]
+                  }
+                },
+                "additionalProperties": {
+                  "type": [
+                    "object",
+                    "boolean"
+                  ]
+                }
+              }
+            },
+            "components": {
+              "type": "object",
+              "description": "Composants ajoutés (sans préfixe wf-) → déclaration",
+              "propertyNames": {
+                "pattern": "^(?!wf-)[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "description": "Attributs : nom → JSON Schema de la valeur",
+                    "propertyNames": {
+                      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                      "not": {
+                        "enum": [
+                          "content",
+                          "slots"
+                        ]
+                      }
+                    },
+                    "additionalProperties": {
+                      "type": [
+                        "object",
+                        "boolean"
+                      ]
+                    }
+                  },
+                  "required": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true
+                  },
+                  "render": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Rendu de repli par un composant de wf (ou du projet)",
+                    "properties": {
+                      "as": {
+                        "description": "Composant de repli (gabarit) : input, select, wf-table, app-x…",
+                        "anyOf": [
+                          {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      "attributes": {
+                        "type": "object",
+                        "propertyNames": {
+                          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                        },
+                        "additionalProperties": {
+                          "description": "Gabarit : constante, ou chaîne avec {attribut}, {attribut.champ} (table lookup), {attribut|label} ou {attribut|humanize} ; liste = premier gabarit défini.",
+                          "anyOf": [
+                            {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": [
+                                  "string",
+                                  "number",
+                                  "boolean"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "render": {
+              "type": "object",
+              "description": "Attributs de repli des composants de wf, calculés quand ils sont absents : composant → attribut → gabarit",
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                },
+                "additionalProperties": {
+                  "description": "Gabarit : constante, ou chaîne avec {attribut}, {attribut.champ} (table lookup), {attribut|label} ou {attribut|humanize} ; liste = premier gabarit défini.",
+                  "anyOf": [
+                    {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "lookup": {
+              "type": "object",
+              "description": "Données des gabarits : attribut → valeur → { champ: valeur } (ex. bind → objet → { label, required })",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Vocabulaire d'extension : attributs et composants ajoutés par une plateforme (seuls ceux déclarés sont acceptés).",
+                "properties": {
+                  "$schema": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nom du vocabulaire (ex. defar)"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "$defs": {
+                    "type": "object",
+                    "description": "Définitions partagées, citées par { \"$ref\": \"#/$defs/nom\" }",
+                    "additionalProperties": {
+                      "type": [
+                        "object",
+                        "boolean"
+                      ]
+                    }
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "description": "Attributs ajoutés aux composants de wf : \"*\" (tous) ou nom de composant (button, wf-table…) → attributs",
+                    "propertyNames": {
+                      "pattern": "^(\\*|[a-z][a-z0-9]*(-[a-z0-9]+)*)$"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "description": "Attributs : nom → JSON Schema de la valeur",
+                      "propertyNames": {
+                        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                        "not": {
+                          "enum": [
+                            "content",
+                            "slots"
+                          ]
+                        }
+                      },
+                      "additionalProperties": {
+                        "type": [
+                          "object",
+                          "boolean"
+                        ]
+                      }
+                    }
+                  },
+                  "components": {
+                    "type": "object",
+                    "description": "Composants ajoutés (sans préfixe wf-) → déclaration",
+                    "propertyNames": {
+                      "pattern": "^(?!wf-)[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "attributes": {
+                          "type": "object",
+                          "description": "Attributs : nom → JSON Schema de la valeur",
+                          "propertyNames": {
+                            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+                            "not": {
+                              "enum": [
+                                "content",
+                                "slots"
+                              ]
+                            }
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "object",
+                              "boolean"
+                            ]
+                          }
+                        },
+                        "required": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "uniqueItems": true
+                        },
+                        "render": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "Rendu de repli par un composant de wf (ou du projet)",
+                          "properties": {
+                            "as": {
+                              "description": "Composant de repli (gabarit) : input, select, wf-table, app-x…",
+                              "anyOf": [
+                                {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ]
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "boolean"
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            "attributes": {
+                              "type": "object",
+                              "propertyNames": {
+                                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                              },
+                              "additionalProperties": {
+                                "description": "Gabarit : constante, ou chaîne avec {attribut}, {attribut.champ} (table lookup), {attribut|label} ou {attribut|humanize} ; liste = premier gabarit défini.",
+                                "anyOf": [
+                                  {
+                                    "type": [
+                                      "string",
+                                      "number",
+                                      "boolean"
+                                    ]
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": [
+                                        "string",
+                                        "number",
+                                        "boolean"
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "render": {
+                    "type": "object",
+                    "description": "Attributs de repli des composants de wf, calculés quand ils sont absents : composant → attribut → gabarit",
+                    "additionalProperties": {
+                      "type": "object",
+                      "propertyNames": {
+                        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                      },
+                      "additionalProperties": {
+                        "description": "Gabarit : constante, ou chaîne avec {attribut}, {attribut.champ} (table lookup), {attribut|label} ou {attribut|humanize} ; liste = premier gabarit défini.",
+                        "anyOf": [
+                          {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "lookup": {
+                    "type": "object",
+                    "description": "Données des gabarits : attribut → valeur → { champ: valeur } (ex. bind → objet → { label, required })",
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         }
       ]

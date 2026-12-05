@@ -306,7 +306,7 @@ Toute une application dans un fichier `app.json` (layout, menu, écrans), puis `
 }
 ```
 
-- Un nœud = une chaîne (HTML) ou un objet à **une seule clé**, le nom du composant (`wf-` optionnel ; composants de projet `app-*` acceptés) ; ses attributs, plus `content` (enfants) et `slots`.
+- Un nœud = une chaîne (HTML) ou un objet à **une seule clé**, le nom du composant (`wf-` optionnel ; composants de projet `app-*` acceptés, ainsi que les composants d'un [vocabulaire d'extension](#vocabulaire-dextension)) ; ses attributs, plus `content` (enfants) et `slots`.
 - `true` = attribut booléen, liste = valeurs jointes par `|`, liste dans `content` = ligne de tableau.
 - Le menu latéral est construit depuis les écrans (`icon`, `group`, `label`, `menu: false`) et `app.menu` ; l'entrée active et le fil d'Ariane (`crumbs`) sont posés sur chaque page.
 - `wf-app.schema.json` donne la complétion dans l'éditeur ; le générateur signale composants, attributs, liens et icônes inconnus (code 1), et n'écrase jamais une page écrite à la main (sauf `--force`).
@@ -315,6 +315,62 @@ Toute une application dans un fichier `app.json` (layout, menu, écrans), puis `
 - `app.lib` : `"cdn"` par défaut (jsDelivr, version courante de wf) ou un chemin vers `lib/`.
 - **Carte des écrans** : `flow.html` est générée avec les liens entre écrans (boutons, liens, listes) et ajoutée au menu ; `"flow": false` dans `app` pour s'en passer.
 - `--watch` régénère à chaque modification ; `app.yaml` est aussi accepté (paquet `yaml`, installé avec wf).
+
+### Vocabulaire d'extension
+
+Une plateforme qui reprend le format JSON de wf pour ses propres écrans (ex. [defar](https://github.com/ismomh/defar) : champ relié à un modèle de données, actions de boutons, rôles…) **déclare ses ajouts** dans la rubrique `extensions` de `app.json` (objet, fichier JSON relatif à `app.json`, ou liste des deux, fusionnés dans l'ordre). Seuls les attributs et composants déclarés sont acceptés ; wf les garde dans le JSON, rend les composants d'extension par leur **repli**, et l'éditeur visuel les conserve sans perte. Exemple complet : [`examples/json/plateforme/`](examples/json/plateforme/) (vocabulaire [`defar.extensions.json`](examples/json/plateforme/defar.extensions.json), écrans de defar repris tels quels).
+
+```json
+{
+  "extensions": {
+    "name": "defar",
+    "$defs": { "chemin": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$" } },
+    "attributes": {
+      "*": { "roles": { "type": "array", "items": { "type": "string" } } },
+      "button": { "transition": { "type": "string" }, "operation": { "enum": ["create", "save", "delete"] } },
+      "table": { "bind": { "type": "array", "items": { "$ref": "#/$defs/chemin" } } }
+    },
+    "components": {
+      "field": {
+        "description": "Champ relié à un attribut du modèle",
+        "attributes": { "bind": { "$ref": "#/$defs/chemin" }, "label": { "type": "string" }, "hint": { "type": "string" } },
+        "required": ["bind"],
+        "render": { "as": ["{bind.as}", "input"], "attributes": { "label": ["{label}", "{bind|label}"], "required": "{bind.required}", "hint": "{hint}" } }
+      }
+    },
+    "render": { "table": { "columns": "{bind|label}" } },
+    "lookup": { "bind": { "salle": { "label": "Salle", "required": true, "as": "select" } } }
+  },
+  "app": { "name": "Salles" },
+  "screens": [{ "file": "index.html", "title": "Réservation", "content": [
+    { "field": { "bind": "salle" } },
+    { "button": { "primary": true, "content": "Valider", "transition": "valider", "roles": ["gestionnaire"] } }
+  ] }]
+}
+```
+
+| Rubrique | Rôle |
+|---|---|
+| `attributes` | attributs ajoutés aux composants de wf : `"*"` (tous les composants de wf et d'extension) ou un composant (`button`, `wf-table`…) → nom → **JSON Schema** de la valeur. Interdits : les attributs déjà définis par wf, les attributs HTML globaux, `content`, `slots`. |
+| `components` | composants ajoutés (nom sans `wf-`, différent des composants de wf) : `description`, `attributes` (nom → JSON Schema), `required`, `render` (repli). Ils acceptent aussi `content`, `slots` et les attributs HTML globaux. |
+| `render` (composant) | `as` : composant de repli (`input`, `select`, `wf-table`, `app-x`… ; défaut `placeholder`) ; `attributes` : attributs du repli → gabarit. |
+| `render` (rubrique) | attributs de repli des composants de wf, calculés quand ils sont absents (ex. `columns` d'un tableau depuis `bind`). |
+| `lookup` | données des gabarits : attribut → valeur → `{ champ: valeur }` (libellé, caractère obligatoire, composant…, fournis par la plateforme depuis son modèle). Un écran peut avoir son propre `lookup`, qui complète celui-ci. |
+| `$defs` | définitions partagées par les schémas, citées par `{ "$ref": "#/$defs/nom" }`. |
+
+**Gabarits** : une constante, ou une chaîne où `{bind}` est la valeur d'un attribut du nœud (seul, il garde son type : booléen, liste), `{bind.required}` le champ `required` de `lookup.bind[valeur]`, `{bind|label}` le libellé (`lookup.bind[valeur].label`, sinon dérivé du chemin : `demandeur.nomComplet` → « Nom complet »), `{bind|humanize}` le libellé dérivé seul ; sur une liste, chaque élément est traité. Une liste de gabarits prend le premier défini ; un gabarit indéfini omet l'attribut. Un attribut écrit dans le nœud l'emporte toujours sur le repli. Un attribut de repli que le composant choisi ne connaît pas n'est pas rendu (ex. `rows` quand `field` devient un `select`) ; quand le repli est constant, le générateur signale dès le vocabulaire un attribut qui n'existe pas sur le composant.
+
+**Rendu** : `{ "field": { "bind": "salle" } }` devient `<wf-select label="Salle" required data-wf-ext="field" data-wf-attrs='{"bind":"salle"}' data-wf-derived='{…}'>` ; les attributs d'extension d'un composant de wf vont dans `data-wf-attrs` (JSON exact), sans effet sur le rendu. `wf edit` relit ces marques : l'édition visuelle redonne `{ "field": { "bind": "salle" } }` (un attribut du repli modifié dans l'inspecteur est repris s'il est déclaré par le composant d'extension, sinon il se recalcule) ; la complétion propose les attributs et composants déclarés.
+
+**Validation** : `wf-app.schema.json` reste strict et ne vérifie que la forme du vocabulaire (`$defs/extensions`, à citer dans le `$schema` d'un fichier de vocabulaire : `https://ismomh.github.io/wf/wf-app.schema.json#/$defs/extensions`) : un schéma statique ne peut pas accepter des attributs déclarés dans le document lui-même. Le générateur vérifie les attributs et composants d'extension (valeurs contre leur schéma, attributs obligatoires, attributs non déclarés) ; `wf generate app.json --schema app.schema.json` écrit le **schéma composé** de l'application (wf + vocabulaire), à citer dans `"$schema"` pour la complétion et la validation dans l'éditeur (l'exemple cite ainsi [`app.schema.json`](examples/json/plateforme/app.schema.json), régénéré par `npm run check` ; le schéma composé ne reprend pas le `$id` de `wf-app.schema.json`). Depuis du code :
+
+```js
+import { mergeExtensions, composeSchema, validateApp } from 'wf-wireframes/scripts/extensions.mjs'; // ou le chemin du clone
+const base = JSON.parse(await readFile('node_modules/wf-wireframes/wf-app.schema.json', 'utf8'));
+const ext = mergeExtensions([vocabulaire]);           // un ou plusieurs vocabulaires
+const schema = composeSchema(base, ext);              // JSON Schema strict, utilisable avec Ajv…
+const erreurs = validateApp(app, base, ext);          // [{ path, message }], validateur intégré sans dépendance
+```
 
 ## Export PNG / PDF
 
@@ -356,7 +412,7 @@ Une seule commande, `wf` : installée avec `npm install -g github:ismomh/wf`, la
 |---|---|
 | `wf init [dossier]` | crée un projet de maquettes (`app.json`, `theme.css`, pages, skill Claude Code) |
 | `wf skill [dossier] [--force]` | ajoute (ou met à jour) le skill Claude Code dans un projet existant |
-| `wf generate app.json [--watch]` | génère les pages depuis le JSON (ou YAML) |
+| `wf generate app.json [--watch] [--schema app.schema.json]` | génère les pages depuis le JSON (ou YAML) ; `--schema` écrit le schéma composé avec le [vocabulaire d'extension](#vocabulaire-dextension) |
 | `wf serve [--port 3000] [--host 0.0.0.0]` | sert le dossier courant, avec rechargement automatique (cette machine seulement ; `--host 0.0.0.0` pour le réseau local) |
 | `wf edit [--open]` | éditeur dans le navigateur : fichiers, composants, aperçu en direct |
 | `wf export <pages…>` | exporte en PNG / PDF (Playwright requis) |
@@ -434,6 +490,8 @@ wf/
 ├── wf-reference.md        # référence pour LLM (générée par npm run check)
 ├── scripts/wf.mjs         # commande unique : wf init | generate | serve | edit | export | skill | mcp
 ├── scripts/generate.mjs   # génération des pages depuis un JSON / YAML
+├── scripts/extensions.mjs # vocabulaire d'extension : fusion, schéma composé, gabarits de repli
+├── scripts/validate.mjs   # validateur JSON Schema minimal (sans dépendance)
 ├── scripts/export.mjs     # export PNG / PDF
 ├── scripts/serve.mjs      # serveur avec rechargement automatique
 ├── scripts/init.mjs       # création d'un projet
@@ -446,7 +504,7 @@ wf/
 │   ├── app.js / app.css   # composants de projet en JS (app-*) et thème « marque »
 │   ├── index.html         # écran liste (annotations, états)
 │   └── reservation.html   # écran formulaire (étapes, modale cliquable)
-└── examples/json/         # la même application décrite en JSON, pages générées
+└── examples/json/         # la même application décrite en JSON, pages générées ; plateforme/ : écrans avec vocabulaire d'extension
 ```
 
 Contribuer : `npm install`, puis `PW_CHANNEL=chrome npm run check` (ou `npx playwright install chromium` une fois, puis `npm run check`) et `npm test` ; `npm run serve` pour prévisualiser le dépôt (http://localhost:3000, rechargement automatique).
