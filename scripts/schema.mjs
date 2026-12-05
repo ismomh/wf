@@ -12,8 +12,9 @@ export { GLOBAL_ATTRS };
 /**
  * @param {Array<{name, description, attrs, slots}>} metas  composants de la bibliothèque (wf-*)
  * @param {string} version
+ * @param {string[]} [icons]  noms des icônes de la bibliothèque (WF.icons)
  */
-export function buildSchema(metas, version) {
+export function buildSchema(metas, version, icons = []) {
   const attrValue = (description) => ({
     description,
     anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'array', items: { type: ['string', 'number'] } }],
@@ -81,6 +82,12 @@ export function buildSchema(metas, version) {
       group: { type: 'string', description: 'Groupe du menu latéral' },
     },
   };
+  if (icons.length) {
+    defs.icons = {
+      description: 'Icônes connues de la bibliothèque (WF.icons), pour les attributs icon (et name de wf-icon). Un projet peut en ajouter (WF.icons.nom = \'<path …/>\' dans ses scripts) et les déclarer dans app.icons ; une icône inconnue s\'affiche comme un carré en pointillés.',
+      enum: [...icons].sort(),
+    };
+  }
   return {
     $schema: 'http://json-schema.org/draft-07/schema#',
     $id: SCHEMA_URL,
@@ -97,6 +104,7 @@ export function buildSchema(metas, version) {
         properties: {
           name: { type: 'string', description: 'Nom de l\'application (menu, titre des pages)' },
           icon: { type: 'string', description: 'Icône du logo' },
+          icons: { type: 'array', items: { type: 'string' }, description: 'Icônes ajoutées par le projet (WF.icons.nom = … dans ses scripts) : le générateur signale toute autre icône inconnue de la bibliothèque ($defs.icons). Sans cette liste, le contrôle est omis quand le projet charge des scripts.' },
           theme: { type: 'string', description: 'Thème des pages : sketch, clean ou thème du projet' },
           themes: { type: 'array', items: { type: 'string' }, description: 'Thèmes du projet proposés dans la barre d\'outils' },
           lang: { type: 'string', description: 'Langue des pages (défaut fr)' },

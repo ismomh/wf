@@ -127,7 +127,9 @@ Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page san
 | Booléen | présence de l'attribut : `required`, `primary`, `checked` |
 | Libellé / corps | contenu entre les balises |
 | Slot nommé | enfant avec `slot="actions"` |
-| Lignes de tableau | une ligne de texte par rangée, cellules séparées par `\|` |
+| Lignes de tableau | une ligne de texte par rangée, cellules séparées par `\|` ; `*` en tête de ligne = rangée sélectionnée (`wf-table`, `wf-list`) |
+| Caractère spécial en texte | `\|`, `\@`, `\*` (dans les listes et les contenus) : `options="Achats \| Ventes"`, `Contact \@ moi@contact.html` |
+| Rangée de tableau cliquable | `<wf-table href="fiche.html">` (toutes les rangées) ou `link="1"` (cellules `Libellé@lien` de la colonne 1) ; au clavier : lien de la cellule, ou rangée atteinte par Tab puis Entrée |
 | Préfixes | `wf-` = bibliothèque, `app-` (ou autre) = projet |
 
 ## Composants réutilisables
@@ -174,7 +176,7 @@ WF.define('app-tags', {
 ```
 
 Dans `render(el)` : `el.attr(nom, défaut)`, `el.bool(nom)`, `el.num(nom, défaut)`, `el.list(nom)`, `el.content` (contenu par défaut), `el.slotted(nom)`.
-Utilitaires : `WF.esc()`, `WF.icon(nom)`, `WF.item('*Libellé@lien')`.
+Utilitaires : `WF.esc()`, `WF.icon(nom)`, `WF.item('*Libellé@lien')`, `WF.list('A|B')`, `WF.unesc('A \\| B')` (retire les échappements `\|`, `\@`, `\*`).
 
 Stylez vos composants avec les **variables du thème** (`--wf-line`, `--wf-primary`, `--wf-radius`…) : ils fonctionneront dans sketch comme dans clean.
 
@@ -210,6 +212,27 @@ Le layout commun (menu latéral, barre du haut) s'écrit **une fois** dans un co
 
 Exemple complet : `app-shell` dans `examples/reservation/components.html`.
 
+### Formulaires et listes : états
+
+```html
+<!-- Lecture seule (cadre en tirets, cadenas) et désactivé (grisé, hachuré), visibles dans tous les thèmes -->
+<wf-input label="Numéro" value="RES-0042" readonly></wf-input>
+<wf-input label="Salle" value="A1" disabled></wf-input>
+<wf-radio label="Salle" options="*A1|B2" disabled></wf-radio>
+<wf-input label="Début" type="datetime-local"></wf-input>
+<wf-input label="Pièce jointe" type="file" value="devis.pdf"></wf-input>
+
+<!-- Rangée sélectionnée (*) et rangées cliquables : href pour toutes, link="1" pour un lien par rangée -->
+<wf-table columns="Réservation|Salle" link="1">
+  RES-0041@reservation.html | A1
+  *RES-0042@reservation.html | B2 \| B3
+</wf-table>
+<wf-list>
+  *Awa Diop | sélectionnée
+  Koffi Mensah
+</wf-list>
+```
+
 ### Outils de maquettage
 
 ```html
@@ -237,11 +260,13 @@ Exemple complet : `app-shell` dans `examples/reservation/components.html`.
   Tableau de bord@index.html > Nouvelle réservation@reservation.html : + Réserver
 </wf-flow>
 
-<!-- Diagramme d'états : *Nom = boîte mise en avant, +Nom = proposée ; => flèche mise en avant, ~> proposée -->
+<!-- Diagramme d'états : *Nom = boîte mise en avant, +Nom = proposée, !Nom = état final ; => flèche mise en avant, ~> proposée -->
 <wf-flow>
   Brouillon > *Soumise : soumettre
   Soumise => Validée : valider
   Soumise ~> +Rejetée : rejeter
+  !Validée
+  !Rejetée
 </wf-flow>
 
 <!-- Colonnes dans une rangée : valign="start" les aligne en haut (défaut : en bas, pour les barres de filtres) -->
@@ -284,7 +309,9 @@ Toute une application dans un fichier `app.json` (layout, menu, écrans), puis `
 - Un nœud = une chaîne (HTML) ou un objet à **une seule clé**, le nom du composant (`wf-` optionnel ; composants de projet `app-*` acceptés, ainsi que les composants d'un [vocabulaire d'extension](#vocabulaire-dextension)) ; ses attributs, plus `content` (enfants) et `slots`.
 - `true` = attribut booléen, liste = valeurs jointes par `|`, liste dans `content` = ligne de tableau.
 - Le menu latéral est construit depuis les écrans (`icon`, `group`, `label`, `menu: false`) et `app.menu` ; l'entrée active et le fil d'Ariane (`crumbs`) sont posés sur chaque page.
-- `wf-app.schema.json` donne la complétion dans l'éditeur ; le générateur signale composants, attributs et liens inconnus (code 1), et n'écrase jamais une page écrite à la main (sauf `--force`).
+- `wf-app.schema.json` donne la complétion dans l'éditeur ; le générateur signale composants, attributs, liens et icônes inconnus (code 1), et n'écrase jamais une page écrite à la main (sauf `--force`).
+- Icônes : la liste des icônes de la bibliothèque est exportée dans `wf-app.schema.json` (`$defs.icons`). Un projet qui ajoute les siennes (`WF.icons.nom = …` dans ses `scripts`) les déclare dans `app.icons` ; sans cette liste, le contrôle des icônes est omis pour un projet qui charge des scripts.
+- Les libellés du menu et les titres de la carte des écrans sont échappés (`\|`, `\@`, `\*`) : ils peuvent contenir `|` ou `@`.
 - `app.lib` : `"cdn"` par défaut (jsDelivr, version courante de wf) ou un chemin vers `lib/`.
 - **Carte des écrans** : `flow.html` est générée avec les liens entre écrans (boutons, liens, listes) et ajoutée au menu ; `"flow": false` dans `app` pour s'en passer.
 - `--watch` régénère à chaque modification ; `app.yaml` est aussi accepté (paquet `yaml`, installé avec wf).
@@ -446,7 +473,8 @@ Exemple complet : thème `marque` de `examples/reservation/app.css`.
 - Chaque composant mémorise son **contenu source** et se re-rend depuis celui-ci : on peut imbriquer librement composites et primitives, et changer un attribut à chaud.
 - `WF.ready()` est résolu quand tous les imports sont chargés (utile pour des scripts de page).
 - **Réseau** : `wf serve`, `wf export` et `wf edit` n'écoutent que sur la machine (`127.0.0.1`), sans fenêtre du pare-feu. Seuls `wf serve --host 0.0.0.0` et le partage téléphone de `wf edit`, demandés explicitement, s'ouvrent au réseau local (Windows demande alors l'autorisation pour Node.js).
-- Limites v0.1 : pas de `|` dans le texte d'une option ; `<wf-import>` n'exécute pas de `<script>` (mettez le JS dans un fichier .js).
+- `|`, `@` et `*` (en tête) gardent leur sens de séparateur, de lien et de marque ; pour les écrire en texte : `\|`, `\@`, `\*` (depuis la v0.8, la marque `*` en tête d'une ligne de `wf-table` ou d'un titre de `wf-list` sélectionne la rangée ; `!` en tête d'une boîte de `wf-flow` marque un état final : écrire `\*` ou `\!` pour garder le caractère).
+- `<wf-import>` n'exécute pas de `<script>` (mettez le JS dans un fichier .js).
 
 ## Structure du dépôt
 

@@ -31,6 +31,13 @@
           "type": "string",
           "description": "Icône du logo"
         },
+        "icons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Icônes ajoutées par le projet (WF.icons.nom = … dans ses scripts) : le générateur signale toute autre icône inconnue de la bibliothèque ($defs.icons). Sans cette liste, le contrôle est omis quand le projet charge des scripts."
+        },
         "theme": {
           "type": "string",
           "description": "Thème des pages : sketch, clean ou thème du projet"
@@ -2132,7 +2139,7 @@
       ]
     },
     "wf-input": {
-      "description": "Champ de saisie avec libellé. Avec rows, devient une zone de texte.",
+      "description": "Champ de saisie avec libellé. Avec rows, devient une zone de texte. type=\"file\" : sélecteur de fichier (value = nom du fichier choisi). readonly (lecture seule) et disabled (désactivé) ont chacun leur style.",
       "anyOf": [
         {
           "type": "null"
@@ -2205,7 +2212,30 @@
               ]
             },
             "disabled": {
-              "description": "Désactivé (booléen)",
+              "description": "Désactivé (booléen) : grisé et hachuré, non modifiable",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "readonly": {
+              "description": "Lecture seule (booléen) : valeur lisible, cadre en tirets et cadenas, distinct de disabled",
               "anyOf": [
                 {
                   "type": "string"
@@ -2274,7 +2304,7 @@
               ]
             },
             "type": {
-              "description": "text, email, password, number, date, time, search, tel, url",
+              "description": "text, email, password, number, date, time, datetime-local, search, tel, url, file",
               "anyOf": [
                 {
                   "type": "string"
@@ -2297,7 +2327,7 @@
               ]
             },
             "placeholder": {
-              "description": "Texte indicatif",
+              "description": "Texte indicatif (type=\"file\" : texte sans fichier, défaut « Aucun fichier choisi »)",
               "anyOf": [
                 {
                   "type": "string"
@@ -2320,7 +2350,7 @@
               ]
             },
             "value": {
-              "description": "Valeur",
+              "description": "Valeur (type=\"file\" : nom du fichier choisi)",
               "anyOf": [
                 {
                   "type": "string"
@@ -2375,6 +2405,7 @@
                   "label",
                   "required",
                   "disabled",
+                  "readonly",
                   "error",
                   "hint",
                   "type",
@@ -2473,7 +2504,30 @@
               ]
             },
             "disabled": {
-              "description": "Désactivé (booléen)",
+              "description": "Désactivé (booléen) : grisé et hachuré, non modifiable",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "readonly": {
+              "description": "Lecture seule (booléen) : valeur lisible, cadre en tirets et cadenas, distinct de disabled",
               "anyOf": [
                 {
                   "type": "string"
@@ -2597,6 +2651,7 @@
                   "label",
                   "required",
                   "disabled",
+                  "readonly",
                   "error",
                   "hint",
                   "options",
@@ -2838,6 +2893,29 @@
                   }
                 }
               ]
+            },
+            "disabled": {
+              "description": "Groupe désactivé (booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
             }
           },
           "propertyNames": {
@@ -2849,6 +2927,7 @@
                   "label",
                   "options",
                   "inline",
+                  "disabled",
                   "id",
                   "class",
                   "style",
@@ -3425,7 +3504,7 @@
       ]
     },
     "wf-table": {
-      "description": "Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et composants autorisés). Sans contenu : rangées fictives.",
+      "description": "Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et composants autorisés ; \\| pour une barre dans une cellule). * en tête de ligne = rangée sélectionnée. Rangée entière cliquable : href (toutes les rangées) ou link (colonne dont les cellules « Libellé@lien » donnent le lien de leur rangée). Sans contenu : rangées fictives.",
       "anyOf": [
         {
           "type": "null"
@@ -3588,6 +3667,52 @@
                   }
                 }
               ]
+            },
+            "href": {
+              "description": "Lien de chaque rangée : la rangée entière est cliquable (ex. fiche.html) et atteignable au clavier (Tab, Entrée)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "link": {
+              "description": "Numéro de la colonne (à partir de 1) dont les cellules « Libellé@lien » rendent leur rangée cliquable (lien propre à chaque rangée, prioritaire sur href)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
             }
           },
           "propertyNames": {
@@ -3602,13 +3727,14 @@
                   "paged",
                   "total",
                   "empty",
+                  "href",
+                  "link",
                   "id",
                   "class",
                   "style",
                   "title",
                   "lang",
                   "hidden",
-                  "href",
                   "slot"
                 ]
               },
@@ -5298,7 +5424,7 @@
       ]
     },
     "wf-list": {
-      "description": "Liste d'éléments. Contenu : une ligne par élément, « Titre | Sous-titre | À droite » (HTML autorisé ; Titre@lien pour un lien). Sans contenu : lignes fictives.",
+      "description": "Liste d'éléments. Contenu : une ligne par élément, « Titre | Sous-titre | À droite » (HTML autorisé ; Titre@lien pour un lien ; *Titre = élément sélectionné). Sans contenu : lignes fictives.",
       "anyOf": [
         {
           "type": "null"
@@ -6469,7 +6595,7 @@
       ]
     },
     "wf-flow": {
-      "description": "Carte des écrans (parcours), diagramme d'états ou de relations : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé », ou une boîte seule « A » ; Écran@page.html rend la boîte cliquable. Mise en évidence : *Nom = boîte mise en avant, +Nom = boîte nouvelle ou proposée (la marque vaut pour toutes les apparitions de la boîte, *+Nom cumule) ; « A => B » = flèche mise en avant, « A ~> B » = flèche nouvelle ou proposée.",
+      "description": "Carte des écrans (parcours), diagramme d'états ou de relations : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé », ou une boîte seule « A » ; Écran@page.html rend la boîte cliquable. Mise en évidence : *Nom = boîte mise en avant, +Nom = boîte nouvelle ou proposée, !Nom = état final (double cadre) ; la marque vaut pour toutes les apparitions de la boîte et les marques se cumulent (*!Nom) ; \\*, \\+, \\! ou \\@ pour ces caractères en texte. « A => B » = flèche mise en avant, « A ~> B » = flèche nouvelle ou proposée. Les libellés de flèches se décalent le long de leur flèche pour ne pas se chevaucher.",
       "anyOf": [
         {
           "type": "null"
@@ -6926,6 +7052,52 @@
         }
       },
       "additionalProperties": false
+    },
+    "icons": {
+      "description": "Icônes connues de la bibliothèque (WF.icons), pour les attributs icon (et name de wf-icon). Un projet peut en ajouter (WF.icons.nom = '<path …/>' dans ses scripts) et les déclarer dans app.icons ; une icône inconnue s'affiche comme un carré en pointillés.",
+      "enum": [
+        "arrow-left",
+        "arrow-right",
+        "bell",
+        "building",
+        "calendar",
+        "chart",
+        "check",
+        "chevron-down",
+        "chevron-right",
+        "clock",
+        "copy",
+        "download",
+        "edit",
+        "eye",
+        "file",
+        "filter",
+        "flow",
+        "folder",
+        "home",
+        "image",
+        "inbox",
+        "info",
+        "lock",
+        "logout",
+        "mail",
+        "map-pin",
+        "menu",
+        "more",
+        "phone",
+        "play",
+        "plus",
+        "search",
+        "settings",
+        "share",
+        "star",
+        "trash",
+        "upload",
+        "user",
+        "users",
+        "warning",
+        "x"
+      ]
     }
   }
 }

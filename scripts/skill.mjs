@@ -53,7 +53,7 @@ Si la commande \`wf\` n'est pas installée : \`npx --package github:ismomh/wf wf
 
 ## Règles de maquette
 
-- Listes dans un attribut séparées par \`|\` ; \`*\` = élément actif ; \`Libellé@page.html\` = entrée cliquable ; booléen = présence de l'attribut.
+- Listes dans un attribut séparées par \`|\` ; \`*\` = élément actif ; \`Libellé@page.html\` = entrée cliquable ; booléen = présence de l'attribut. Pour écrire ces caractères en texte : \`\\|\`, \`\\@\`, \`\\*\`.
 - Grilles : \`<wf-columns cols="3">\` avec \`<wf-col span="2">\` ; \`<wf-row>\` pour aligner des éléments (dans une rangée, \`wf-col span\` donne une largeur proportionnelle).
 - Navigation : \`href\` sur \`wf-button\`, entrées \`Libellé@page.html\` des menus ; prototype : \`opens="id"\` / \`closes\` vers \`<wf-modal id closed>\` ou \`<wf-drawer>\`.
 - Annotations des décisions : \`<wf-note>\` (post-it), \`<wf-marker n="1">\` autour d'un élément détaillé dans \`<wf-specs>\` ; états (vide, erreur, chargement) : \`<wf-states>\`.

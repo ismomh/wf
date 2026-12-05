@@ -190,9 +190,31 @@ textarea.wf-control { resize: vertical; min-height: 0; }
 .wf-control::placeholder { color: var(--wf-muted); opacity: .8; }
 .wf-control:focus { outline: 2px solid var(--wf-primary); outline-offset: 1px; }
 .wf-input-wrap { position: relative; display: block; }
-.wf-input-wrap.has-icon .wf-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--wf-muted); }
+.wf-input-wrap.has-icon > .wf-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--wf-muted); }
 .wf-input-wrap.has-icon .wf-control { padding-left: 34px; }
 .has-error .wf-control { border-color: var(--wf-error); background: var(--wf-error-bg); }
+/* Désactivé : grisé et hachuré, texte atténué. Lecture seule : valeur lisible, cadre en tirets, cadenas. */
+.wf-control:disabled, .is-disabled .wf-file-box {
+  color: var(--wf-muted); border-color: var(--wf-line); cursor: not-allowed;
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--wf-line-strong) 22%, transparent) 6px 7px), var(--wf-subtle);
+}
+.wf-control:disabled::placeholder { opacity: .5; }
+.is-readonly .wf-control { border-style: dashed; background: var(--wf-subtle); padding-right: 34px; }
+.is-readonly select.wf-control { pointer-events: none; appearance: none; }
+.is-readonly .wf-control:focus { outline-style: dashed; }
+.wf-input-lock { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; color: var(--wf-muted); pointer-events: none; }
+.wf-input-wrap.is-area .wf-input-lock { top: 10px; transform: none; }
+.wf-file { cursor: pointer; }
+.wf-file.is-disabled, .wf-file.is-readonly { cursor: default; }
+.wf-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.wf-file-box { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; }
+.wf-file-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: var(--wf-bw) solid var(--wf-line-strong); border-radius: var(--wf-radius-sm); background: var(--wf-subtle); font-weight: 600; font-size: .92em; white-space: nowrap; }
+.wf-file-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-file-name.is-empty { color: var(--wf-muted); }
+.wf-file-input:focus-visible + .wf-file-box { outline: 2px solid var(--wf-primary); outline-offset: 1px; }
+.is-disabled .wf-file-btn { opacity: .6; }
+.is-readonly .wf-file-btn { display: none; }
+.is-readonly .wf-file-box { padding-left: 10px; }
 .wf-msg { font-size: .85em; color: var(--wf-muted); }
 .wf-msg-error { color: var(--wf-error); }
 
@@ -200,6 +222,9 @@ textarea.wf-control { resize: vertical; min-height: 0; }
 .wf-choice.is-inline .wf-choice-list { flex-direction: row; flex-wrap: wrap; gap: 6px 18px; }
 .wf-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .wf-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--wf-primary); }
+.wf-check:has(input:disabled), .wf-switch:has(input:disabled) { color: var(--wf-muted); cursor: not-allowed; }
+.wf-check:has(input:disabled) input, .wf-switch:has(input:disabled) .wf-switch-track { opacity: .45; }
+.wf-choice:disabled > .wf-label { color: var(--wf-muted); }
 
 .wf-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
 .wf-switch input { position: absolute; opacity: 0; pointer-events: none; }
@@ -251,6 +276,13 @@ textarea.wf-control { resize: vertical; min-height: 0; }
 [data-wf-theme~="sketch"] .wf-table th { text-transform: none; letter-spacing: 0; font-size: .95em; color: var(--wf-fg); }
 .wf-table tbody tr:last-child td { border-bottom: 0; }
 .wf-table tbody tr:hover { background: var(--wf-subtle); }
+/* Rangée cliquable (href / link) et rangée sélectionnée (* en tête de ligne) */
+.wf-table tr.is-link { cursor: pointer; }
+.wf-table tr.is-link:focus-visible { outline: 2px solid var(--wf-primary); outline-offset: -2px; }
+.wf-table tr.is-link:hover td { color: var(--wf-primary); }
+.wf-row-link { color: var(--wf-primary); font-weight: 600; }
+.wf-table tbody tr.is-selected { background: color-mix(in srgb, var(--wf-primary) 9%, var(--wf-surface)); }
+.wf-table tbody tr.is-selected > :first-child { box-shadow: inset 4px 0 0 var(--wf-primary); }
 .wf-table td .wf-btn-icon { min-height: 30px; padding: 3px 6px; }
 .wf-td-sel { width: 1%; }
 .wf-td-sel input { width: 16px; height: 16px; accent-color: var(--wf-primary); }
@@ -387,6 +419,7 @@ wf-modal[closed].is-open .wf-modal { width: min(460px, calc(100vw - 32px)); }
 .wf-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 .wf-list-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: var(--wf-bw) solid var(--wf-line); }
 .wf-list-item:last-child { border-bottom: 0; }
+.wf-list-item.is-selected { background: color-mix(in srgb, var(--wf-primary) 9%, var(--wf-surface)); box-shadow: inset 4px 0 0 var(--wf-primary); }
 .wf-list-item > .wf-ico { color: var(--wf-muted); }
 .wf-list-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .wf-list-title { font-weight: 600; }
@@ -495,6 +528,9 @@ a.wf-flow-node:hover { border-color: var(--wf-primary); }
 /* Mise en évidence : *Nom / « A => B » (mis en avant), +Nom / « A ~> B » (nouveau ou proposé) */
 .wf-flow-node.is-active { border-color: var(--wf-primary); border-width: calc(var(--wf-bw) + 1px); padding: 11px 13px; color: var(--wf-primary); background: color-mix(in srgb, var(--wf-primary) 9%, var(--wf-surface)); }
 .wf-flow-node.is-new { border-color: var(--wf-primary); border-style: dashed; box-shadow: none; }
+/* État final : double cadre (anneau extérieur séparé par un liseré de fond) */
+.wf-flow-node.is-final { box-shadow: 0 0 0 3px var(--wf-surface), 0 0 0 calc(3px + var(--wf-bw)) var(--wf-line-strong); }
+.wf-flow-node.is-final.is-active, .wf-flow-node.is-final.is-new { box-shadow: 0 0 0 3px var(--wf-surface), 0 0 0 calc(3px + var(--wf-bw)) var(--wf-primary); }
 .wf-flow-svg path.is-active { stroke: var(--wf-primary); stroke-width: 3; }
 .wf-flow-svg path.is-new { stroke: var(--wf-primary); stroke-dasharray: 6 4; }
 .wf-flow-svg marker.is-hl path { fill: var(--wf-primary); }
