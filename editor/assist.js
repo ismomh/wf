@@ -86,7 +86,7 @@ const APP_KEYS = {
 };
 const SCREEN_KEYS = {
   file: 'Fichier généré', title: 'Titre', label: 'Libellé du menu', icon: 'Icône du menu', group: 'Groupe du menu', menu: 'Afficher dans le menu',
-  theme: 'Thème de l\'écran', crumbs: 'Fil d\'Ariane', content: 'Contenu (nœuds)',
+  theme: 'Thème de l\'écran', crumbs: 'Fil d\'Ariane', lookup: 'Données des gabarits du vocabulaire d\'extension propres à l\'écran', content: 'Contenu (nœuds)',
 };
 
 /** Source de complétion CodeMirror pour app.json (s'appuie sur l'arbre syntaxique JSON de Lezer). */
@@ -133,7 +133,7 @@ export function jsonCompletionSource(getRegistry, syntaxTree, getExtensions = ()
       if (key === 'screens') options = Object.entries(SCREEN_KEYS).map(([a, d]) => ({ label: a, info: d, type: 'property' }));
       else if (['content', 'header', 'sidebar'].includes(key) || keyOf(grand) === 'slots') options = componentNames();
     } else if (parent?.name === 'JsonText') {
-      options = [{ label: 'app', info: 'Application : nom, thème, menu…', type: 'keyword' }, { label: 'screens', info: 'Liste des écrans', type: 'keyword' }, { label: '$schema', type: 'keyword' }];
+      options = [{ label: 'app', info: 'Application : nom, thème, menu…', type: 'keyword' }, { label: 'screens', info: 'Liste des écrans', type: 'keyword' }, { label: 'extensions', info: 'Vocabulaire d\'extension d\'une plateforme (objet, fichier ou liste)', type: 'keyword' }, { label: '$schema', type: 'keyword' }];
     }
     if (!options.length) return null;
     // Le libellé inclut les guillemets (le texte filtré commence par « " ») ; à l'insertion, on remplace aussi

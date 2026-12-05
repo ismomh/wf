@@ -183,6 +183,9 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
     } else if (tag.startsWith('wf-') && ext.render[lib_]) {
       derived = evalTemplates(ext.render[lib_], body, lookup);
     }
+    // Repli calculé (composant choisi par gabarit) : on ne garde que les attributs que le composant de wf connaît
+    const fbKnown = lib.get(tag);
+    if (fbKnown) for (const k of Object.keys(derived)) if (!fbKnown.has(k) && !GLOBAL_ATTRS.includes(k) && !/^(data|aria)-/.test(k)) delete derived[k];
     const here = `${where} <${extComp ? name : tag}>`;
     const known = extComp ? null : lib.get(tag);
     if (!extComp && tag.startsWith('wf-') && !known) warnings.push(`${here} : composant inconnu de la bibliothèque`);

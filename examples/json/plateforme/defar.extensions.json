@@ -81,6 +81,8 @@
     "input": { "label": "{bind|label}" },
     "checkbox": { "label": "{bind|label}" },
     "switch": { "label": "{bind|label}" },
+    "radio": { "label": "{bind|label}", "options": "{bind.options}" },
+    "avatar": { "name": "{bind|label}" },
     "button": { "href": "{screen}.html" }
   }
 }

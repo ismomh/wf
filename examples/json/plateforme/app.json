@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../wf-app.schema.json",
+  "$schema": "app.schema.json",
   "extensions": [
     "defar.extensions.json",
     {

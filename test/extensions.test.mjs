@@ -77,9 +77,10 @@ test('vocabulaire : fusion et contrôles de cohérence', () => {
   const problems = checkExtensions(mergeExtensions([{
     attributes: { inconnu: { x: {} }, button: { primary: {}, id: {} } },
     components: { card: {}, champ: { required: ['bind'] } },
-    render: { nope: { a: '{b}' } },
-  }]), lib);
-  for (const re of [/composant inconnu « inconnu »/, /« primary » est déjà un attribut de wf-button/, /« id » est un attribut HTML global/,
+    render: { nope: { a: '{b}' }, button: { badge: '{x}' } },
+  }, { components: { zone: { render: { as: 'input', attributes: { label: '{x}', taille: '{x}' } } } } }]), lib);
+  for (const re of [/extensions.render.button : « badge » n'est pas un attribut de wf-button/,
+    /extensions.components.zone.render.attributes : « taille » n'est pas un attribut de wf-input/, /composant inconnu « inconnu »/, /« primary » est déjà un attribut de wf-button/, /« id » est un attribut HTML global/,
     /« card » est déjà un composant de wf/, /obligatoire « bind » non déclaré/, /extensions.render : composant de wf inconnu « nope »/]) {
     assert.ok(problems.some((p) => re.test(p)), `${re} dans ${problems.join(' ; ')}`);
   }
@@ -106,6 +107,14 @@ test('schéma composé : strict, seuls les attributs et composants déclarés so
   assert.match(schema.title, /\+ extensions defar$/);
   assert.ok(schema.$defs['ext:field'] && schema.$defs.component.properties.field);
   assert.ok(!base.$defs['ext:field'], 'le schéma de base n\'est pas modifié');
+  assert.equal(schema.$id, undefined, 'pas l\'identifiant du schéma de wf');
+});
+
+test('exemple : app.json cite son schéma composé, à jour et qui l\'accepte', async () => {
+  assert.equal(example.$schema, 'app.schema.json');
+  const composed = await readJson('examples/json/plateforme/app.schema.json');
+  assert.deepEqual(composed, composeSchema(base, mergeExtensions([vocab, example.extensions[1]])), 'npm run check pour le régénérer');
+  assert.deepEqual(validate(composed, example), []);
 });
 
 test('générateur : repli des composants d\'extension, attributs d\'extension sans effet sur le rendu', async () => {
@@ -115,6 +124,7 @@ test('générateur : repli des composants d\'extension, attributs d\'extension s
     { table: { bind: ['objet', 'salle'], sort: ['-debut'], paged: true } },
     { button: { content: 'Valider', transition: 'valider', roles: ['gestionnaire'] } },
     { button: { content: 'Nouveau', operation: 'create', screen: 'b' } },
+    { field: { bind: 'salle', rows: 4 } },
   ], vocab, { lookup: { bind: { salle: { label: 'Salle', required: true, as: 'select', options: ['A', 'B'] }, objet: { label: 'Objet' } } } }));
   assert.deepEqual(warnings, [`a.html content[4] <wf-button> : lien vers b.html, qui n'est ni un écran ni un fichier existant`]);
   const a = byName['a.html'];
@@ -124,6 +134,8 @@ test('générateur : repli des composants d\'extension, attributs d\'extension s
   assert.match(a, /<wf-button data-wf-attrs='\{"transition":"valider","roles":\["gestionnaire"\]\}'>Valider<\/wf-button>/);
   assert.match(a, /<wf-button href="b.html" data-wf-attrs='\{"operation":"create","screen":"b"\}' data-wf-derived='\{"href":"b.html"\}'>Nouveau<\/wf-button>/);
   assert.doesNotMatch(a, / (bind|transition|roles|operation)="/, 'aucun attribut d\'extension en clair');
+  // Repli choisi par gabarit (select) : les attributs qu'il ne connaît pas (rows) ne sont pas rendus, mais restent dans le JSON
+  assert.match(a, /<wf-select label="Salle" required options="A\|B" data-wf-ext="field" data-wf-attrs='\{"bind":"salle","rows":4\}' data-wf-derived='\{"label":"Salle","required":true,"options":\["A","B"\]\}'>/);
 });
 
 test('générateur : avertissements du vocabulaire (valeurs, obligatoires, non déclarés, repli)', async () => {

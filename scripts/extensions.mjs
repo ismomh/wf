@@ -138,7 +138,20 @@ export function checkExtensions(ext, lib, { baseDefs = [] } = {}) {
     else if (libShort.has(c)) problems.push(`extensions.components : « ${c} » est déjà un composant de wf`);
     for (const r of def.required || []) if (!(r in extensionAttrs(ext, c))) problems.push(`extensions.components.${c} : attribut obligatoire « ${r} » non déclaré`);
   }
-  for (const c of Object.keys(ext.render)) if (!libShort.has(c)) problems.push(`extensions.render : composant de wf inconnu « ${c} »`);
+  // Attributs de repli : ils doivent exister sur le composant de wf qui les reçoit (repli constant)
+  const fallbackAttrs = (where, comp, map) => {
+    const known = lib.get(`wf-${short(comp)}`);
+    if (!known) return;
+    for (const a of Object.keys(map || {})) if (!known.has(a) && !GLOBAL_ATTRS.includes(a) && !/^(data|aria)-/.test(a)) problems.push(`${where} : « ${a} » n'est pas un attribut de wf-${short(comp)}`);
+  };
+  for (const [c, def] of Object.entries(ext.components)) {
+    const as = def.render?.as;
+    if (typeof as === 'string' && !as.includes('{')) fallbackAttrs(`extensions.components.${c}.render.attributes`, as, def.render.attributes);
+  }
+  for (const [c, map] of Object.entries(ext.render)) {
+    if (!libShort.has(c)) problems.push(`extensions.render : composant de wf inconnu « ${c} »`);
+    else fallbackAttrs(`extensions.render.${c}`, c, map);
+  }
   for (const d of Object.keys(ext.$defs)) if (baseDefs.includes(d) || d.startsWith('wf-') || d.startsWith('ext:')) problems.push(`extensions.$defs : « ${d} » est réservé`);
   return problems;
 }
@@ -151,6 +164,7 @@ export function checkExtensions(ext, lib, { baseDefs = [] } = {}) {
  */
 export function composeSchema(base, ext) {
   const s = structuredClone(base);
+  delete s.$id; // schéma propre à l'application : ne pas reprendre l'identifiant du schéma de wf
   if (ext.name) s.title = `${s.title} + extensions ${ext.name}`;
   Object.assign(s.$defs, structuredClone(ext.$defs));
   for (const [name, def] of Object.entries(s.$defs)) {
