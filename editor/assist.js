@@ -51,6 +51,34 @@ export function htmlDiagnostics(text, tree, { registry, files, dir, broken = [] 
   return out;
 }
 
+/**
+ * Nœud JSON d'un élément de l'aperçu ([nom, corps sans content ni slots]), vocabulaire d'extension compris :
+ * - data-wf-ext="field" : composant d'extension rendu par son repli → on retrouve { "field": … } ;
+ * - data-wf-attrs='{…}' : attributs d'extension (valeurs JSON exactes : listes, nombres) ;
+ * - data-wf-derived='{…}' : attributs calculés par le repli, ignorés s'ils n'ont pas changé. Sur un composant
+ *   d'extension, un attribut du repli modifié n'est repris que s'il est déclaré par le composant (sinon il se recalcule).
+ * attrs : [[nom, valeur brute]] sans slot ni data-wf-src ; value : conversion d'une valeur brute ; ext : vocabulaire fusionné.
+ */
+export function restoreNode(tag, attrs, value, ext) {
+  const get = (n) => attrs.find(([k]) => k === n)?.[1];
+  const parse = (v) => { if (v == null) return null; try { const x = JSON.parse(v); return x && typeof x === 'object' && !Array.isArray(x) ? x : null; } catch { return null; } };
+  const extName = get('data-wf-ext') || null;
+  const extValues = parse(get('data-wf-attrs'));
+  const derived = parse(get('data-wf-derived')) || {};
+  const html = (v) => (v === true ? '' : Array.isArray(v) ? v.join('|') : String(v));
+  const comp = extName && ext?.components?.[extName];
+  const declared = comp ? new Set([...Object.keys(comp.attributes || {}), ...Object.keys(ext.attributes?.['*'] || {}), ...Object.keys(ext.attributes?.[extName] || {})]) : null;
+  const body = extName ? { ...extValues } : {};
+  for (const [k, raw] of attrs) {
+    if (k === 'data-wf-ext' || k === 'data-wf-derived' || (k === 'data-wf-attrs' && extValues)) continue;
+    if (k in derived && html(derived[k]) === (raw ?? '')) continue;
+    if (extName && declared && !declared.has(k) && !GLOBAL.has(k) && !/^(data|aria)-/.test(k)) continue;
+    body[k] = value(raw ?? '');
+  }
+  if (!extName && extValues) Object.assign(body, extValues);
+  return [extName || (tag.startsWith('wf-') ? tag.slice(3) : tag), body];
+}
+
 const APP_KEYS = {
   name: 'Nom de l\'application', icon: 'Icône du logo', theme: 'Thème des pages', themes: 'Thèmes du projet', lang: 'Langue', user: 'Utilisateur connecté',
   lib: '"cdn" ou chemin de wf', styles: 'Feuilles CSS', scripts: 'Scripts', imports: 'Composites à importer', shell: 'Nom du composite de layout',
@@ -62,7 +90,7 @@ const SCREEN_KEYS = {
 };
 
 /** Source de complétion CodeMirror pour app.json (s'appuie sur l'arbre syntaxique JSON de Lezer). */
-export function jsonCompletionSource(getRegistry, syntaxTree) {
+export function jsonCompletionSource(getRegistry, syntaxTree, getExtensions = () => null) {
   return (ctx) => {
     const word = ctx.matchBefore(/"?[\w-]*/);
     if (!word || (word.from === word.to && !ctx.explicit)) return null;
@@ -75,18 +103,25 @@ export function jsonCompletionSource(getRegistry, syntaxTree) {
       const pn = prop?.name === 'Property' ? prop.getChild('PropertyName') : null;
       return pn ? ctx.state.sliceDoc(pn.from, pn.to).replace(/^"|"$/g, '') : null;
     };
-    const reg = getRegistry();
-    const comp = (k) => k && reg.find((m) => m.name === k || m.name === `wf-${k}`);
+    const ext = getExtensions() || { attributes: {}, components: {} };
+    const extComps = Object.entries(ext.components || {}).map(([name, d]) => ({ name, description: d.description, attrs: {}, ext: d }));
+    const reg = [...getRegistry(), ...extComps];
+    const comp = (k) => k && (reg.find((m) => m.name === k && m.ext) || reg.find((m) => m.name === k || m.name === `wf-${k}`));
+    const extAttrs = (c) => {
+      const n = c.ext ? c.name : c.name.replace(/^wf-/, '');
+      return Object.entries({ ...ext.attributes?.['*'], ...(c.ext?.attributes || {}), ...ext.attributes?.[n] })
+        .filter(([a]) => !(a in (c.attrs || {}))).map(([a, sc]) => ({ label: a, info: sc?.description || 'Attribut d\'extension', detail: ext.name || 'extension', type: 'property' }));
+    };
     const parent = obj.parent;
     let options = [];
     const componentNames = () => reg.filter((m) => !['wf-define', 'wf-import', 'wf-include', 'wf-tab', 'wf-state'].includes(m.name)).map((m) => ({
-      label: m.name.startsWith('wf-') ? m.name.slice(3) : m.name, detail: m.name, info: m.description, type: 'class', component: true,
+      label: m.name.startsWith('wf-') ? m.name.slice(3) : m.name, detail: m.ext ? `${ext.name || 'extension'}` : m.name, info: m.description, type: 'class', component: true,
     }));
     if (parent?.name === 'Property') {
       const key = keyOf(parent);
       const c = comp(key);
       if (c) {
-        options = [...Object.entries(c.attrs || {}).map(([a, d]) => ({ label: a, info: d, type: 'property' })),
+        options = [...Object.entries(c.attrs || {}).map(([a, d]) => ({ label: a, info: d, type: 'property' })), ...extAttrs(c),
           { label: 'content', info: 'Contenu : chaîne (HTML), nœud ou liste de nœuds', type: 'keyword' },
           { label: 'slots', info: 'Slots nommés : { "actions": [ … ] }', type: 'keyword' }];
       } else if (key === 'app') options = Object.entries(APP_KEYS).map(([a, d]) => ({ label: a, info: d, type: 'property' }));

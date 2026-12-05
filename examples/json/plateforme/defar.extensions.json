@@ -1,0 +1,86 @@
+{
+  "$schema": "https://ismomh.github.io/wf/wf-app.schema.json#/$defs/extensions",
+  "name": "defar",
+  "description": "Ajouts de la plateforme defar au format JSON de wf : composant field relié au modèle de données, liaison des composants (bind), actions des boutons (transition, operation, screen), visibilité (roles, when) et alimentation des tableaux.",
+  "version": "1",
+  "$defs": {
+    "chemin": {
+      "description": "Attribut de l'entité, éventuellement à travers des relations (salle.nom)",
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$"
+    },
+    "chemins": { "type": "array", "items": { "$ref": "#/$defs/chemin" }, "minItems": 1, "uniqueItems": true },
+    "nom": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+    "regle": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[a-z][A-Za-z0-9]*$" },
+    "entite": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[A-Z][A-Za-z0-9]*$" }
+  },
+  "attributes": {
+    "*": {
+      "bind": {
+        "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
+        "oneOf": [{ "$ref": "#/$defs/chemin" }, { "$ref": "#/$defs/chemins" }]
+      },
+      "roles": { "description": "Rôles du module qui voient le composant", "type": "array", "items": { "$ref": "#/$defs/nom" }, "minItems": 1, "uniqueItems": true },
+      "when": { "description": "Règle de type condition : le composant n'est affiché que si elle est vraie", "$ref": "#/$defs/regle" }
+    },
+    "button": {
+      "transition": { "description": "Transition du workflow déclenchée par le bouton", "type": "string", "minLength": 1 },
+      "operation": { "description": "Opération déclenchée par le bouton", "enum": ["create", "save", "delete", "cancel", "export", "print"] },
+      "screen": { "description": "Écran du module ouvert par le bouton", "$ref": "#/$defs/nom" }
+    },
+    "table": {
+      "screen": { "description": "Écran ouvert par une ligne du tableau", "$ref": "#/$defs/nom" },
+      "entity": { "description": "Entité affichée, quand ce n'est pas celle de l'écran", "$ref": "#/$defs/entite" },
+      "relation": { "description": "Relation de l'entité de l'écran dont le tableau affiche les éléments liés", "type": "string" },
+      "filter": { "description": "Règle de type filter qui restreint les lignes", "$ref": "#/$defs/regle" },
+      "sort": { "description": "Tri initial ; - devant un chemin pour un tri décroissant", "type": "array", "items": { "type": "string", "pattern": "^-?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$" }, "minItems": 1 },
+      "search": { "description": "Attributs dans lesquels la recherche cherche", "$ref": "#/$defs/chemins" },
+      "filters": { "description": "Attributs proposés comme filtres au-dessus du tableau", "$ref": "#/$defs/chemins" }
+    },
+    "list": {
+      "screen": { "$ref": "#/$defs/nom" },
+      "entity": { "$ref": "#/$defs/entite" },
+      "relation": { "type": "string" },
+      "filter": { "$ref": "#/$defs/regle" },
+      "sort": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+    },
+    "kpi": {
+      "entity": { "$ref": "#/$defs/entite" },
+      "filter": { "$ref": "#/$defs/regle" }
+    }
+  },
+  "components": {
+    "field": {
+      "description": "Champ relié à un attribut du modèle : composant de saisie, libellé et caractère obligatoire se déduisent du domaine.",
+      "attributes": {
+        "bind": { "description": "Attribut de l'entité de l'écran", "$ref": "#/$defs/chemin" },
+        "label": { "description": "Libellé, s'il diffère de celui du modèle", "type": "string" },
+        "hint": { "description": "Aide sous le champ", "type": "string" },
+        "placeholder": { "description": "Texte indicatif", "type": "string" },
+        "rows": { "description": "Nombre de lignes (texte long)", "type": "integer", "minimum": 1 }
+      },
+      "required": ["bind"],
+      "render": {
+        "as": ["{bind.as}", "input"],
+        "attributes": {
+          "label": ["{label}", "{bind|label}"],
+          "required": "{bind.required}",
+          "disabled": "{bind.readonly}",
+          "type": "{bind.type}",
+          "options": "{bind.options}",
+          "hint": "{hint}",
+          "placeholder": "{placeholder}",
+          "rows": ["{rows}", "{bind.rows}"]
+        }
+      }
+    }
+  },
+  "render": {
+    "table": { "columns": "{bind|label}" },
+    "select": { "label": "{bind|label}", "options": "{bind.options}" },
+    "input": { "label": "{bind|label}" },
+    "checkbox": { "label": "{bind|label}" },
+    "switch": { "label": "{bind|label}" },
+    "button": { "href": "{screen}.html" }
+  }
+}

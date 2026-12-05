@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salles — Gestion des salles</title>
+  <link rel="stylesheet" href="../../../lib/wf.css">
+  <script src="../../../lib/wf.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+
+  <app-layout active="Salles">
+    <wf-heading title="Salles">
+      <wf-button primary icon="plus" href="salle-detail.html" data-wf-attrs='{"operation":"create","screen":"salle-detail"}' data-wf-derived='{"href":"salle-detail.html"}'>Ajouter une salle</wf-button>
+      <wf-button ghost icon="download" data-wf-attrs='{"operation":"export"}'>Exporter</wf-button>
+    </wf-heading>
+    <wf-table paged columns="Nom|Type|Capacité|Active" data-wf-attrs='{"bind":["nom","type","capacite","active"],"sort":["nom"],"search":["nom","localisation"],"filters":["type","active"],"screen":"salle-detail"}' data-wf-derived='{"columns":["Nom","Type","Capacité","Active"]}'></wf-table>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

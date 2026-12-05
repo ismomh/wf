@@ -1,0 +1,571 @@
+{
+  "$schema": "../../../wf-app.schema.json",
+  "extensions": [
+    "defar.extensions.json",
+    {
+      "lookup": {
+        "bind": {
+          "objet": {
+            "label": "Objet",
+            "required": true
+          },
+          "salle": {
+            "label": "Salle",
+            "required": true,
+            "as": "select",
+            "options": [
+              "Salle A",
+              "Salle B",
+              "Auditorium"
+            ]
+          },
+          "salle.nom": {
+            "label": "Salle"
+          },
+          "debut": {
+            "label": "Début",
+            "required": true,
+            "type": "date"
+          },
+          "fin": {
+            "label": "Fin",
+            "required": true,
+            "type": "date"
+          },
+          "duree": {
+            "label": "Durée (heures)",
+            "readonly": true,
+            "type": "number"
+          },
+          "participants": {
+            "label": "Participants",
+            "type": "number"
+          },
+          "statut": {
+            "label": "Statut",
+            "readonly": true,
+            "as": "select",
+            "options": [
+              "*Brouillon",
+              "Soumise",
+              "Validée",
+              "Rejetée",
+              "Annulée"
+            ]
+          },
+          "commentaire": {
+            "label": "Commentaire",
+            "rows": 3
+          },
+          "demandeur": {
+            "label": "Demandeur",
+            "readonly": true
+          },
+          "demandeur.nomComplet": {
+            "label": "Demandeur"
+          }
+        }
+      }
+    }
+  ],
+  "app": {
+    "name": "Gestion des salles",
+    "icon": "building",
+    "theme": "sketch",
+    "lib": "../../../lib/",
+    "user": "A. Ndiaye",
+    "flow": {
+      "group": "Maquette"
+    }
+  },
+  "screens": [
+    {
+      "file": "reservation-list.html",
+      "title": "Mes réservations",
+      "label": "Mes réservations",
+      "icon": "calendar",
+      "group": "Réservations",
+      "content": [
+        {
+          "heading": {
+            "title": "Mes réservations",
+            "content": [
+              {
+                "button": {
+                  "primary": true,
+                  "icon": "plus",
+                  "content": "Nouvelle réservation",
+                  "operation": "create",
+                  "screen": "reservation-detail"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "table": {
+            "bind": [
+              "objet",
+              "salle",
+              "debut",
+              "fin",
+              "statut"
+            ],
+            "filter": "mesReservations",
+            "sort": [
+              "-debut"
+            ],
+            "search": [
+              "objet"
+            ],
+            "filters": [
+              "statut",
+              "salle"
+            ],
+            "screen": "reservation-detail",
+            "paged": true,
+            "empty": "Aucune réservation"
+          }
+        }
+      ]
+    },
+    {
+      "file": "reservation-detail.html",
+      "title": "Réservation",
+      "menu": false,
+      "crumbs": "Mes réservations@reservation-list.html|Réservation",
+      "content": [
+        {
+          "heading": {
+            "title": "Réservation",
+            "content": [
+              {
+                "field": {
+                  "bind": "statut"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tabs": {
+            "content": [
+              {
+                "tab": {
+                  "label": "Général",
+                  "active": true,
+                  "content": [
+                    {
+                      "field": {
+                        "bind": "objet"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "salle"
+                      }
+                    },
+                    {
+                      "row": {
+                        "content": [
+                          {
+                            "field": {
+                              "bind": "debut"
+                            }
+                          },
+                          {
+                            "field": {
+                              "bind": "fin"
+                            }
+                          },
+                          {
+                            "field": {
+                              "bind": "duree"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "demandeur"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "tab": {
+                  "label": "Participants",
+                  "content": [
+                    {
+                      "field": {
+                        "bind": "participants",
+                        "hint": "Ne doit pas dépasser la capacité de la salle"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "commentaire"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "row": {
+            "align": "end",
+            "content": [
+              {
+                "button": {
+                  "ghost": true,
+                  "content": "Supprimer",
+                  "operation": "delete"
+                }
+              },
+              {
+                "button": {
+                  "content": "Enregistrer",
+                  "operation": "save"
+                }
+              },
+              {
+                "button": {
+                  "primary": true,
+                  "content": "Soumettre",
+                  "transition": "soumettre"
+                }
+              },
+              {
+                "button": {
+                  "danger": true,
+                  "content": "Rejeter",
+                  "transition": "rejeter"
+                }
+              },
+              {
+                "button": {
+                  "primary": true,
+                  "content": "Valider",
+                  "transition": "valider"
+                }
+              },
+              {
+                "button": {
+                  "ghost": true,
+                  "content": "Annuler la réservation",
+                  "transition": "annuler"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "reservation-validation.html",
+      "title": "Réservations à valider",
+      "icon": "check",
+      "group": "Réservations",
+      "content": [
+        {
+          "heading": {
+            "title": "Réservations à valider",
+            "subtitle": "Les réservations qui attendent votre décision"
+          }
+        },
+        {
+          "columns": {
+            "cols": 2,
+            "content": [
+              {
+                "table": {
+                  "bind": [
+                    "objet",
+                    "salle.nom",
+                    "debut",
+                    "demandeur.nomComplet"
+                  ],
+                  "filter": "aTraiter",
+                  "sort": [
+                    "debut"
+                  ],
+                  "selectable": true,
+                  "empty": "Aucune réservation à valider"
+                }
+              },
+              {
+                "card": {
+                  "title": "Détail",
+                  "content": [
+                    {
+                      "field": {
+                        "bind": "objet"
+                      }
+                    },
+                    {
+                      "row": {
+                        "content": [
+                          {
+                            "field": {
+                              "bind": "debut"
+                            }
+                          },
+                          {
+                            "field": {
+                              "bind": "fin"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "participants"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "commentaire",
+                        "hint": "Obligatoire en cas de rejet"
+                      }
+                    }
+                  ],
+                  "slots": {
+                    "footer": [
+                      {
+                        "button": {
+                          "danger": true,
+                          "content": "Rejeter",
+                          "transition": "rejeter"
+                        }
+                      },
+                      {
+                        "button": {
+                          "primary": true,
+                          "content": "Valider",
+                          "transition": "valider"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "salle-list.html",
+      "title": "Salles",
+      "icon": "building",
+      "group": "Administration",
+      "lookup": {
+        "bind": {
+          "nom": {
+            "label": "Nom",
+            "required": true
+          },
+          "type": {
+            "label": "Type",
+            "required": true,
+            "as": "select",
+            "options": [
+              "Réunion",
+              "Formation",
+              "Visioconférence"
+            ]
+          },
+          "capacite": {
+            "label": "Capacité",
+            "required": true,
+            "type": "number"
+          },
+          "localisation": {
+            "label": "Localisation",
+            "rows": 2
+          },
+          "photo": {
+            "label": "Photo"
+          },
+          "active": {
+            "label": "Active",
+            "as": "checkbox"
+          }
+        }
+      },
+      "content": [
+        {
+          "heading": {
+            "title": "Salles",
+            "content": [
+              {
+                "button": {
+                  "primary": true,
+                  "icon": "plus",
+                  "content": "Ajouter une salle",
+                  "operation": "create",
+                  "screen": "salle-detail"
+                }
+              },
+              {
+                "button": {
+                  "ghost": true,
+                  "icon": "download",
+                  "content": "Exporter",
+                  "operation": "export"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "table": {
+            "bind": [
+              "nom",
+              "type",
+              "capacite",
+              "active"
+            ],
+            "sort": [
+              "nom"
+            ],
+            "search": [
+              "nom",
+              "localisation"
+            ],
+            "filters": [
+              "type",
+              "active"
+            ],
+            "screen": "salle-detail",
+            "paged": true
+          }
+        }
+      ]
+    },
+    {
+      "file": "salle-detail.html",
+      "title": "Salle",
+      "menu": false,
+      "crumbs": "Salles@salle-list.html|Salle",
+      "lookup": {
+        "bind": {
+          "nom": {
+            "label": "Nom",
+            "required": true
+          },
+          "type": {
+            "label": "Type",
+            "required": true,
+            "as": "select",
+            "options": [
+              "Réunion",
+              "Formation",
+              "Visioconférence"
+            ]
+          },
+          "capacite": {
+            "label": "Capacité",
+            "required": true,
+            "type": "number"
+          },
+          "localisation": {
+            "label": "Localisation",
+            "rows": 2
+          },
+          "photo": {
+            "label": "Photo"
+          },
+          "active": {
+            "label": "Active",
+            "as": "checkbox"
+          }
+        }
+      },
+      "content": [
+        {
+          "heading": {
+            "title": "Salle"
+          }
+        },
+        {
+          "columns": {
+            "cols": 2,
+            "content": [
+              {
+                "card": {
+                  "title": "Identité",
+                  "content": [
+                    {
+                      "field": {
+                        "bind": "nom"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "type"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "capacite"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "active"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "card": {
+                  "title": "Emplacement",
+                  "content": [
+                    {
+                      "field": {
+                        "bind": "localisation"
+                      }
+                    },
+                    {
+                      "field": {
+                        "bind": "photo"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "row": {
+            "align": "end",
+            "content": [
+              {
+                "button": {
+                  "ghost": true,
+                  "content": "Supprimer",
+                  "operation": "delete"
+                }
+              },
+              {
+                "button": {
+                  "primary": true,
+                  "content": "Enregistrer",
+                  "operation": "save"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

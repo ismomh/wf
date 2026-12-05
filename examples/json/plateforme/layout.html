@@ -1,0 +1,18 @@
+<!-- Généré par wf (npm run generate) depuis app.json : ne pas modifier à la main. -->
+<wf-define name="app-layout" params="active, crumbs"
+           description="Layout de Gestion des salles : menu latéral, barre du haut, fil d'Ariane, contenu (généré depuis le JSON).">
+  <template>
+    <wf-layout>
+      <wf-sidebar slot="sidebar" brand="Gestion des salles" icon="building" active="{{active}}"
+                  items="# Réservations|[calendar]Mes réservations@reservation-list.html|[check]Réservations à valider@reservation-validation.html|# Administration|[building]Salles@salle-list.html|# Maquette|[flow]Carte des écrans@flow.html">
+      </wf-sidebar>
+      <wf-nav slot="header" user="A. Ndiaye">
+      </wf-nav>
+      <wf-breadcrumb items="{{crumbs}}"></wf-breadcrumb>
+      <wf-slot></wf-slot>
+    </wf-layout>
+  </template>
+  <template data-example>
+    <app-layout active="Mes réservations"><wf-placeholder kind="text" lines="2"></wf-placeholder></app-layout>
+  </template>
+</wf-define>

@@ -11,6 +11,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GLOBAL_ATTRS } from './schema.mjs';
+import { mergeExtensions, mergeLookup, checkExtensions, composeSchema, extensionAttrs, checkValue, evalTemplate, evalTemplates } from './extensions.mjs';
+import { validate } from './validate.mjs';
 
 const MARK = 'Généré par wf (npm run generate)';
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -29,15 +31,53 @@ async function libraryComponents() {
       const obj = def.anyOf?.find((x) => x.type === 'object');
       out.set(name, new Set(Object.keys(obj?.properties || {})));
     }
-    return { components: out, version: schema.title?.match(/v([\d.]+)/)?.[1] };
-  } catch { return { components: new Map(), version: null }; }
+    return { components: out, version: schema.title?.match(/v([\d.]+)/)?.[1], schema };
+  } catch { return { components: new Map(), version: null, schema: null }; }
+}
+
+/** Lit un fichier de vocabulaire d'extension (JSON, ou YAML avec le paquet « yaml »). */
+async function readVocabulary(file) {
+  let text;
+  try { text = await readFile(file, 'utf8'); } catch (e) { throw new Error(`extensions : ${file} illisible (${e.message})`); }
+  try {
+    if (/\.ya?ml$/i.test(file)) return (await import('yaml')).parse(text);
+    return JSON.parse(text);
+  } catch (e) { throw new Error(`extensions : ${file} invalide (${e.message})`); }
+}
+
+/**
+ * Charge et fusionne le vocabulaire d'extension d'une application (spec.extensions : objet, fichier ou liste),
+ * contrôle sa forme (méta-schéma) et sa cohérence avec la bibliothèque.
+ * @returns {Promise<{ ext: object, problems: string[] }>}
+ */
+export async function loadExtensions(spec, appFile, { lib, schema } = {}) {
+  if (!lib) ({ components: lib, schema } = await libraryComponents());
+  const raw = spec.extensions;
+  const list = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
+  const parts = [];
+  const problems = [];
+  for (const [i, x] of list.entries()) {
+    const where = Array.isArray(raw) ? `extensions[${i}]` : 'extensions';
+    const v = typeof x === 'string' ? await readVocabulary(resolve(dirname(appFile), x)) : x;
+    if (schema?.$defs?.extensions) {
+      const vocab = schema.$defs.extensions.anyOf.find((y) => y.type === 'object');
+      for (const e of validate(vocab, v, { root: schema })) problems.push(`${where}${typeof x === 'string' ? ` (${x})` : ''}${e.path} : ${e.message}`);
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v)) parts.push(v);
+  }
+  const ext = mergeExtensions(parts);
+  problems.push(...checkExtensions(ext, lib, { baseDefs: Object.keys(schema?.$defs || {}).filter((d) => !d.startsWith('wf-')) }));
+  return { ext, problems };
 }
 
 /**
  * Génère les fichiers d'une application (sans les écrire). Option text : contenu à utiliser à la place du fichier.
  * Option annotate(html) (aperçu de wf edit) : le contenu de chaque écran est produit sans indentation, passé à annotate
  * pour la page, et renvoyé dans contents (fichier → HTML de l'écran), base de l'édition visuelle du JSON.
- * @returns {Promise<{ files: Array<{ path, content }>, warnings: string[], contents?: Map<string, string> }>}
+ * Vocabulaire d'extension (spec.extensions) : composants d'extension rendus par leur repli, attributs d'extension
+ * gardés dans data-wf-attrs (JSON) sans effet sur le rendu ; data-wf-ext et data-wf-derived permettent à
+ * l'éditeur de retrouver le JSON d'origine. Le résultat porte le vocabulaire fusionné (extensions).
+ * @returns {Promise<{ files: Array<{ path, content }>, warnings: string[], contents?: Map<string, string>, extensions: object }>}
  */
 export async function generateApp(appFile, { out, text: given, annotate } = {}) {
   const warnings = [];
@@ -59,7 +99,10 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
   if (!app.name) fail('app.name manquant');
   if (!Array.isArray(screens) || !screens.length) fail('« screens » doit être une liste non vide');
   const outDir = resolve(out || dirname(appFile));
-  const { components: lib, version } = await libraryComponents();
+  const { components: lib, version, schema: baseSchema } = await libraryComponents();
+  const { ext, problems } = await loadExtensions(spec, appFile, { lib, schema: baseSchema });
+  warnings.push(...problems);
+  let lookup = ext.lookup; // table des gabarits de l'écran en cours (vocabulaire + écran)
   const pkgVersion = JSON.parse(await readFile(join(HERE, '..', 'package.json'), 'utf8')).version;
   const libBase = !app.lib || app.lib === 'cdn'
     ? `https://cdn.jsdelivr.net/gh/ismomh/wf@${version || pkgVersion}/lib/`
@@ -117,20 +160,47 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
       warnings.push(`${where} : un nœud doit être un objet à une seule clé (nom du composant), trouvé : ${keys.join(', ') || 'objet vide'}`);
       return '';
     }
-    const tag = tagName(keys[0]);
-    const here = `${where} <${tag}>`;
-    let body = n[keys[0]];
+    const name = keys[0];
+    let body = n[name];
     if (typeof body === 'string' || Array.isArray(body)) body = { content: body };
     else if (body === null || body === true) body = {};
-    else if (typeof body !== 'object') { warnings.push(`${here} : valeur invalide`); return ''; }
+    else if (typeof body !== 'object') { warnings.push(`${where} <${name}> : valeur invalide`); return ''; }
 
-    const known = lib.get(tag);
-    if (tag.startsWith('wf-') && !known) warnings.push(`${here} : composant inconnu de la bibliothèque`);
+    // Composant d'extension (déclaré dans extensions.components) : rendu par son repli (render.as) ;
+    // attributs d'extension : gardés dans data-wf-attrs (JSON), sans effet sur le rendu.
+    const extComp = ext.components[name];
+    const lib_ = !extComp && name.replace(/^wf-/, '');
+    let tag = tagName(name);
+    let derived = {};
+    if (extComp) {
+      for (const r of extComp.required || []) if (body[r] === undefined) warnings.push(`${where} <${name}> : attribut obligatoire « ${r} » manquant`);
+      const fb = extComp.render || {};
+      const as = fb.as === undefined ? 'placeholder' : evalTemplate(fb.as, body, lookup);
+      tag = typeof as === 'string' && isTag(as) ? tagName(as) : 'wf-placeholder';
+      if (typeof as !== 'string' || !isTag(as)) warnings.push(`${where} <${name}> : composant de repli invalide (${JSON.stringify(as)})`);
+      else if (tag.startsWith('wf-') && lib.size && !lib.get(tag)) warnings.push(`${where} <${name}> : composant de repli inconnu <${tag}>`);
+      derived = fb.as === undefined && !fb.attributes ? { label: name } : evalTemplates(fb.attributes, body, lookup);
+    } else if (tag.startsWith('wf-') && ext.render[lib_]) {
+      derived = evalTemplates(ext.render[lib_], body, lookup);
+    }
+    const here = `${where} <${extComp ? name : tag}>`;
+    const known = extComp ? null : lib.get(tag);
+    if (!extComp && tag.startsWith('wf-') && !known) warnings.push(`${here} : composant inconnu de la bibliothèque`);
+    const extDecl = extComp || tag.startsWith('wf-') ? extensionAttrs(ext, extComp ? name : lib_) : {};
+    const isGlobal = (k) => GLOBAL_ATTRS.includes(k) || /^(data|aria)-/.test(k);
+    const extValues = {};
     let attrs = slot ? ` slot="${esc(slot)}"` : '';
     for (const [k, v] of Object.entries(body)) {
       if (k === 'content' || k === 'slots') continue;
       if (!/^[a-z][a-z0-9-]*$/.test(k)) { warnings.push(`${here} : nom d'attribut invalide « ${k} »`); continue; }
-      if (known && !known.has(k) && !GLOBAL_ATTRS.includes(k) && !/^(data|aria)-/.test(k)) warnings.push(`${here} : attribut inconnu « ${k} »`);
+      if (k.startsWith('data-wf-')) { warnings.push(`${here} : attribut réservé « ${k} »`); continue; }
+      if (k in extDecl && !known?.has(k)) {
+        for (const e of checkValue(ext, extDecl[k], v)) warnings.push(`${here} : attribut « ${k} »${e.path} : ${e.message}`);
+        extValues[k] = v;
+        continue;
+      }
+      if (extComp && !isGlobal(k)) { warnings.push(`${here} : attribut inconnu « ${k} »`); extValues[k] = v; continue; }
+      if (known && !known.has(k) && !isGlobal(k)) warnings.push(`${here} : attribut inconnu « ${k} »`);
       if (typeof v === 'string' && /\.html(#|$)/.test(v) && k === 'href') {
         checkLink(v, here);
         addEdge(v, typeof body.content === 'string' ? body.content : (body.title || body.label || ''));
@@ -142,10 +212,23 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
           if (m) addEdge(m[2], m[1]);
         }
       }
+      delete derived[k]; // un attribut écrit l'emporte sur le repli
       attrs += attrHtml(k, v, here);
     }
+    for (const [k, v] of Object.entries(derived)) {
+      if (k === 'href' && typeof v === 'string' && /\.html(#|$)/.test(v)) {
+        checkLink(v, here);
+        addEdge(v, typeof body.content === 'string' ? body.content : (body.title || body.label || ''));
+      }
+      attrs += attrHtml(k, v, here);
+    }
+    // JSON entre apostrophes, plus lisible que des &quot;
+    const json = (v) => `'${JSON.stringify(v).replace(/[&'<>]/g, (c) => ({ '&': '&amp;', "'": '&#39;', '<': '&lt;', '>': '&gt;' }[c]))}'`;
+    if (extComp) attrs += ` data-wf-ext="${esc(name)}"`;
+    if (Object.keys(extValues).length) attrs += ` data-wf-attrs=${json(extValues)}`;
+    if (Object.keys(derived).length) attrs += ` data-wf-derived=${json(derived)}`;
     let inner = '';
-    for (const [name, v] of Object.entries(body.slots || {})) inner += nodes(v, `${here}.slots.${name}`, depth + 1, name);
+    for (const [slotName, v] of Object.entries(body.slots || {})) inner += nodes(v, `${here}.slots.${slotName}`, depth + 1, slotName);
     inner += nodes(body.content, `${here}.content`, depth + 1);
     if (!inner) return `${pad}<${tag}${attrs}></${tag}>\n`;
     // Contenu court sur une ligne, sinon indenté
@@ -197,6 +280,7 @@ ${nodes(app.header, 'app.header', 4)}      </wf-nav>
   const contents = annotate ? new Map() : undefined;
   for (const s of screens) {
     current = s.file;
+    lookup = s.lookup ? mergeLookup(ext.lookup, s.lookup) : ext.lookup;
     if (s._flow) {
       const title = (f) => { const x = screens.find((y) => y.file === f); return esc(x.label || x.title); };
       const lines = [...edges].map(([k, label]) => { const [a, b] = k.split('>'); return `${title(a)}@${a} > ${title(b)}@${b}${label ? ` : ${esc(label)}` : ''}`; });
@@ -234,7 +318,7 @@ ${app.toolbar === false ? '' : '\n  <wf-toolbar></wf-toolbar>\n'}</body>
 `;
     out_.push({ path: join(outDir, s.file), content: html });
   }
-  return { files: out_, warnings, contents };
+  return { files: out_, warnings, contents, extensions: ext };
 }
 
 // --- CLI ------------------------------------------------------------------------
@@ -267,17 +351,21 @@ Usage : npm run generate -- <app.json | app.yaml> [options]
   -o, --out <dossier>   dossier de sortie            (défaut : celui du fichier)
   -w, --watch           régénère à chaque modification du fichier
       --force           écrase aussi des fichiers qui n'ont pas été générés par wf
+      --schema <fichier> écrit aussi le schéma de l'application composé avec son vocabulaire
+                        d'extension (à citer dans "$schema" pour la complétion et la validation)
   -h, --help            affiche cette aide
 
 Produit layout.html (menu latéral + barre du haut), une page par écran et flow.html
 (carte des écrans ; "flow": false dans app pour s'en passer).
 YAML : nécessite le paquet « yaml » (npm install yaml).
-Format : README, section « Écrans en JSON » ; schéma : wf-app.schema.json.`;
+Format : README, section « Écrans en JSON » ; schéma : wf-app.schema.json.
+Vocabulaire d'extension ("extensions") : README, section « Vocabulaire d'extension ».`;
   let args;
   try {
     args = parseArgs({ allowPositionals: true, options: {
       out: { type: 'string', short: 'o' }, watch: { type: 'boolean', short: 'w', default: false },
       force: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false },
+      schema: { type: 'string' },
     } });
   } catch (e) { console.error(`✗ ${e.message}`); process.exit(2); }
   const { values: o, positionals } = args;
@@ -286,7 +374,18 @@ Format : README, section « Écrans en JSON » ; schéma : wf-app.schema.json.`;
   const file = resolve(positionals[0]);
 
   const run = async () => {
-    try { return await writeResult(await generateApp(file, { out: o.out }), o.force); } catch (e) { console.error(`✗ ${e.message}`); return 2; }
+    try {
+      const result = await generateApp(file, { out: o.out });
+      const code = await writeResult(result, o.force);
+      if (o.schema && code < 2) {
+        const { schema } = await libraryComponents();
+        if (!schema) throw new Error('wf-app.schema.json introuvable');
+        const target = resolve(o.schema);
+        await writeFile(target, `${JSON.stringify(composeSchema(schema, result.extensions), null, 2)}\n`);
+        console.log(`✓ ${relative(process.cwd(), target)} (schéma composé${result.extensions.name ? ` avec ${result.extensions.name}` : ''})`);
+      }
+      return code;
+    } catch (e) { console.error(`✗ ${e.message}`); return 2; }
   };
   const code = await run();
   if (!o.watch) process.exit(code);

@@ -258,7 +258,7 @@ export function startEditor(root, { port = 3100 } = {}) {
         const text = await body(req);
         // Contenu de chaque écran annoté (data-wf-src) : l'éditeur visuel travaille sur ce HTML puis le reconvertit en JSON
         const isJson = !/\.ya?ml$/i.test(file);
-        const { files, warnings, contents } = await generateApp(file, { text, annotate: isJson ? (h) => annotate(h) : undefined });
+        const { files, warnings, contents, extensions } = await generateApp(file, { text, annotate: isJson ? (h) => annotate(h) : undefined });
         const id = randomBytes(8).toString('hex');
         previews.set(id, new Map(files.map((f) => [relative(root, f.path).split(sep).join('/'), f.content])));
         while (previews.size > 6) previews.delete(previews.keys().next().value);
@@ -268,7 +268,7 @@ export function startEditor(root, { port = 3100 } = {}) {
           const s = spec?.screens?.find((x) => x.file === name);
           return { file: name, title: s?.title || (name === 'flow.html' ? 'Carte des écrans' : f.content.match(/<title>([^<—]+)/)?.[1]?.trim() || name), content: contents?.get(name) ?? null };
         });
-        json(res, 200, { id, base: `/__wf/preview/${id}/`, screens, warnings });
+        json(res, 200, { id, base: `/__wf/preview/${id}/`, screens, warnings, extensions });
       } else if (p === '/__wf/api/export' && req.method === 'POST') {
         const opts = JSON.parse((await body(req)) || '{}');
         const pages = (opts.pages || []).map((x) => relative(root, insideDir(root, x)) || '.');
