@@ -20,3 +20,11 @@ test('wf-app.schema.json est à jour avec la version et couvre les composants', 
   assert.equal(s.title, `Application wf v${pkg.version}`);
   for (const c of ['wf-card', 'wf-layout', 'wf-sidebar', 'wf-stepper', 'wf-flow', 'wf-marker', 'wf-device']) assert.ok(s.$defs[c], c);
 });
+
+test('le schéma exporte la liste des icônes connues ($defs.icons)', async () => {
+  assert.deepEqual(buildSchema([], '1.0.0', ['x', 'check']).$defs.icons.enum, ['check', 'x']);
+  assert.equal(buildSchema([], '1.0.0').$defs.icons, undefined);
+  const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
+  for (const n of ['search', 'edit', 'lock', 'upload', 'file']) assert.ok(s.$defs.icons.enum.includes(n), n);
+  assert.ok(s.properties.app.properties.icons);
+});

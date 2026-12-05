@@ -31,7 +31,7 @@
   <wf-columns cols="3" card>
     <wf-col title="Un seul fichier">Nom, thème, menu et écrans au même endroit. Le menu latéral, l'entrée active et le layout commun sont déduits de la liste des écrans.</wf-col>
     <wf-col title="Tous les composants">Une règle unique : <code>{ "card": { "title": "…", "content": [ … ] } }</code>. Les composants du projet (<code>app-*</code>) fonctionnent de la même façon.</wf-col>
-    <wf-col title="Validé">Le schéma <code>wf-app.schema.json</code> donne la complétion dans l'éditeur ; le générateur signale composants, attributs et liens inconnus.</wf-col>
+    <wf-col title="Validé">Le schéma <code>wf-app.schema.json</code> donne la complétion dans l'éditeur ; le générateur signale composants, attributs, liens et icônes inconnus.</wf-col>
   </wf-columns>
 
   <wf-heading level="2" title="Démarrer"></wf-heading>
@@ -124,6 +124,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
     <wf-col title="app">
       <wf-table columns="Clé|Rôle">
         <code>name</code>, <code>icon</code> | nom et logo (menu, titre des pages)
+        <code>icons</code> | icônes ajoutées par le projet (<code>WF.icons.nom = …</code> dans ses scripts), acceptées par le contrôle des icônes
         <code>theme</code>, <code>themes</code> | thème des pages, thèmes du projet proposés
         <code>user</code> | utilisateur dans la barre du haut
         <code>header</code>, <code>sidebar</code> | nœuds : barre du haut (à droite), bas du menu
@@ -157,6 +158,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
     composant inconnu de la bibliothèque | <code>{ "cardd": … }</code>
     attribut inconnu | <code>{ "card": { "titel": "…" } }</code>
     lien vers une page qui n'est ni un écran ni un fichier existant | <code>"href": "absent.html"</code>
+    icône inconnue (liste <code>$defs.icons</code> du schéma, plus <code>app.icons</code> ; contrôle omis si le projet charge des scripts sans <code>app.icons</code>) | <code>"icon": "licorne"</code>
     nœud à plusieurs clés | <code>{ "card": {}, "button": {} }</code>
     libellé de menu contenant <code>|</code> ou <code>@</code> | <code>"title": "A|B"</code>
   </wf-table>

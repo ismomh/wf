@@ -29,8 +29,8 @@ async function libraryComponents() {
       const obj = def.anyOf?.find((x) => x.type === 'object');
       out.set(name, new Set(Object.keys(obj?.properties || {})));
     }
-    return { components: out, version: schema.title?.match(/v([\d.]+)/)?.[1] };
-  } catch { return { components: new Map(), version: null }; }
+    return { components: out, version: schema.title?.match(/v([\d.]+)/)?.[1], icons: schema.$defs?.icons?.enum || [] };
+  } catch { return { components: new Map(), version: null, icons: [] }; }
 }
 
 /**
@@ -59,7 +59,15 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
   if (!app.name) fail('app.name manquant');
   if (!Array.isArray(screens) || !screens.length) fail('« screens » doit être une liste non vide');
   const outDir = resolve(out || dirname(appFile));
-  const { components: lib, version } = await libraryComponents();
+  const { components: lib, version, icons: libIcons } = await libraryComponents();
+  // Icônes connues : celles de la bibliothèque + app.icons (icônes ajoutées par le projet, WF.icons.nom = …).
+  // Sans app.icons, un projet qui charge ses propres scripts peut définir des icônes : pas de contrôle.
+  const knownIcons = Array.isArray(app.icons) ? new Set([...libIcons, ...app.icons])
+    : app.scripts?.length || !libIcons.length ? null : new Set(libIcons);
+  const checkIcon = (name, where) => {
+    if (knownIcons && typeof name === 'string' && name && !knownIcons.has(name)) warnings.push(`${where} : icône inconnue « ${name} » (icônes ajoutées par le projet : app.icons)`);
+  };
+  checkIcon(app.icon, 'app.icon');
   const pkgVersion = JSON.parse(await readFile(join(HERE, '..', 'package.json'), 'utf8')).version;
   const libBase = !app.lib || app.lib === 'cdn'
     ? `https://cdn.jsdelivr.net/gh/ismomh/wf@${version || pkgVersion}/lib/`
@@ -131,6 +139,7 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
       if (k === 'content' || k === 'slots') continue;
       if (!/^[a-z][a-z0-9-]*$/.test(k)) { warnings.push(`${here} : nom d'attribut invalide « ${k} »`); continue; }
       if (known && !known.has(k) && !GLOBAL_ATTRS.includes(k) && !/^(data|aria)-/.test(k)) warnings.push(`${here} : attribut inconnu « ${k} »`);
+      if (known && (k === 'icon' || (tag === 'wf-icon' && k === 'name'))) checkIcon(v, `${here}.${k}`);
       if (typeof v === 'string' && /\.html(#|$)/.test(v) && k === 'href') {
         checkLink(v, here);
         addEdge(v, typeof body.content === 'string' ? body.content : (body.title || body.label || ''));
@@ -161,14 +170,15 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
 
   // --- layout.html : composite <shell> avec menu latéral et barre du haut -------
   const entries = [
-    ...screens.filter((s) => s.menu !== false).map((s) => ({ label: s.label || s.title, icon: s.icon, href: s.file, group: s.group })),
-    ...(app.menu || []).map((m) => { if (m.href) checkLink(m.href, `app.menu « ${m.label} »`); return m; }),
+    ...screens.filter((s) => s.menu !== false).map((s) => { checkIcon(s.icon, `écran ${s.file}`); return { label: s.label || s.title, icon: s.icon, href: s.file, group: s.group }; }),
+    ...(app.menu || []).map((m) => { if (m.href) checkLink(m.href, `app.menu « ${m.label} »`); checkIcon(m.icon, `app.menu « ${m.label} »`); return m; }),
   ];
   const groups = new Map();
   for (const e of entries) {
-    if (/[|@]/.test(e.label)) warnings.push(`menu : le libellé « ${e.label} » contient | ou @, qui cassent la syntaxe des listes`);
     if (!groups.has(e.group || '')) groups.set(e.group || '', []);
-    groups.get(e.group || '').push(`${e.icon ? `[${e.icon}]` : ''}${e.label}${e.href ? `@${e.href}` : ''}`);
+    // | @ et * en tête sont échappés (\| \@ \*) : le libellé s'affiche tel quel
+    const label = String(e.label).replace(/[|@]/g, '\\$&').replace(/^\*/, '\\*');
+    groups.get(e.group || '').push(`${e.icon ? `[${e.icon}]` : ''}${label}${e.href ? `@${e.href}` : ''}`);
   }
   const items = [...groups].flatMap(([g, list]) => (g ? [`# ${g}`, ...list] : list)).join('|');
   const layoutAttrs = Object.entries(app.layout || {}).map(([k, v]) => attrHtml(k, v, 'app.layout')).join('');
@@ -198,7 +208,8 @@ ${nodes(app.header, 'app.header', 4)}      </wf-nav>
   for (const s of screens) {
     current = s.file;
     if (s._flow) {
-      const title = (f) => { const x = screens.find((y) => y.file === f); return esc(x.label || x.title); };
+      // @ et marque en tête (* + !) échappés : le titre s'affiche tel quel dans wf-flow
+      const title = (f) => { const x = screens.find((y) => y.file === f); return esc(String(x.label || x.title).replace(/@/g, '\\@').replace(/^[*+!]/, '\\$&')); };
       const lines = [...edges].map(([k, label]) => { const [a, b] = k.split('>'); return `${title(a)}@${a} > ${title(b)}@${b}${label ? ` : ${esc(label)}` : ''}`; });
       const isolated = screens.filter((x) => !x._flow && ![...edges.keys()].some((k) => k.split('>').includes(x.file))).map((x) => `${title(x.file)}@${x.file}`);
       s.content = [

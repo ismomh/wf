@@ -10,13 +10,16 @@ Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CS
 - Attribut booléen = simple présence (`required`, `primary`, `checked`).
 - Le contenu entre les balises = libellé ou corps du composant.
 - Slots nommés : enfant avec `slot="nom"` (ex. `<wf-button slot="actions">`).
-- `wf-table` : une ligne de texte par rangée, cellules séparées par `|`.
+- `wf-table` : une ligne de texte par rangée, cellules séparées par `|` ; `*` en tête de ligne = rangée sélectionnée (aussi dans `wf-list`) ; rangée cliquable avec `href` (toutes les rangées) ou `link="1"` (cellules `Libellé@lien` de la colonne 1).
+- Échappement dans les listes et les contenus : `\|` (barre verticale), `\@` (arobase), `\*` (astérisque en tête, sans effet de marque) ; ex. `options="Achats \| Ventes"`.
+- États des champs : `readonly` (lecture seule) et `disabled` (désactivé) sur `wf-input` et `wf-select` ; `disabled` sur `wf-radio`, `wf-checkbox`, `wf-switch`, `wf-button`.
+- Icônes : `WF.icons` (liste aussi dans `wf-app.schema.json`, `$defs.icons`) ; une icône inconnue s'affiche comme un carré en pointillés.
 - Préfixe `wf-` réservé à la bibliothèque ; composants de projet en `app-` (ou autre préfixe).
 - Composite déclaratif : `<wf-define name="app-x" params="a, b=défaut"><template>… {{a}} … <wf-slot></wf-slot></template></wf-define>`.
 - Prototype cliquable : `<wf-modal id="x" closed>` ou `<wf-drawer id="x" closed>`, ouverts par un élément `opens="x"` (ex. `<wf-button opens="x">`) ; `closes` sur un bouton les ferme.
 - Annotations : `<wf-marker n="1">…</wf-marker>` autour d'un élément (ou seul, en pastille), détaillées dans `<wf-specs>` (une ligne « Titre | Détail » par numéro).
 - États d'un bloc : `<wf-states><wf-state label="Rempli" active>…</wf-state><wf-state label="Vide">…</wf-state></wf-states>`.
-- Petit écran : `<wf-device type="mobile">…</wf-device>` ; carte des écrans : `<wf-flow>` (une ligne « A > B : libellé » par lien).
+- Petit écran : `<wf-device type="mobile">…</wf-device>` ; carte des écrans ou diagramme d'états : `<wf-flow>` (une ligne « A > B : libellé » par lien ; `*Nom` mise en avant, `+Nom` proposée, `!Nom` état final).
 - Layout d'application : `<wf-layout>` (slots `header`, `sidebar`, `footer`) avec `<wf-sidebar>` et `<wf-nav>`, écrit une fois dans un composite réutilisé par chaque écran.
 
 ## Application entière en JSON
@@ -157,18 +160,19 @@ Bouton. Le contenu est le libellé ; sans libellé, bouton icône.
 
 ### `<wf-input>`
 
-Champ de saisie avec libellé. Avec rows, devient une zone de texte.
+Champ de saisie avec libellé. Avec rows, devient une zone de texte. type="file" : sélecteur de fichier (value = nom du fichier choisi). readonly (lecture seule) et disabled (désactivé) ont chacun leur style.
 
 | Attribut | Description |
 |---|---|
 | `label` | Libellé |
 | `required` | Obligatoire (booléen) |
-| `disabled` | Désactivé (booléen) |
+| `disabled` | Désactivé (booléen) : grisé et hachuré, non modifiable |
+| `readonly` | Lecture seule (booléen) : valeur lisible, cadre en tirets et cadenas, distinct de disabled |
 | `error` | Message d'erreur (ou booléen) |
 | `hint` | Aide sous le champ |
-| `type` | text, email, password, number, date, time, search, tel, url |
-| `placeholder` | Texte indicatif |
-| `value` | Valeur |
+| `type` | text, email, password, number, date, time, datetime-local, search, tel, url, file |
+| `placeholder` | Texte indicatif (type="file" : texte sans fichier, défaut « Aucun fichier choisi ») |
+| `value` | Valeur (type="file" : nom du fichier choisi) |
 | `rows` | Nombre de lignes (zone de texte) |
 
 ```html
@@ -176,6 +180,10 @@ Champ de saisie avec libellé. Avec rows, devient une zone de texte.
 <wf-input type="search" placeholder="Rechercher..."></wf-input>
 <wf-input label="Code" value="AB-12" error="Code inconnu"></wf-input>
 <wf-input label="Commentaire" rows="3" hint="500 caractères maximum"></wf-input>
+<wf-input label="Début" type="datetime-local" value="2026-11-30T09:00"></wf-input>
+<wf-input label="Pièce jointe" type="file" value="devis.pdf"></wf-input>
+<wf-input label="Numéro (lecture seule)" value="RES-0042" readonly></wf-input>
+<wf-input label="Salle (désactivé)" value="A1" disabled></wf-input>
 ```
 
 ### `<wf-select>`
@@ -186,7 +194,8 @@ Liste déroulante avec libellé.
 |---|---|
 | `label` | Libellé |
 | `required` | Obligatoire (booléen) |
-| `disabled` | Désactivé (booléen) |
+| `disabled` | Désactivé (booléen) : grisé et hachuré, non modifiable |
+| `readonly` | Lecture seule (booléen) : valeur lisible, cadre en tirets et cadenas, distinct de disabled |
 | `error` | Message d'erreur (ou booléen) |
 | `hint` | Aide sous le champ |
 | `options` | Options : A|*B (sélectionnée)|C |
@@ -194,6 +203,7 @@ Liste déroulante avec libellé.
 
 ```html
 <wf-select label="Pays" placeholder="Choisir..." options="Sénégal|Côte d'Ivoire|Mali"></wf-select>
+<wf-select label="Statut (lecture seule)" options="Brouillon|*Soumise|Validée" readonly></wf-select>
 ```
 
 ### `<wf-checkbox>`
@@ -219,9 +229,11 @@ Groupe de boutons radio.
 | `label` | Libellé du groupe |
 | `options` | Options : A|*B (sélectionnée)|C |
 | `inline` | Sur une ligne |
+| `disabled` | Groupe désactivé (booléen) |
 
 ```html
 <wf-radio label="Fréquence" options="*Aucune|Hebdomadaire|Mensuelle" inline></wf-radio>
+<wf-radio label="Salle (désactivé)" options="*A1|B2" inline disabled></wf-radio>
 ```
 
 ### `<wf-switch>`
@@ -318,7 +330,7 @@ Ligne horizontale (barre d'outils, filtres, boutons) ; avec des wf-col, mise en 
 
 ### `<wf-table>`
 
-Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et composants autorisés). Sans contenu : rangées fictives.
+Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et composants autorisés ; \| pour une barre dans une cellule). * en tête de ligne = rangée sélectionnée. Rangée entière cliquable : href (toutes les rangées) ou link (colonne dont les cellules « Libellé@lien » donnent le lien de leur rangée). Sans contenu : rangées fictives.
 
 | Attribut | Description |
 |---|---|
@@ -328,11 +340,17 @@ Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et com
 | `paged` | Pagination |
 | `total` | Total affiché dans la pagination |
 | `empty` | Message d'état vide (affiché si aucune ligne) |
+| `href` | Lien de chaque rangée : la rangée entière est cliquable (ex. fiche.html) |
+| `link` | Numéro de la colonne (à partir de 1) dont les cellules « Libellé@lien » rendent leur rangée cliquable (lien propre à chaque rangée, prioritaire sur href) |
 
 ```html
 <wf-table columns="Nom|Ville|Statut|" selectable paged total="42">
   Awa Diop | Dakar | <wf-badge variant="success">Actif</wf-badge> | <wf-button ghost icon="edit"></wf-button>
-  Koffi Mensah | Lomé | <wf-badge variant="warning">En attente</wf-badge> | <wf-button ghost icon="edit"></wf-button>
+  *Koffi Mensah | Lomé | <wf-badge variant="warning">En attente</wf-badge> | <wf-button ghost icon="edit"></wf-button>
+</wf-table>
+<wf-table columns="Réservation|Salle|Demandeur" link="1">
+  RES-0041@#res-41 | A1 | awa@exemple.sn
+  *RES-0042@#res-42 | B2 \| B3 | koffi@exemple.tg
 </wf-table>
 <wf-table columns="Produit|Prix|Stock" rows="2"></wf-table>
 ```
@@ -537,7 +555,7 @@ Avatar : initiales d'un nom ou photo fictive, avec statut optionnel.
 
 ### `<wf-list>`
 
-Liste d'éléments. Contenu : une ligne par élément, « Titre | Sous-titre | À droite » (HTML autorisé ; Titre@lien pour un lien). Sans contenu : lignes fictives.
+Liste d'éléments. Contenu : une ligne par élément, « Titre | Sous-titre | À droite » (HTML autorisé ; Titre@lien pour un lien ; *Titre = élément sélectionné). Sans contenu : lignes fictives.
 
 | Attribut | Description |
 |---|---|
@@ -549,7 +567,7 @@ Liste d'éléments. Contenu : une ligne par élément, « Titre | Sous-titre | �
 ```html
 <wf-list avatar chevron>
   Awa Diop | Comité de pilotage · 30/11 | <wf-badge variant="success">Confirmée</wf-badge>
-  Koffi Mensah | Revue de sprint · 30/11 | <wf-badge variant="warning">En attente</wf-badge>
+  *Koffi Mensah | Revue de sprint · 30/11 | <wf-badge variant="warning">En attente</wf-badge>
 </wf-list>
 ```
 
@@ -689,7 +707,7 @@ Cadre d'appareil (mobile, tablette, navigateur) : le contenu s'y adapte comme su
 
 ### `<wf-flow>`
 
-Carte des écrans (parcours), diagramme d'états ou de relations : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé », ou une boîte seule « A » ; Écran@page.html rend la boîte cliquable. Mise en évidence : *Nom = boîte mise en avant, +Nom = boîte nouvelle ou proposée (la marque vaut pour toutes les apparitions de la boîte, *+Nom cumule) ; « A => B » = flèche mise en avant, « A ~> B » = flèche nouvelle ou proposée.
+Carte des écrans (parcours), diagramme d'états ou de relations : boîtes reliées par des flèches, disposées par étapes. Contenu : une ligne par lien « A > B » ou « A > B : libellé », ou une boîte seule « A » ; Écran@page.html rend la boîte cliquable. Mise en évidence : *Nom = boîte mise en avant, +Nom = boîte nouvelle ou proposée, !Nom = état final (double cadre) ; la marque vaut pour toutes les apparitions de la boîte et les marques se cumulent (*!Nom) ; \*, \+, \! ou \@ pour ces caractères en texte. « A => B » = flèche mise en avant, « A ~> B » = flèche nouvelle ou proposée. Les libellés de flèches se décalent le long de leur flèche pour ne pas se chevaucher.
 
 | Attribut | Description |
 |---|---|
@@ -707,6 +725,8 @@ Carte des écrans (parcours), diagramme d'états ou de relations : boîtes reli�
   *Soumise => Validée : valider
   Soumise ~> Rejetée : rejeter
   Validée > +Archivée
+  !Rejetée
+  !Archivée
 </wf-flow>
 ```
 

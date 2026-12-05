@@ -74,3 +74,27 @@ test('lit le YAML', async () => {
   assert.deepEqual(warnings, []);
   assert.match(byName['index.html'], /<wf-heading title="Bonjour"><\/wf-heading>/);
 });
+
+test('échappe | @ et * en tête dans les libellés du menu et les titres de la carte', async () => {
+  const { byName, warnings } = await gen(base([
+    { file: 'index.html', title: 'Achats | Ventes', content: [{ button: { href: 'b.html', content: 'Vers B' } }] },
+    { file: 'b.html', title: '*Contact @ moi', content: 'Texte' },
+  ]));
+  assert.deepEqual(warnings, []);
+  assert.ok(byName['layout.html'].includes('Achats \\| Ventes@index.html|\\*Contact \\@ moi@b.html'));
+  assert.ok(byName['flow.html'].includes('Achats | Ventes@index.html > \\*Contact \\@ moi@b.html'));
+});
+
+test('signale une icône inconnue, sauf icônes déclarées dans app.icons ou projet avec scripts', async () => {
+  const screens = [{ file: 'index.html', title: 'A', icon: 'licorne', content: [
+    { button: { icon: 'edit' } }, { button: { icon: 'fusee' } }, { icon: { name: 'comete' } },
+  ] }];
+  const { warnings } = await gen(base(screens));
+  assert.equal(warnings.length, 3, warnings.join('\n'));
+  assert.ok(warnings.every((w) => /icône inconnue/.test(w)));
+  assert.match(warnings.join('\n'), /« licorne »[\s\S]*« fusee »[\s\S]*« comete »/);
+  assert.deepEqual((await gen(base(screens, { icons: ['licorne', 'fusee', 'comete'] }))).warnings, []);
+  assert.deepEqual((await gen(base(screens, { scripts: ['app.js'] }))).warnings, []);
+  const declared = await gen(base(screens, { scripts: ['app.js'], icons: ['licorne'] }));
+  assert.equal(declared.warnings.length, 2);
+});

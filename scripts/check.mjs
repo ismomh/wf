@@ -51,6 +51,40 @@ for (const theme of THEMES) {
     await p.waitForTimeout(300);
     const broken = await p.locator('.wf-broken').count();
     if (broken) problems.push(`${broken} composant(s) en erreur (.wf-broken)`);
+    if (page === 'catalog.html') {
+      // Contrôles de rendu des conventions (échappement, sélection, liens de rangée, états, wf-flow)
+      const errors = await p.evaluate(async () => {
+        const out = [];
+        const ok = (cond, msg) => { if (!cond) out.push(msg); };
+        const it = WF.item('Contact \\@ moi@page.html');
+        ok(it.label === 'Contact @ moi' && it.href === 'page.html', 'WF.item : \\@ échappé');
+        ok(WF.item('\\*Étoile').active === false && WF.item('\\*Étoile').label === '*Étoile', 'WF.item : \\* échappé');
+        ok(JSON.stringify(WF.list('A \\| B|C')) === '["A | B","C"]', 'WF.list : \\| échappé');
+        const box = document.createElement('div');
+        box.innerHTML = `<wf-table columns="A|B" link="1" selectable>\n x@a.html | 1 \\| 2\n *y | z@w\n</wf-table>
+          <wf-table columns="A" href="f.html">\n u\n</wf-table>
+          <wf-list>\n *Choisi | sous-titre\n Autre\n</wf-list>
+          <wf-input label="L" value="v" readonly></wf-input><wf-input type="file" value="a.pdf"></wf-input>
+          <wf-radio options="A|B" disabled></wf-radio>
+          <wf-flow>\n A > !B : fin\n \\!C\n</wf-flow>`;
+        document.body.appendChild(box);
+        await new Promise((r) => setTimeout(r, 50));
+        const rows = box.querySelectorAll('wf-table')[0].querySelectorAll('tbody tr');
+        ok(rows[0].dataset.href === 'a.html' && rows[0].cells[2].textContent === '1 | 2', 'wf-table : colonne lien et \\|');
+        ok(rows[1].classList.contains('is-selected') && rows[1].querySelector('input').checked && !rows[1].dataset.href, 'wf-table : rangée sélectionnée');
+        ok(rows[1].cells[2].textContent === 'z@w', 'wf-table : @ hors colonne lien');
+        ok(box.querySelectorAll('wf-table')[1].querySelector('tbody tr').dataset.href === 'f.html', 'wf-table : href');
+        ok(box.querySelector('.wf-list-item').classList.contains('is-selected') && box.querySelector('.wf-list-title').textContent === 'Choisi', 'wf-list : sélection');
+        ok(box.querySelector('input[readonly]') && box.querySelector('.is-readonly .wf-input-lock'), 'wf-input : readonly');
+        ok(box.querySelector('input[type="file"]') && box.querySelector('.wf-file-name').textContent === 'a.pdf', 'wf-input : file');
+        ok(box.querySelector('fieldset[disabled]'), 'wf-radio : disabled');
+        const nodes = [...box.querySelectorAll('.wf-flow-node')].map((n) => `${n.textContent}${n.classList.contains('is-final') ? '!' : ''}`);
+        ok(nodes.join(',') === 'A,B!,!C', `wf-flow : état final (${nodes})`);
+        box.remove();
+        return out;
+      });
+      errors.forEach((x) => problems.push(`contrôle : ${x}`));
+    }
     const shot = `.check/${theme}-${page.replace(/[/.]/g, '_')}.png`;
     await p.screenshot({ path: shot, fullPage: true });
     console.log(`${problems.length ? '✗' : '✓'} [${theme}] ${page} → ${shot}`);
@@ -61,7 +95,7 @@ for (const theme of THEMES) {
       console.log('  wf-reference.md régénéré');
       const metas = await p.evaluate(() => [...WF.registry.values()].filter((m) => m.name.startsWith('wf-'))
         .map(({ name, description, attrs, slots }) => ({ name, description, attrs, slots })));
-      await writeFile('wf-app.schema.json', JSON.stringify(buildSchema(metas, await p.evaluate(() => WF.version)), null, 2) + '\n');
+      await writeFile('wf-app.schema.json', JSON.stringify(buildSchema(metas, await p.evaluate(() => WF.version), await p.evaluate(() => Object.keys(WF.icons))), null, 2) + '\n');
       console.log('  wf-app.schema.json régénéré');
     }
     await ctx.close();
