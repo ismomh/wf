@@ -278,6 +278,7 @@ textarea.wf-control { resize: vertical; min-height: 0; }
 .wf-table tbody tr:hover { background: var(--wf-subtle); }
 /* Rangée cliquable (href / link) et rangée sélectionnée (* en tête de ligne) */
 .wf-table tr.is-link { cursor: pointer; }
+.wf-table tr.is-link:focus-visible { outline: 2px solid var(--wf-primary); outline-offset: -2px; }
 .wf-table tr.is-link:hover td { color: var(--wf-primary); }
 .wf-row-link { color: var(--wf-primary); font-weight: 600; }
 .wf-table tbody tr.is-selected { background: color-mix(in srgb, var(--wf-primary) 9%, var(--wf-surface)); }

@@ -340,7 +340,7 @@ Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et com
 | `paged` | Pagination |
 | `total` | Total affiché dans la pagination |
 | `empty` | Message d'état vide (affiché si aucune ligne) |
-| `href` | Lien de chaque rangée : la rangée entière est cliquable (ex. fiche.html) |
+| `href` | Lien de chaque rangée : la rangée entière est cliquable (ex. fiche.html) et atteignable au clavier (Tab, Entrée) |
 | `link` | Numéro de la colonne (à partir de 1) dont les cellules « Libellé@lien » rendent leur rangée cliquable (lien propre à chaque rangée, prioritaire sur href) |
 
 ```html

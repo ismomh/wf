@@ -62,7 +62,7 @@ for (const theme of THEMES) {
         ok(JSON.stringify(WF.list('A \\| B|C')) === '["A | B","C"]', 'WF.list : \\| échappé');
         const box = document.createElement('div');
         box.innerHTML = `<wf-table columns="A|B" link="1" selectable>\n x@a.html | 1 \\| 2\n *y | z@w\n</wf-table>
-          <wf-table columns="A" href="f.html">\n u\n</wf-table>
+          <wf-table columns="A|B" href="f.html">\n u | <wf-select options="P \\| Q|R"></wf-select>\n</wf-table>
           <wf-list>\n *Choisi | sous-titre\n Autre\n</wf-list>
           <wf-input label="L" value="v" readonly></wf-input><wf-input type="file" value="a.pdf"></wf-input>
           <wf-radio options="A|B" disabled></wf-radio>
@@ -73,7 +73,10 @@ for (const theme of THEMES) {
         ok(rows[0].dataset.href === 'a.html' && rows[0].cells[2].textContent === '1 | 2', 'wf-table : colonne lien et \\|');
         ok(rows[1].classList.contains('is-selected') && rows[1].querySelector('input').checked && !rows[1].dataset.href, 'wf-table : rangée sélectionnée');
         ok(rows[1].cells[2].textContent === 'z@w', 'wf-table : @ hors colonne lien');
-        ok(box.querySelectorAll('wf-table')[1].querySelector('tbody tr').dataset.href === 'f.html', 'wf-table : href');
+        const hrefRow = box.querySelectorAll('wf-table')[1].querySelector('tbody tr');
+        ok(hrefRow.dataset.href === 'f.html' && hrefRow.tabIndex === 0, 'wf-table : href (rangée atteignable au clavier)');
+        ok(rows[0].getAttribute('tabindex') === null && rows[0].querySelector('a.wf-row-link'), 'wf-table : colonne lien sans tabindex sur la rangée');
+        ok([...hrefRow.querySelectorAll('option')].map((o) => o.textContent).join(',') === 'P | Q,R', 'wf-table : \\| dans un composant imbriqué');
         ok(box.querySelector('.wf-list-item').classList.contains('is-selected') && box.querySelector('.wf-list-title').textContent === 'Choisi', 'wf-list : sélection');
         ok(box.querySelector('input[readonly]') && box.querySelector('.is-readonly .wf-input-lock'), 'wf-input : readonly');
         ok(box.querySelector('input[type="file"]') && box.querySelector('.wf-file-name').textContent === 'a.pdf', 'wf-input : file');

@@ -3239,7 +3239,7 @@
               ]
             },
             "href": {
-              "description": "Lien de chaque rangée : la rangée entière est cliquable (ex. fiche.html)",
+              "description": "Lien de chaque rangée : la rangée entière est cliquable (ex. fiche.html) et atteignable au clavier (Tab, Entrée)",
               "anyOf": [
                 {
                   "type": "string"

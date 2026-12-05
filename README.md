@@ -129,7 +129,7 @@ Le HTTP est requis seulement pour `<wf-import>` et `<wf-include>` ; une page san
 | Slot nommé | enfant avec `slot="actions"` |
 | Lignes de tableau | une ligne de texte par rangée, cellules séparées par `\|` ; `*` en tête de ligne = rangée sélectionnée (`wf-table`, `wf-list`) |
 | Caractère spécial en texte | `\|`, `\@`, `\*` (dans les listes et les contenus) : `options="Achats \| Ventes"`, `Contact \@ moi@contact.html` |
-| Rangée de tableau cliquable | `<wf-table href="fiche.html">` (toutes les rangées) ou `link="1"` (cellules `Libellé@lien` de la colonne 1) |
+| Rangée de tableau cliquable | `<wf-table href="fiche.html">` (toutes les rangées) ou `link="1"` (cellules `Libellé@lien` de la colonne 1) ; au clavier : lien de la cellule, ou rangée atteinte par Tab puis Entrée |
 | Préfixes | `wf-` = bibliothèque, `app-` (ou autre) = projet |
 
 ## Composants réutilisables
