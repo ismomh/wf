@@ -2,10 +2,12 @@
 // des composants. Appelé par check.mjs ; utilisé par generate.mjs pour valider et par les éditeurs
 // (VS Code…) pour la complétion via "$schema".
 
+import { GLOBAL_ATTRS, extensionsMetaSchema } from './extensions.mjs';
+
 export const SCHEMA_URL = 'https://ismomh.github.io/wf/wf-app.schema.json';
 
 /** Attributs HTML acceptés sur tout composant, en plus des siens. */
-export const GLOBAL_ATTRS = ['id', 'class', 'style', 'title', 'lang', 'hidden', 'href', 'slot'];
+export { GLOBAL_ATTRS };
 
 /**
  * @param {Array<{name, description, attrs, slots}>} metas  composants de la bibliothèque (wf-*)
@@ -33,6 +35,14 @@ export function buildSchema(metas, version) {
         { type: 'null' }, { type: 'boolean' }, { type: 'string' }, { type: 'array' },
         { type: 'object', properties: { content: { $ref: '#/$defs/nodes' }, slots: { $ref: '#/$defs/slots' } } },
       ],
+    },
+    lookup: {
+      type: 'object', description: 'Données des gabarits de rendu du vocabulaire d\'extension : attribut → valeur → { champ: valeur }',
+      additionalProperties: { type: 'object', additionalProperties: { type: 'object' } },
+    },
+    extensions: {
+      description: 'Vocabulaire d\'extension (attributs et composants d\'une plateforme) : objet, fichier JSON ou liste. Ce schéma ne vérifie que sa forme : valider l\'application avec le schéma composé (wf generate --schema, ou composeSchema / validateApp de scripts/extensions.mjs).',
+      ...extensionsMetaSchema(),
     },
   };
   const componentProps = {};
@@ -81,6 +91,7 @@ export function buildSchema(metas, version) {
     additionalProperties: false,
     properties: {
       $schema: { type: 'string' },
+      extensions: { $ref: '#/$defs/extensions' },
       app: {
         type: 'object', required: ['name'], additionalProperties: false,
         properties: {
@@ -130,6 +141,7 @@ export function buildSchema(metas, version) {
               description: 'Fil d\'Ariane : "Accueil@index.html|Page" ou liste',
               anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
             },
+            lookup: { $ref: '#/$defs/lookup', description: 'Données des gabarits de rendu propres à cet écran (complètent celles du vocabulaire)' },
             content: { $ref: '#/$defs/nodes' },
           },
         },

@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réservation — Gestion des salles</title>
+  <link rel="stylesheet" href="../../../lib/wf.css">
+  <script src="../../../lib/wf.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+
+  <app-layout active="" crumbs="Mes réservations@reservation-list.html|Réservation">
+    <wf-heading title="Réservation">
+      <wf-select label="Statut" disabled options="*Brouillon|Soumise|Validée|Rejetée|Annulée" data-wf-ext="field" data-wf-attrs='{"bind":"statut"}' data-wf-derived='{"label":"Statut","disabled":true,"options":["*Brouillon","Soumise","Validée","Rejetée","Annulée"]}'></wf-select>
+    </wf-heading>
+    <wf-tabs>
+      <wf-tab label="Général" active>
+        <wf-input label="Objet" required data-wf-ext="field" data-wf-attrs='{"bind":"objet"}' data-wf-derived='{"label":"Objet","required":true}'></wf-input>
+        <wf-select label="Salle" required options="Salle A|Salle B|Auditorium" data-wf-ext="field" data-wf-attrs='{"bind":"salle"}' data-wf-derived='{"label":"Salle","required":true,"options":["Salle A","Salle B","Auditorium"]}'></wf-select>
+        <wf-row>
+          <wf-input label="Début" required type="date" data-wf-ext="field" data-wf-attrs='{"bind":"debut"}' data-wf-derived='{"label":"Début","required":true,"type":"date"}'></wf-input>
+          <wf-input label="Fin" required type="date" data-wf-ext="field" data-wf-attrs='{"bind":"fin"}' data-wf-derived='{"label":"Fin","required":true,"type":"date"}'></wf-input>
+          <wf-input label="Durée (heures)" disabled type="number" data-wf-ext="field" data-wf-attrs='{"bind":"duree"}' data-wf-derived='{"label":"Durée (heures)","disabled":true,"type":"number"}'></wf-input>
+        </wf-row>
+        <wf-input label="Demandeur" disabled data-wf-ext="field" data-wf-attrs='{"bind":"demandeur"}' data-wf-derived='{"label":"Demandeur","disabled":true}'></wf-input>
+      </wf-tab>
+      <wf-tab label="Participants">
+        <wf-input label="Participants" type="number" hint="Ne doit pas dépasser la capacité de la salle" data-wf-ext="field" data-wf-attrs='{"bind":"participants","hint":"Ne doit pas dépasser la capacité de la salle"}' data-wf-derived='{"label":"Participants","type":"number","hint":"Ne doit pas dépasser la capacité de la salle"}'></wf-input>
+        <wf-input label="Commentaire" rows="3" data-wf-ext="field" data-wf-attrs='{"bind":"commentaire"}' data-wf-derived='{"label":"Commentaire","rows":3}'></wf-input>
+      </wf-tab>
+    </wf-tabs>
+    <wf-row align="end">
+      <wf-button ghost data-wf-attrs='{"operation":"delete"}'>Supprimer</wf-button>
+      <wf-button data-wf-attrs='{"operation":"save"}'>Enregistrer</wf-button>
+      <wf-button primary data-wf-attrs='{"transition":"soumettre"}'>Soumettre</wf-button>
+      <wf-button danger data-wf-attrs='{"transition":"rejeter"}'>Rejeter</wf-button>
+      <wf-button primary data-wf-attrs='{"transition":"valider"}'>Valider</wf-button>
+      <wf-button ghost data-wf-attrs='{"transition":"annuler"}'>Annuler la réservation</wf-button>
+    </wf-row>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

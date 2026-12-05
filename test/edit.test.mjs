@@ -54,6 +54,14 @@ test("wf edit : interface, jeton, chemins, écriture, génération", async () =>
     assert.match(generated, /<wf-heading title="H" data-wf-src="0">/);
     assert.equal(prev.screens.find((x) => x.file === 'flow.html').content, null, 'carte des écrans non modifiable');
     assert.doesNotMatch(await readFile(join(dir, 'a.html'), 'utf8'), /Mémoire/, 'disque inchangé');
+    // Vocabulaire d'extension : repli dans l'aperçu, vocabulaire fusionné renvoyé à l'éditeur (complétion, inspecteur)
+    const extPrev = await (await api('preview?path=app.json', { method: 'POST', body: JSON.stringify({
+      extensions: { name: 'essai', components: { field: { description: 'Champ', attributes: { bind: { type: 'string' } }, render: { as: 'input', attributes: { label: '{bind|label}' } } } } },
+      app: { name: 'Ext', lib: '../lib/' }, screens: [{ file: 'a.html', title: 'A', content: [{ field: { bind: 'nomComplet' } }] }],
+    }) })).json();
+    assert.deepEqual(extPrev.warnings, []);
+    assert.equal(extPrev.extensions.components.field.description, 'Champ');
+    assert.match(extPrev.screens.find((x) => x.file === 'a.html').content, /^<wf-input label="Nom complet" data-wf-ext="field" data-wf-attrs='\{"bind":"nomComplet"\}'/);
     assert.equal((await fetch(`${base}${prev.base}index.html`)).status, 200, 'fichiers du projet servis sous l\'aperçu');
     assert.equal((await api('rename?from=sous/nouveau.html&to=sous/renomme.html', { method: 'POST' })).status, 200);
     assert.equal((await api('rename?from=index.html&to=sous/renomme.html', { method: 'POST' })).status, 409, 'cible existante');

@@ -1,7 +1,8 @@
 // Vérifie toutes les pages dans les deux thèmes :
 // - aucune erreur JavaScript ni console.error / console.warn ;
 // - captures pleine page dans .check/ (ignoré par Git) ;
-// - régénère wf-reference.md et wf-app.schema.json depuis le registre (via catalog.html) ;
+// - régénère wf-reference.md et wf-app.schema.json depuis le registre (via catalog.html), ainsi que les
+//   schémas composés des applications d'exemple à vocabulaire d'extension (COMPOSED) ;
 // - vérifie que les applications JSON d'exemple sont générées et à jour (npm run generate).
 //
 // Usage : npm run check
@@ -12,12 +13,18 @@ import { relative } from 'node:path';
 import { serve, launchOrExit } from './server.mjs';
 import { buildSchema } from './schema.mjs';
 import { generateApp } from './generate.mjs';
+import { composeSchema } from './extensions.mjs';
 
 const PAGES = ['index.html', 'start.html', 'catalog.html', 'export.html', 'generate.html',
   'examples/reservation/index.html', 'examples/reservation/reservation.html',
   'examples/json/index.html', 'examples/json/reservation.html', 'examples/json/salles.html',
-  'examples/json/mobile.html', 'examples/json/flow.html'];
-const APPS = ['examples/json/app.json']; // applications JSON dont les pages générées sont committées
+  'examples/json/mobile.html', 'examples/json/flow.html',
+  'examples/json/plateforme/reservation-list.html', 'examples/json/plateforme/reservation-detail.html',
+  'examples/json/plateforme/reservation-validation.html', 'examples/json/plateforme/salle-detail.html'];
+const APPS = ['examples/json/app.json', 'examples/json/plateforme/app.json']; // applications JSON dont les pages générées sont committées
+// Schémas composés avec le vocabulaire d'extension (cités dans "$schema"), régénérés avec wf-app.schema.json
+const COMPOSED = { 'examples/json/plateforme/app.json': 'examples/json/plateforme/app.schema.json' };
+const vocabularies = new Map();
 const THEMES = ['sketch', 'clean'];
 
 const server = serve(process.cwd());
@@ -29,7 +36,8 @@ let failures = 0;
 
 // Applications JSON : pages générées à jour et sans avertissement
 for (const app of APPS) {
-  const { files, warnings } = await generateApp(app);
+  const { files, warnings, extensions } = await generateApp(app);
+  vocabularies.set(app, extensions);
   const stale = [];
   for (const f of files) if ((await readFile(f.path, 'utf8').catch(() => '')) !== f.content) stale.push(relative(process.cwd(), f.path));
   const problems = [...warnings, ...(stale.length ? [`pages pas à jour : ${stale.join(', ')} → npm run generate -- ${app}`] : [])];
@@ -61,8 +69,13 @@ for (const theme of THEMES) {
       console.log('  wf-reference.md régénéré');
       const metas = await p.evaluate(() => [...WF.registry.values()].filter((m) => m.name.startsWith('wf-'))
         .map(({ name, description, attrs, slots }) => ({ name, description, attrs, slots })));
-      await writeFile('wf-app.schema.json', JSON.stringify(buildSchema(metas, await p.evaluate(() => WF.version)), null, 2) + '\n');
+      const schema = buildSchema(metas, await p.evaluate(() => WF.version));
+      await writeFile('wf-app.schema.json', JSON.stringify(schema, null, 2) + '\n');
       console.log('  wf-app.schema.json régénéré');
+      for (const [app, target] of Object.entries(COMPOSED)) {
+        await writeFile(target, JSON.stringify(composeSchema(schema, vocabularies.get(app)), null, 2) + '\n');
+        console.log(`  ${target} régénéré (schéma composé)`);
+      }
     }
     await ctx.close();
   }
