@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Application wf v0.8.0 + extensions defar",
+  "title": "Application wf v0.9.0 + extensions defar",
   "description": "Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML et la carte des écrans.",
   "type": "object",
   "required": [
@@ -4290,13 +4290,7 @@
               "$ref": "#/$defs/regle"
             },
             "sort": {
-              "description": "Tri initial ; - devant un chemin pour un tri décroissant",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^-?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$"
-              },
-              "minItems": 1
+              "$ref": "#/$defs/triAgregat"
             },
             "search": {
               "description": "Attributs dans lesquels la recherche cherche",
@@ -4305,6 +4299,15 @@
             "filters": {
               "description": "Attributs proposés comme filtres au-dessus du tableau",
               "$ref": "#/$defs/chemins"
+            },
+            "group": {
+              "$ref": "#/$defs/group"
+            },
+            "measure": {
+              "$ref": "#/$defs/measure"
+            },
+            "limit": {
+              "$ref": "#/$defs/limit"
             }
           },
           "propertyNames": {
@@ -4337,7 +4340,10 @@
                   "filter",
                   "sort",
                   "search",
-                  "filters"
+                  "filters",
+                  "group",
+                  "measure",
+                  "limit"
                 ]
               },
               {
@@ -4852,6 +4858,10 @@
             },
             "filter": {
               "$ref": "#/$defs/regle"
+            },
+            "measure": {
+              "description": "Mesure affichée (défaut : count)",
+              "$ref": "#/$defs/mesure"
             }
           },
           "propertyNames": {
@@ -4876,7 +4886,8 @@
                   "roles",
                   "when",
                   "entity",
-                  "filter"
+                  "filter",
+                  "measure"
                 ]
               },
               {
@@ -6956,6 +6967,330 @@
         }
       ]
     },
+    "wf-chart": {
+      "description": "Graphique simple dessiné en SVG : barres, courbe ou secteurs. Contenu : une ligne par catégorie, « Libellé | valeur [| valeur…] » (une valeur par série ; \\| pour une barre dans un libellé). Sans contenu : données fictives. Couleurs attribuées dans l'ordre des séries (--wf-chart-1 à --wf-chart-6).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "kind": {
+              "description": "bar (défaut), line, pie",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Titre du graphique (aussi son nom accessible)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "series": {
+              "description": "Noms des séries, séparés par | (une colonne de valeurs chacune)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "height": {
+              "description": "Hauteur en px (défaut 200)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "horizontal": {
+              "description": "Barres horizontales (libellés longs)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "stacked": {
+              "description": "Barres empilées (plusieurs séries)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "values": {
+              "description": "Affiche les valeurs sur les barres, les points ou les parts",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "unit": {
+              "description": "Unité ajoutée aux valeurs affichées (ex. j, %)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "empty": {
+              "description": "Message d'état vide (affiché si le contenu n'a aucune ligne)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "bind": {
+              "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/chemin"
+                },
+                {
+                  "$ref": "#/$defs/chemins"
+                }
+              ]
+            },
+            "roles": {
+              "description": "Rôles du module qui voient le composant",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nom"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "when": {
+              "description": "Règle de type condition : le composant n'est affiché que si elle est vraie",
+              "$ref": "#/$defs/regle"
+            },
+            "entity": {
+              "$ref": "#/$defs/entite"
+            },
+            "filter": {
+              "$ref": "#/$defs/regle"
+            },
+            "filters": {
+              "$ref": "#/$defs/chemins"
+            },
+            "group": {
+              "$ref": "#/$defs/group"
+            },
+            "measure": {
+              "description": "Mesure tracée (une seule par graphique)",
+              "$ref": "#/$defs/mesure"
+            },
+            "sort": {
+              "$ref": "#/$defs/triAgregat"
+            },
+            "limit": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "kind",
+                  "label",
+                  "series",
+                  "height",
+                  "horizontal",
+                  "stacked",
+                  "values",
+                  "unit",
+                  "empty",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot",
+                  "bind",
+                  "roles",
+                  "when",
+                  "entity",
+                  "filter",
+                  "filters",
+                  "group",
+                  "measure",
+                  "sort",
+                  "limit"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
     "wf-timeline": {
       "description": "Chronologie / historique. Contenu : une ligne par événement, « Date | Titre | Détail » (HTML autorisé) ; * devant = événement en cours.",
       "anyOf": [
@@ -8300,6 +8635,12 @@
         "wf-progress": {
           "$ref": "#/$defs/wf-progress"
         },
+        "chart": {
+          "$ref": "#/$defs/wf-chart"
+        },
+        "wf-chart": {
+          "$ref": "#/$defs/wf-chart"
+        },
         "timeline": {
           "$ref": "#/$defs/wf-timeline"
         },
@@ -8435,6 +8776,65 @@
     "entite": {
       "type": "string",
       "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[A-Z][A-Za-z0-9]*$"
+    },
+    "regroupement": {
+      "description": "Colonne de regroupement d'un agrégat : chemin, ou granularité:chemin pour une date (day, month, year)",
+      "type": "string",
+      "pattern": "^((day|month|year):)?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$"
+    },
+    "mesure": {
+      "description": "Colonne de mesure d'un agrégat : count, ou fonction:chemin (countDistinct, sum, avg, min, max)",
+      "type": "string",
+      "pattern": "^(count|(countDistinct|sum|avg|min|max):[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*)$"
+    },
+    "group": {
+      "description": "Regroupements d'un agrégat (1 ou 2, le premier est le plus large)",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/regroupement"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/regroupement"
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true
+        }
+      ]
+    },
+    "measure": {
+      "description": "Mesures d'un agrégat : le composant affiche des valeurs calculées par groupe",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/mesure"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mesure"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      ]
+    },
+    "limit": {
+      "description": "Nombre de groupes rendus, après le tri",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    },
+    "triAgregat": {
+      "description": "Tri ; - devant pour décroissant ; en mode agrégé, une colonne de group ou de measure",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^-?(count|((countDistinct|sum|avg|min|max|day|month|year):)?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*)$"
+      },
+      "minItems": 1
     },
     "ext:field": {
       "description": "Champ relié à un attribut du modèle : composant de saisie, libellé et caractère obligatoire se déduisent du domaine.",

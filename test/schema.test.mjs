@@ -18,7 +18,13 @@ test('wf-app.schema.json est à jour avec la version et couvre les composants', 
   const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(s.title, `Application wf v${pkg.version}`);
-  for (const c of ['wf-card', 'wf-layout', 'wf-sidebar', 'wf-stepper', 'wf-flow', 'wf-marker', 'wf-device']) assert.ok(s.$defs[c], c);
+  for (const c of ['wf-card', 'wf-layout', 'wf-sidebar', 'wf-stepper', 'wf-flow', 'wf-marker', 'wf-device', 'wf-chart']) assert.ok(s.$defs[c], c);
+});
+
+test('wf-chart : attributs décrits dans le schéma', async () => {
+  const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
+  const obj = s.$defs['wf-chart'].anyOf.find((x) => x.type === 'object');
+  for (const a of ['kind', 'label', 'series', 'height', 'horizontal', 'stacked', 'values', 'unit', 'empty']) assert.ok(obj.properties[a], a);
 });
 
 test('le schéma exporte la liste des icônes connues ($defs.icons)', async () => {

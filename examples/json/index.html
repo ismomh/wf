@@ -24,6 +24,25 @@
       <wf-kpi icon="check" label="Confirmées" value="14" trend="+3 vs semaine dernière"></wf-kpi>
       <wf-kpi icon="map-pin" label="Salles libres" value="5 / 12" trend="maintenant"></wf-kpi>
     </wf-columns>
+    <wf-columns cols="2">
+      <wf-card title="Réservations par salle">
+        <wf-chart kind="bar" label="Réservations de la semaine par salle" values height="180">
+          Salle du Conseil | 6
+          Salle A1 | 9
+          Salle B2 | 4
+          Salle C3 | 2
+        </wf-chart>
+      </wf-card>
+      <wf-card title="Taux d'occupation">
+        <wf-chart kind="line" label="Taux d'occupation par jour" series="Cette semaine|Semaine dernière" unit="%" height="180">
+          Lun | 62 | 55
+          Mar | 71 | 60
+          Mer | 58 | 64
+          Jeu | 80 | 70
+          Ven | 45 | 50
+        </wf-chart>
+      </wf-card>
+    </wf-columns>
     <app-filter-bar rooms="Toutes les salles|Salle du Conseil|Salle A1|Salle B2" statuses="Tous les statuts|En attente|Confirmée|Annulée"></app-filter-bar>
     <wf-note author="Produit">Tri par défaut : date de début croissante.</wf-note>
     <wf-table columns="Date|Salle|Objet|Statut" selectable paged total="23">

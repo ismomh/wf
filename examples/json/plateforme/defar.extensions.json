@@ -12,7 +12,32 @@
     "chemins": { "type": "array", "items": { "$ref": "#/$defs/chemin" }, "minItems": 1, "uniqueItems": true },
     "nom": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
     "regle": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[a-z][A-Za-z0-9]*$" },
-    "entite": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[A-Z][A-Za-z0-9]*$" }
+    "entite": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[A-Z][A-Za-z0-9]*$" },
+    "regroupement": {
+      "description": "Colonne de regroupement d'un agrégat : chemin, ou granularité:chemin pour une date (day, month, year)",
+      "type": "string",
+      "pattern": "^((day|month|year):)?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$"
+    },
+    "mesure": {
+      "description": "Colonne de mesure d'un agrégat : count, ou fonction:chemin (countDistinct, sum, avg, min, max)",
+      "type": "string",
+      "pattern": "^(count|(countDistinct|sum|avg|min|max):[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*)$"
+    },
+    "group": {
+      "description": "Regroupements d'un agrégat (1 ou 2, le premier est le plus large)",
+      "oneOf": [{ "$ref": "#/$defs/regroupement" }, { "type": "array", "items": { "$ref": "#/$defs/regroupement" }, "minItems": 1, "maxItems": 2, "uniqueItems": true }]
+    },
+    "measure": {
+      "description": "Mesures d'un agrégat : le composant affiche des valeurs calculées par groupe",
+      "oneOf": [{ "$ref": "#/$defs/mesure" }, { "type": "array", "items": { "$ref": "#/$defs/mesure" }, "minItems": 1, "maxItems": 8, "uniqueItems": true }]
+    },
+    "limit": { "description": "Nombre de groupes rendus, après le tri", "type": "integer", "minimum": 1, "maximum": 500 },
+    "triAgregat": {
+      "description": "Tri ; - devant pour décroissant ; en mode agrégé, une colonne de group ou de measure",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^-?(count|((countDistinct|sum|avg|min|max|day|month|year):)?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*)$" },
+      "minItems": 1
+    }
   },
   "attributes": {
     "*": {
@@ -33,9 +58,12 @@
       "entity": { "description": "Entité affichée, quand ce n'est pas celle de l'écran", "$ref": "#/$defs/entite" },
       "relation": { "description": "Relation de l'entité de l'écran dont le tableau affiche les éléments liés", "type": "string" },
       "filter": { "description": "Règle de type filter qui restreint les lignes", "$ref": "#/$defs/regle" },
-      "sort": { "description": "Tri initial ; - devant un chemin pour un tri décroissant", "type": "array", "items": { "type": "string", "pattern": "^-?[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$" }, "minItems": 1 },
+      "sort": { "$ref": "#/$defs/triAgregat" },
       "search": { "description": "Attributs dans lesquels la recherche cherche", "$ref": "#/$defs/chemins" },
-      "filters": { "description": "Attributs proposés comme filtres au-dessus du tableau", "$ref": "#/$defs/chemins" }
+      "filters": { "description": "Attributs proposés comme filtres au-dessus du tableau", "$ref": "#/$defs/chemins" },
+      "group": { "$ref": "#/$defs/group" },
+      "measure": { "$ref": "#/$defs/measure" },
+      "limit": { "$ref": "#/$defs/limit" }
     },
     "list": {
       "screen": { "$ref": "#/$defs/nom" },
@@ -46,7 +74,17 @@
     },
     "kpi": {
       "entity": { "$ref": "#/$defs/entite" },
-      "filter": { "$ref": "#/$defs/regle" }
+      "filter": { "$ref": "#/$defs/regle" },
+      "measure": { "description": "Mesure affichée (défaut : count)", "$ref": "#/$defs/mesure" }
+    },
+    "chart": {
+      "entity": { "$ref": "#/$defs/entite" },
+      "filter": { "$ref": "#/$defs/regle" },
+      "filters": { "$ref": "#/$defs/chemins" },
+      "group": { "$ref": "#/$defs/group" },
+      "measure": { "description": "Mesure tracée (une seule par graphique)", "$ref": "#/$defs/mesure" },
+      "sort": { "$ref": "#/$defs/triAgregat" },
+      "limit": { "$ref": "#/$defs/limit" }
     }
   },
   "components": {

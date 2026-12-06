@@ -1,4 +1,4 @@
-# Référence wf v0.8.0 — wireframes en HTML
+# Référence wf v0.9.0 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
 Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CSS du projet, puis `<html data-wf-theme="marque" data-wf-themes="marque">` ; `data-wf-theme="sketch marque"` part de sketch.
@@ -603,6 +603,46 @@ Barre (ou anneau) de progression.
 ```html
 <wf-progress label="Profil complété" value="70" show-value></wf-progress>
 <wf-progress value="45" circle show-value variant="warning"></wf-progress>
+```
+
+### `<wf-chart>`
+
+Graphique simple dessiné en SVG : barres, courbe ou secteurs. Contenu : une ligne par catégorie, « Libellé | valeur [| valeur…] » (une valeur par série ; \| pour une barre dans un libellé). Sans contenu : données fictives. Couleurs attribuées dans l'ordre des séries (--wf-chart-1 à --wf-chart-6).
+
+| Attribut | Description |
+|---|---|
+| `kind` | bar (défaut), line, pie |
+| `label` | Titre du graphique (aussi son nom accessible) |
+| `series` | Noms des séries, séparés par | (une colonne de valeurs chacune) |
+| `height` | Hauteur en px (défaut 200) |
+| `horizontal` | Barres horizontales (libellés longs) |
+| `stacked` | Barres empilées (plusieurs séries) |
+| `values` | Affiche les valeurs sur les barres, les points ou les parts |
+| `unit` | Unité ajoutée aux valeurs affichées (ex. j, %) |
+| `empty` | Message d'état vide (affiché si le contenu n'a aucune ligne) |
+
+```html
+<wf-chart kind="bar" label="Jours ouvrés d'absence par service" values unit="j">
+  Service des études | 2
+  Service logistique | 9
+  Direction | 4
+</wf-chart>
+<wf-chart kind="bar" stacked series="Congé annuel|Maladie|Congé exceptionnel" label="Jours pris par année">
+  2026 | 6 | 0 | 0
+  2027 | 5 | 3 | 2
+</wf-chart>
+<wf-chart kind="bar" horizontal values label="Demandes par état">
+  Brouillon | 1
+  Soumise | 1
+  Validée | 4
+  Refusée | 1
+</wf-chart>
+<wf-chart kind="line" label="Demandes par mois" series="2026|2027"></wf-chart>
+<wf-chart kind="pie" label="Répartition par type" values>
+  Congé annuel | 11
+  Maladie | 3
+  Congé exceptionnel | 2
+</wf-chart>
 ```
 
 ### `<wf-timeline>`
