@@ -119,6 +119,92 @@
           }
         },
         {
+          "columns": {
+            "cols": 2,
+            "content": [
+              {
+                "card": {
+                  "title": "Réservations par salle",
+                  "content": [
+                    {
+                      "chart": {
+                        "kind": "bar",
+                        "label": "Réservations de la semaine par salle",
+                        "values": true,
+                        "height": 180,
+                        "content": [
+                          [
+                            "Salle du Conseil",
+                            6
+                          ],
+                          [
+                            "Salle A1",
+                            9
+                          ],
+                          [
+                            "Salle B2",
+                            4
+                          ],
+                          [
+                            "Salle C3",
+                            2
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "card": {
+                  "title": "Taux d'occupation",
+                  "content": [
+                    {
+                      "chart": {
+                        "kind": "line",
+                        "label": "Taux d'occupation par jour",
+                        "series": [
+                          "Cette semaine",
+                          "Semaine dernière"
+                        ],
+                        "unit": "%",
+                        "height": 180,
+                        "content": [
+                          [
+                            "Lun",
+                            62,
+                            55
+                          ],
+                          [
+                            "Mar",
+                            71,
+                            60
+                          ],
+                          [
+                            "Mer",
+                            58,
+                            64
+                          ],
+                          [
+                            "Jeu",
+                            80,
+                            70
+                          ],
+                          [
+                            "Ven",
+                            45,
+                            50
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
           "app-filter-bar": {
             "rooms": [
               "Toutes les salles",

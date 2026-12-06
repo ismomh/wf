@@ -91,6 +91,24 @@ for (const theme of THEMES) {
         ok(box.querySelector('fieldset[disabled]'), 'wf-radio : disabled');
         const nodes = [...box.querySelectorAll('.wf-flow-node')].map((n) => `${n.textContent}${n.classList.contains('is-final') ? '!' : ''}`);
         ok(nodes.join(',') === 'A,B!,!C', `wf-flow : état final (${nodes})`);
+        // wf-chart : hauteurs proportionnelles, couleurs dans l'ordre des séries, légende, échappement, vide
+        const charts = document.createElement('div');
+        charts.innerHTML = `<wf-chart label="T" values>\n A &lt;b&gt; | 2\n B \\| C | 8\n</wf-chart>
+          <wf-chart stacked series="X|Y">\n 2026 | 1 | 3\n 2027 | 2,5 | 1\n</wf-chart>
+          <wf-chart kind="pie">\n P | 1\n Q | 0\n R | 3\n</wf-chart>
+          <wf-chart empty="Rien"></wf-chart>`;
+        document.body.appendChild(charts);
+        await new Promise((r) => setTimeout(r, 50));
+        const [c1, c2, c3, c4] = charts.querySelectorAll('wf-chart');
+        const h = [...c1.querySelectorAll('.wf-chart-mark')].map((m) => m.getBBox().height);
+        ok(h.length === 2 && Math.abs(h[1] / h[0] - 4) < 0.05, `wf-chart : hauteurs proportionnelles (${h})`);
+        ok([...c1.querySelectorAll('.wf-chart-mark title')].map((t) => t.textContent).join(',') === 'A <b> : 2,B | C : 8', 'wf-chart : infobulles échappées');
+        ok(!c1.querySelector('.wf-chart-legend') && c1.querySelector('figure').getAttribute('aria-label').startsWith('T — '), 'wf-chart : pas de légende pour une série, nom accessible');
+        ok([...c2.querySelectorAll('.wf-chart-mark')].map((m) => m.classList[1]).join(',') === 'wf-chart-c1,wf-chart-c2,wf-chart-c1,wf-chart-c2', 'wf-chart : couleurs dans l\'ordre des séries');
+        ok(c2.querySelectorAll('.wf-chart-key').length === 2, 'wf-chart : légende des séries');
+        ok(c3.querySelectorAll('.wf-chart-mark').length === 2 && c3.querySelectorAll('.wf-chart-key').length === 3, 'wf-chart : secteurs (part nulle ignorée)');
+        ok(c4.querySelector('.wf-chart-empty')?.textContent === 'Rien', 'wf-chart : état vide');
+        charts.remove();
         box.remove();
         return out;
       });

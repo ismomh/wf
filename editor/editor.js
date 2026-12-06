@@ -1336,7 +1336,7 @@ function blockAction(act) {
 const GROUPS = [
   ['Mise en page', ['wf-layout', 'wf-sidebar', 'wf-nav', 'wf-breadcrumb', 'wf-heading', 'wf-columns', 'wf-col', 'wf-row', 'wf-card', 'wf-tabs', 'wf-accordion', 'wf-device']],
   ['Formulaires', ['wf-input', 'wf-select', 'wf-checkbox', 'wf-radio', 'wf-switch', 'wf-button', 'wf-dropdown', 'wf-stepper']],
-  ['Contenus', ['wf-table', 'wf-list', 'wf-kpi', 'wf-badge', 'wf-avatar', 'wf-progress', 'wf-timeline', 'wf-placeholder', 'wf-empty', 'wf-icon']],
+  ['Contenus', ['wf-table', 'wf-list', 'wf-kpi', 'wf-chart', 'wf-badge', 'wf-avatar', 'wf-progress', 'wf-timeline', 'wf-placeholder', 'wf-empty', 'wf-icon']],
   ['Retours', ['wf-alert', 'wf-toast', 'wf-modal', 'wf-drawer', 'wf-note']],
   ['Maquettage', ['wf-marker', 'wf-specs', 'wf-states', 'wf-flow', 'wf-toolbar']],
 ];

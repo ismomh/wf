@@ -103,6 +103,12 @@ test('schéma composé : strict, seuls les attributs et composants déclarés so
   assert.match(errs([{ field: { hint: 'sans bind' } }])[0], /obligatoire manquante : « bind »/);
   assert.match(errs([{ field: { bind: 'x', titre: 'y' } }])[0], /field\/titre nom non autorisé/);
   assert.match(errs([{ table: { bind: ['a', 'a'] } }])[0], /table\/bind/);
+  // Agrégats de defar : group, measure, limit sur table, kpi et chart
+  assert.deepEqual(errs([{ chart: { kind: 'bar', entity: 'DemandeConge', group: ['year:dateDebut', 'type'], measure: 'sum:joursOuvres', sort: ['-year:dateDebut'] } },
+    { table: { group: 'agent.structure', measure: ['count', 'countDistinct:agent'], limit: 10 } }, { kpi: { measure: 'avg:joursOuvres' } }]), []);
+  assert.match(errs([{ chart: { measure: 'total:x' } }])[0], /chart\/measure/);
+  assert.match(errs([{ table: { group: ['a', 'b', 'c'], measure: 'count' } }])[0], /table\/group/);
+  assert.match(errs([{ table: { measure: 'count', limit: 501 } }])[0], /maximum/);
   const schema = composeSchema(base, mergeExtensions([vocab]));
   assert.match(schema.title, /\+ extensions defar$/);
   assert.ok(schema.$defs['ext:field'] && schema.$defs.component.properties.field);
