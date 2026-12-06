@@ -862,6 +862,7 @@ const WRAPS = [
   ['col', 'Colonne', 'dans une seule colonne (wf-col)'],
   ['card', 'Carte', 'dans une carte (wf-card)'],
   ['tabs', 'Onglets', 'un onglet par élément (wf-tabs + wf-tab)'],
+  ['wizard', 'Assistant', 'une étape par élément (wf-wizard + wf-step)'],
   ['accordion', 'Accordéon', 'une section repliable par élément (wf-accordion)'],
   ['section', 'Section repliable', 'tous dans une seule section (wf-accordion)'],
   ['states', 'États', 'un état par élément (wf-states + wf-state)'],
@@ -901,6 +902,7 @@ function wrapSelection(kind) {
     marker: `<wf-marker n="${max + 1}">\n${in1}${range}\n${indent}</wf-marker>`,
     columns: `<wf-columns cols="${nodes.length}">\n${nodes.map((n) => (n.tag === 'wf-col' ? `${in1}${one(n, in1)}` : `${in1}<wf-col>\n${in2}${one(n, in2)}\n${in1}</wf-col>`)).join('\n')}\n${indent}</wf-columns>`,
     tabs: `<wf-tabs>\n${each((i) => `<wf-tab label="Onglet ${i + 1}"${i ? '' : ' active'}>`, '</wf-tab>')}\n${indent}</wf-tabs>`,
+    wizard: `<wf-wizard>\n${each((i) => `<wf-step label="Étape ${i + 1}">`, '</wf-step>')}\n${indent}</wf-wizard>`,
     accordion: each((i) => `<wf-accordion title="Section ${i + 1}"${i ? '' : ' open'}>`, '</wf-accordion>').replace(new RegExp(`^${in1}`, 'gm'), indent).replace(/^\s+/, ''),
     section: `<wf-accordion title="Section" open>\n${in1}${range}\n${indent}</wf-accordion>`,
     states: `<wf-states>\n${each((i) => `<wf-state label="État ${i + 1}"${i ? '' : ' active'}>`, '</wf-state>')}\n${indent}</wf-states>`,
@@ -962,7 +964,7 @@ addEventListener('storage', (e) => { if (e.key === 'wf-hide-notes') applyNotes()
 /* ------------------------------------------------------------------------- */
 /* Placement : avant, dedans (conteneurs), après                              */
 /* ------------------------------------------------------------------------- */
-const CONTAINERS = new Set(['body', 'wf-card', 'wf-col', 'wf-columns', 'wf-row', 'wf-tab', 'wf-tabs', 'wf-state', 'wf-states', 'wf-layout',
+const CONTAINERS = new Set(['body', 'wf-card', 'wf-col', 'wf-columns', 'wf-row', 'wf-tab', 'wf-tabs', 'wf-step', 'wf-wizard', 'wf-state', 'wf-states', 'wf-layout',
   'wf-modal', 'wf-drawer', 'wf-accordion', 'wf-device', 'wf-marker', 'wf-heading', 'wf-sidebar', 'wf-nav', 'wf-toast', 'wf-empty']);
 const isContainer = (n) => !!n && n.end > n.openEnd && !n.selfClosing && (CONTAINERS.has(n.tag) || (n.tag.includes('-') && !n.tag.startsWith('wf-') && n.children.length > 0));
 
@@ -1334,13 +1336,13 @@ function blockAction(act) {
 /* Palette de composants                                                      */
 /* ========================================================================= */
 const GROUPS = [
-  ['Mise en page', ['wf-layout', 'wf-sidebar', 'wf-nav', 'wf-breadcrumb', 'wf-heading', 'wf-columns', 'wf-col', 'wf-row', 'wf-card', 'wf-tabs', 'wf-accordion', 'wf-device']],
+  ['Mise en page', ['wf-layout', 'wf-sidebar', 'wf-nav', 'wf-breadcrumb', 'wf-heading', 'wf-columns', 'wf-col', 'wf-row', 'wf-card', 'wf-tabs', 'wf-wizard', 'wf-accordion', 'wf-device']],
   ['Formulaires', ['wf-input', 'wf-select', 'wf-checkbox', 'wf-radio', 'wf-switch', 'wf-button', 'wf-dropdown', 'wf-stepper']],
-  ['Contenus', ['wf-table', 'wf-list', 'wf-kpi', 'wf-chart', 'wf-badge', 'wf-avatar', 'wf-progress', 'wf-timeline', 'wf-placeholder', 'wf-empty', 'wf-icon']],
+  ['Contenus', ['wf-table', 'wf-list', 'wf-kpi', 'wf-chart', 'wf-calendar', 'wf-badge', 'wf-avatar', 'wf-progress', 'wf-timeline', 'wf-placeholder', 'wf-empty', 'wf-icon']],
   ['Retours', ['wf-alert', 'wf-toast', 'wf-modal', 'wf-drawer', 'wf-note']],
   ['Maquettage', ['wf-marker', 'wf-specs', 'wf-states', 'wf-flow', 'wf-toolbar']],
 ];
-const HIDDEN = new Set(['wf-define', 'wf-import', 'wf-include', 'wf-tab', 'wf-state']);
+const HIDDEN = new Set(['wf-define', 'wf-import', 'wf-include', 'wf-tab', 'wf-step', 'wf-state']);
 
 function renderPalette() {
   const q = $('#palette-filter').value.trim().toLowerCase();

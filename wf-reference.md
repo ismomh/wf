@@ -1,4 +1,4 @@
-# Référence wf v0.9.0 — wireframes en HTML
+# Référence wf v0.10.0 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
 Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CSS du projet, puis `<html data-wf-theme="marque" data-wf-themes="marque">` ; `data-wf-theme="sketch marque"` part de sketch.
@@ -644,6 +644,84 @@ Graphique simple dessiné en SVG : barres, courbe ou secteurs. Contenu : une lig
   Congé exceptionnel | 2
 </wf-chart>
 ```
+
+### `<wf-calendar>`
+
+Calendrier : éléments placés sur des jours (vue mois, semaine ou liste) ; avec lanes, planning (une rangée par ligne, les jours en colonnes). Contenu : une ligne par élément, « début | fin | libellé [| ligne] [| série] » (AAAA-MM-JJ, ou AAAA-MM-JJTHH:MM en heure locale ; fin vide = un jour ou un instant ; fin d'une date incluse, fin d'une date-heure exclue ; Libellé@lien ; * devant = élément sélectionné ; \| dans un libellé). La cellule « ligne » existe si lanes est donné, « série » si series est donné. Sans contenu : éléments fictifs. Couleurs dans l'ordre des séries (--wf-chart-1 à --wf-chart-6).
+
+| Attribut | Description |
+|---|---|
+| `view` | month (défaut), week, list |
+| `date` | Un jour de la période affichée (AAAA-MM-JJ) ; défaut : today, sinon le jour du premier élément |
+| `today` | Jour marqué « aujourd'hui » (AAAA-MM-JJ) ; aucun par défaut (rendu déterministe) |
+| `lanes` | Lignes du planning, dans l'ordre : Baobab|Teranga ; une rangée par ligne, les jours en colonnes |
+| `series` | Séries de couleur, dans l'ordre (couleur = rang) : Brouillon|Soumise|Validée |
+| `label` | Titre du calendrier (aussi son nom accessible) |
+| `empty` | Message si aucun élément (contenu vide) |
+
+```html
+<wf-calendar view="month" date="2027-01-04" today="2027-01-04" label="Absences de janvier" series="Brouillon|Soumise|Validée">
+  2026-12-28 | 2027-01-05 | Fatou Ndiaye — congé | Validée
+  2027-01-11 | 2027-01-13 | Mariama Ba — maladie | Validée
+  2027-01-18 | 2027-01-22 | Awa Diop — formation | Soumise
+  2027-01-25 | 2027-02-05 | Moussa Fall — congé annuel@#conge-moussa | Soumise
+  2027-01-18T09:00 | 2027-01-18T12:00 | Entretien annuel | Brouillon
+</wf-calendar>
+<wf-calendar view="week" date="2027-01-04" today="2027-01-04" label="Planning des salles" lanes="Baobab|Teranga|Salle du conseil" series="Brouillon|Soumise|Validée|Rejetée">
+  2027-01-05T10:00 | 2027-01-05T11:00 | Point projet SI@#point-projet | Baobab | Soumise
+  *2027-01-06T09:00 | 2027-01-06T12:00 | Comité de direction | Teranga | Validée
+  2027-01-07 | 2027-01-08 | Séminaire | Teranga | Brouillon
+</wf-calendar>
+<wf-calendar view="list" date="2027-01-04" label="Prochaines réservations" lanes="Baobab|Teranga">
+  2027-01-05T10:00 | 2027-01-05T11:00 | Point projet SI | Baobab
+  2027-01-06T09:00 | 2027-01-06T12:00 | Comité de direction | Teranga
+</wf-calendar>
+```
+
+### `<wf-wizard>`
+
+Assistant : parcours guidé en étapes (enfants wf-step) ; une étape visible à la fois, indicateur d'étapes cliquable, Précédent / Suivant ; à la dernière étape, les boutons du slot actions remplacent Suivant.
+
+| Attribut | Description |
+|---|---|
+| `current` | Étape affichée au départ (à partir de 1) |
+| `label` | Titre de l'assistant (aussi son nom accessible) |
+| `previous` | Libellé du bouton Précédent (défaut « Précédent ») |
+| `next` | Libellé du bouton Suivant (défaut « Suivant ») |
+| `expanded` | Toutes les étapes l'une sous l'autre (relecture, impression) |
+
+Slots : `actions` (Boutons de fin, montrés à la dernière étape à la place de Suivant)
+
+```html
+<wf-wizard current="2" label="Nouvelle demande d'achat">
+  <wf-step label="Besoin" description="Ce qu'il faut acheter et pourquoi">
+    <wf-input label="Objet" required></wf-input>
+    <wf-select label="Catégorie" options="Fournitures|Informatique|Mobilier"></wf-select>
+  </wf-step>
+  <wf-step label="Lignes" description="Une ligne par article">
+    <wf-table columns="Désignation|Quantité|Prix unitaire" rows="2"></wf-table>
+  </wf-step>
+  <wf-step label="Devis" optional>
+    <wf-input type="file" label="Devis du fournisseur"></wf-input>
+  </wf-step>
+  <wf-step label="Récapitulatif">
+    <wf-placeholder kind="text" lines="3"></wf-placeholder>
+  </wf-step>
+  <wf-button slot="actions" ghost>Abandonner</wf-button>
+  <wf-button slot="actions">Enregistrer en brouillon</wf-button>
+  <wf-button slot="actions" primary>Soumettre la demande</wf-button>
+</wf-wizard>
+```
+
+### `<wf-step>`
+
+Étape d'un wf-wizard : son contenu est le panneau de l'étape.
+
+| Attribut | Description |
+|---|---|
+| `label` | Nom de l'étape |
+| `description` | Ce qu'on y fait (sous le titre de l'étape) |
+| `optional` | Étape conditionnelle (marquée « si nécessaire ») |
 
 ### `<wf-timeline>`
 

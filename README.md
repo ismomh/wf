@@ -34,8 +34,8 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <!doctype html>
 <html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.9.0/lib/wf.css">
-<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.9.0/lib/wf.js" defer></script>   <!-- defer est important -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.10.0/lib/wf.css">
+<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.10.0/lib/wf.js" defer></script>   <!-- defer est important -->
 
 <wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
 <wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
@@ -44,7 +44,7 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <wf-toolbar></wf-toolbar>
 ```
 
-`@0.9.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.9` suit automatiquement les correctifs 0.9.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent (pour travailler hors ligne, copiez le dossier `lib/` et pointez vers `lib/wf.css` et `lib/wf.js`).
+`@0.10.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.10` suit automatiquement les correctifs 0.10.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent (pour travailler hors ligne, copiez le dossier `lib/` et pointez vers `lib/wf.css` et `lib/wf.js`).
 
 Ensuite, piochez dans le [catalogue](https://ismomh.github.io/wf/catalog.html) : chaque composant a son exemple à copier.
 
@@ -59,7 +59,7 @@ wf edit --open                    # éditeur visuel dans le navigateur
 
 - Les écrans sont décrits dans `app.json` ([Écrans en JSON](#écrans-en-json)) ; `wf edit` les affiche et permet de les modifier **visuellement** : un clic sur un composant dans l'aperçu ouvre ses propriétés, la mini-barre ajoute, déplace, duplique ou regroupe, et le JSON est mis à jour (Ctrl+S enregistre et régénère les pages).
 - Sans éditeur : `wf serve` (aperçu avec rechargement automatique) et `wf generate app.json --watch`.
-- Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` ; version précise : `npm install -g github:ismomh/wf#v0.9.0`.
+- Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` ; version précise : `npm install -g github:ismomh/wf#v0.10.0`.
 - `wf init --no-skill` pour ne pas créer le skill Claude Code.
 
 ### Avec Claude Code
@@ -286,6 +286,28 @@ Graphiques : `wf-chart` (barres, courbe, secteurs) dessine en SVG, sans dépenda
 ```
 
 Couleurs des séries dans l'ordre (`--wf-chart-1` à `--wf-chart-6`, redéfinissables par un thème), légende dès deux séries, infobulle par barre, part ou point ; sans contenu, données fictives.
+
+Calendrier : `wf-calendar` place des éléments sur des jours (vues `month`, `week`, `list`) ; avec `lanes`, il devient un planning (une rangée par ligne, les jours en colonnes) :
+
+```html
+<wf-calendar view="week" date="2027-01-04" today="2027-01-04" lanes="Baobab|Teranga" series="Soumise|Validée">
+  2027-01-05T10:00 | 2027-01-05T11:00 | Point projet SI@#point-projet | Baobab | Soumise
+  2027-01-07 | 2027-01-08 | Séminaire | Teranga | Validée
+</wf-calendar>
+```
+
+Une ligne par élément, « début | fin | libellé [| ligne] [| série] » (dates `AAAA-MM-JJ` ou `AAAA-MM-JJTHH:MM` en heure locale ; fin d'une date incluse, fin d'une date-heure exclue) ; couleurs dans l'ordre de `series` ; un élément hors de la période ou une date illisible est signalé (`.wf-broken`).
+
+Assistant : `wf-wizard` présente ses `wf-step` une à une (indicateur d'étapes cliquable, Précédent / Suivant) ; à la dernière étape, les boutons du slot `actions` remplacent Suivant :
+
+```html
+<wf-wizard current="1" label="Nouvelle demande">
+  <wf-step label="Besoin"><wf-input label="Objet" required></wf-input></wf-step>
+  <wf-step label="Devis" optional><wf-input type="file" label="Devis"></wf-input></wf-step>
+  <wf-step label="Récapitulatif"><wf-placeholder kind="text"></wf-placeholder></wf-step>
+  <wf-button slot="actions" primary>Soumettre</wf-button>
+</wf-wizard>
+```
 
 Autres composants : `wf-stepper`, `wf-dropdown`, `wf-drawer`, `wf-toast`, `wf-avatar`, `wf-list`, `wf-accordion`, `wf-progress`, `wf-timeline`, `wf-empty` — tous dans le [catalogue](https://ismomh.github.io/wf/catalog.html).
 

@@ -114,7 +114,7 @@ export function jsonCompletionSource(getRegistry, syntaxTree, getExtensions = ()
     };
     const parent = obj.parent;
     let options = [];
-    const componentNames = () => reg.filter((m) => !['wf-define', 'wf-import', 'wf-include', 'wf-tab', 'wf-state'].includes(m.name)).map((m) => ({
+    const componentNames = () => reg.filter((m) => !['wf-define', 'wf-import', 'wf-include', 'wf-tab', 'wf-step', 'wf-state'].includes(m.name)).map((m) => ({
       label: m.name.startsWith('wf-') ? m.name.slice(3) : m.name, detail: m.ext ? `${ext.name || 'extension'}` : m.name, info: m.description, type: 'class', component: true,
     }));
     if (parent?.name === 'Property') {

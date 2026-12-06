@@ -16,9 +16,10 @@
 
   <app-layout active="Nouvelle réservation" crumbs="Tableau de bord@index.html|Nouvelle réservation">
     <wf-heading title="Nouvelle réservation"></wf-heading>
-    <wf-stepper steps="Informations|Équipements|Confirmation" current="1"></wf-stepper>
-    <wf-columns cols="2">
-      <wf-card title="Informations">
+    <wf-wizard label="Nouvelle réservation" current="1">
+      <wf-button slot="actions" href="index.html" ghost>Annuler</wf-button>
+      <wf-button slot="actions" primary icon="check" opens="confirmation">Envoyer la demande</wf-button>
+      <wf-step label="Informations" description="Objet, salle et créneau">
         <wf-input label="Objet de la réunion" placeholder="Ex. Comité de pilotage" required></wf-input>
         <wf-select label="Salle" placeholder="Choisir une salle" options="Salle du Conseil|Salle A1|Salle B2" required></wf-select>
         <wf-input label="Date" type="date" required></wf-input>
@@ -30,17 +31,19 @@
           <span slot="4">14:00</span>
           <span slot="5">15:00</span>
         </app-timeslots>
-      </wf-card>
-      <wf-card title="Équipements">
+      </wf-step>
+      <wf-step label="Équipements">
         <wf-checkbox label="Vidéoprojecteur" checked></wf-checkbox>
         <wf-checkbox label="Visioconférence"></wf-checkbox>
         <wf-switch label="M'avertir par e-mail" checked></wf-switch>
-      </wf-card>
-    </wf-columns>
-    <wf-row align="end">
-      <wf-button href="index.html">Annuler</wf-button>
-      <wf-button primary icon="arrow-right" opens="confirmation">Suivant</wf-button>
-    </wf-row>
+      </wf-step>
+      <wf-step label="Confirmation">
+        <wf-alert variant="info">
+          Vérifiez les informations : la demande sera transmise au gestionnaire des salles.
+        </wf-alert>
+        <wf-placeholder kind="text" lines="3"></wf-placeholder>
+      </wf-step>
+    </wf-wizard>
     <wf-modal id="confirmation" closed title="Réservation envoyée">
       Votre demande est transmise au gestionnaire.
       <wf-button slot="actions" href="index.html">Retour au tableau de bord</wf-button>

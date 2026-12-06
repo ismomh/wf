@@ -360,6 +360,36 @@
       ]
     },
     {
+      "file": "planning-salles.html",
+      "title": "Planning des salles",
+      "icon": "calendar",
+      "group": "Réservations",
+      "content": [
+        {
+          "heading": {
+            "title": "Planning des salles",
+            "subtitle": "Réservations soumises ou validées, salle par salle"
+          }
+        },
+        {
+          "calendar": {
+            "label": "Planning des salles",
+            "from": "debut",
+            "to": "fin",
+            "lane": "salle",
+            "color": "statut",
+            "filter": "reservationsPlanifiees",
+            "filters": [
+              "salle",
+              "statut"
+            ],
+            "screen": "reservation-detail",
+            "view": "week"
+          }
+        }
+      ]
+    },
+    {
       "file": "salle-list.html",
       "title": "Salles",
       "icon": "building",
