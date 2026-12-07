@@ -20,7 +20,8 @@ const PAGES = ['index.html', 'start.html', 'catalog.html', 'export.html', 'gener
   'examples/json/index.html', 'examples/json/reservation.html', 'examples/json/salles.html',
   'examples/json/mobile.html', 'examples/json/flow.html',
   'examples/json/plateforme/reservation-list.html', 'examples/json/plateforme/reservation-detail.html',
-  'examples/json/plateforme/reservation-validation.html', 'examples/json/plateforme/salle-detail.html'];
+  'examples/json/plateforme/reservation-validation.html', 'examples/json/plateforme/planning-salles.html',
+  'examples/json/plateforme/salle-detail.html'];
 const APPS = ['examples/json/app.json', 'examples/json/plateforme/app.json']; // applications JSON dont les pages générées sont committées
 // Schémas composés avec le vocabulaire d'extension (cités dans "$schema"), régénérés avec wf-app.schema.json
 const COMPOSED = { 'examples/json/plateforme/app.json': 'examples/json/plateforme/app.schema.json' };
@@ -109,6 +110,47 @@ for (const theme of THEMES) {
         ok(c3.querySelectorAll('.wf-chart-mark').length === 2 && c3.querySelectorAll('.wf-chart-key').length === 3, 'wf-chart : secteurs (part nulle ignorée)');
         ok(c4.querySelector('.wf-chart-empty')?.textContent === 'Rien', 'wf-chart : état vide');
         charts.remove();
+        // wf-calendar : période, jours d'un élément, ordre, empilement, lignes, couleurs, échappement, vérification
+        const cals = document.createElement('div');
+        cals.innerHTML = `<wf-calendar date="2027-01-04" today="2027-01-04" series="X|Y">\n 2026-12-28 | 2027-01-05 | Long | Y\n 2027-01-04T09:00 | 2027-01-05T00:00 | R &lt;b&gt;@#r | X\n 2027-01-04 | | Court | Z\n</wf-calendar>
+          <wf-calendar view="week" date="2027-01-06" lanes="B|A" series="X">\n 2027-01-05 | 2027-01-07 | P | A\n 2027-01-06 | 2027-01-08 | Q | A\n 2027-01-06T10:00 | 2027-01-06T11:00 | T | B\n 2027-01-07 | | S | | X\n</wf-calendar>
+          <wf-calendar view="list" date="2027-01-04">\n 2027-01-06T09:00 | 2027-01-06T12:00 | Comité\n</wf-calendar>
+          <wf-calendar date="2027-01-04" empty="Rien"></wf-calendar>
+          <wf-calendar date="2027-01-04">\n 2027-02-30 | | Faux\n 2027-03-01 | | Ailleurs\n</wf-calendar>`;
+        document.body.appendChild(cals);
+        await new Promise((r) => setTimeout(r, 50));
+        const [k1, k2, k3, k4, k5] = cals.querySelectorAll('wf-calendar');
+        const cell = (k, d) => [...k.querySelectorAll('td')].find((td) => td.querySelector('.wf-cal-day')?.textContent === String(d));
+        ok(k1.querySelector('.wf-cal-period').textContent === 'janvier 2027' && k1.querySelectorAll('td.is-outside').length === 4 + 0, `wf-calendar : mois civil (${k1.querySelectorAll('td.is-outside').length})`);
+        ok([...cell(k1, 4).querySelectorAll('.wf-cal-item [aria-hidden]')].map((x) => x.textContent).join(',') === '‹ Long ›,Court,09:00 R <b>', 'wf-calendar : ordre et marques de continuation');
+        ok(!cell(k1, 5).textContent.includes('R <b>') && cell(k1, 5).textContent.includes('‹ Long'), 'wf-calendar : fin de date-heure exclue, fin de date incluse');
+        ok(cell(k1, 4).getAttribute('aria-current') === 'date' && cell(k1, 4).querySelector('a.wf-cal-item')?.getAttribute('href') === '#r', 'wf-calendar : aujourd\'hui et lien');
+        ok([...cell(k1, 4).querySelectorAll('.wf-cal-item')].map((x) => x.classList[1]).join(',') === 'wf-cal-c2,wf-cal-c0,wf-cal-c1', 'wf-calendar : couleur = rang de la série, neutre sinon');
+        ok(cell(k1, 4).querySelector('.wf-sr').textContent === 'Long, du lundi 28 décembre 2026 au mardi 5 janvier 2027, Y', 'wf-calendar : nom accessible');
+        ok([...k1.querySelectorAll('.wf-cal-key')].map((x) => x.textContent).join(',') === 'X,Y', 'wf-calendar : légende des séries présentes');
+        ok(k2.querySelector('.wf-cal-period').textContent === 'semaine du 4 au 10 janvier 2027', 'wf-calendar : semaine du lundi au dimanche');
+        ok([...k2.querySelectorAll('th[scope="row"]')].map((x) => `${x.textContent}:${x.rowSpan}`).join(',') === 'B:1,A:2,Non renseigné:1', 'wf-calendar : lignes, sous-rangées, « Non renseigné » en dernier');
+        ok([...k2.querySelectorAll('td.wf-cal-span')].map((x) => `${x.querySelector('[aria-hidden]').textContent}:${x.colSpan}`).join(',') === 'P:3,Q:3,S:1', 'wf-calendar : barres coupées et empilées');
+        ok(k3.querySelector('.wf-cal-list-day').textContent === 'mercredi 6 janvier' && k3.querySelector('.wf-cal-when').textContent === '09:00 – 12:00', 'wf-calendar : liste');
+        ok(k4.querySelector('.wf-cal-empty')?.textContent === 'Rien' && !k4.querySelector('.wf-cal-item'), 'wf-calendar : état vide');
+        ok(/début illisible/.test(k5.querySelector('.wf-broken')?.textContent) && /hors de la période/.test(k5.querySelector('.wf-broken')?.textContent), 'wf-calendar : date illisible et élément hors période signalés');
+        cals.remove();
+        // wf-wizard : une étape visible, navigation, boutons de fin à la dernière étape
+        const wiz = document.createElement('div');
+        wiz.innerHTML = '<wf-wizard current="2" label="A"><wf-step label="Un">1</wf-step><wf-step label="Deux" optional>2</wf-step><wf-step label="Trois">3</wf-step><wf-button slot="actions" primary>Fin</wf-button></wf-wizard>';
+        document.body.appendChild(wiz);
+        await new Promise((r) => setTimeout(r, 50));
+        const wz = wiz.querySelector('wf-wizard');
+        const shown = () => [...wz.querySelectorAll('wf-step')].filter((x) => !x.classList.contains('wf-is-hidden')).map((x) => x.getAttribute('label')).join(',');
+        const hidden = (sel) => wz.querySelector(sel).classList.contains('wf-is-hidden');
+        ok(shown() === 'Deux' && wz.querySelector('[aria-current="step"]')?.textContent.startsWith('2Deux') && wz.querySelector('li.is-done'), `wf-wizard : étape courante (${shown()})`);
+        ok(hidden('.wf-wizard-actions') && !hidden('.wf-wizard-next') && !hidden('.wf-wizard-prev'), 'wf-wizard : Suivant avant la dernière étape');
+        wz.querySelector('.wf-wizard-next').click();
+        ok(shown() === 'Trois' && !hidden('.wf-wizard-actions') && hidden('.wf-wizard-next'), 'wf-wizard : actions à la dernière étape');
+        wz.querySelectorAll('.wf-wizard-go')[0].click();
+        ok(shown() === 'Un' && hidden('.wf-wizard-prev'), 'wf-wizard : navigation par l\'indicateur');
+        ok(wz.querySelector('.wf-wizard-steps small')?.textContent === '(si nécessaire)', 'wf-wizard : étape conditionnelle');
+        wiz.remove();
         box.remove();
         return out;
       });

@@ -18,13 +18,24 @@ test('wf-app.schema.json est à jour avec la version et couvre les composants', 
   const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(s.title, `Application wf v${pkg.version}`);
-  for (const c of ['wf-card', 'wf-layout', 'wf-sidebar', 'wf-stepper', 'wf-flow', 'wf-marker', 'wf-device', 'wf-chart']) assert.ok(s.$defs[c], c);
+  for (const c of ['wf-card', 'wf-layout', 'wf-sidebar', 'wf-stepper', 'wf-flow', 'wf-marker', 'wf-device', 'wf-chart', 'wf-calendar', 'wf-wizard', 'wf-step']) assert.ok(s.$defs[c], c);
 });
 
 test('wf-chart : attributs décrits dans le schéma', async () => {
   const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
   const obj = s.$defs['wf-chart'].anyOf.find((x) => x.type === 'object');
   for (const a of ['kind', 'label', 'series', 'height', 'horizontal', 'stacked', 'values', 'unit', 'empty']) assert.ok(obj.properties[a], a);
+});
+
+test('wf-calendar, wf-wizard et wf-step : attributs et slots décrits dans le schéma', async () => {
+  const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
+  const obj = (c) => s.$defs[c].anyOf.find((x) => x.type === 'object');
+  for (const a of ['view', 'date', 'today', 'lanes', 'series', 'label', 'empty']) assert.ok(obj('wf-calendar').properties[a], a);
+  // Les ajouts de defar au calendrier (from, to, lane, color) ne doivent pas être des attributs de wf
+  for (const a of ['from', 'to', 'lane', 'color']) assert.ok(!obj('wf-calendar').properties[a], a);
+  for (const a of ['current', 'label', 'previous', 'next', 'expanded']) assert.ok(obj('wf-wizard').properties[a], a);
+  assert.deepEqual(Object.keys(obj('wf-wizard').properties.slots.properties), ['actions']);
+  for (const a of ['label', 'description', 'optional']) assert.ok(obj('wf-step').properties[a], a);
 });
 
 test('le schéma exporte la liste des icônes connues ($defs.icons)', async () => {

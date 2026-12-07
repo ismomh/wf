@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Généré par wf (npm run generate) depuis app.json : modifier le JSON puis relancer la génération. -->
+<html lang="fr" data-wf-theme="sketch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planning des salles — Gestion des salles</title>
+  <link rel="stylesheet" href="../../../lib/wf.css">
+  <script src="../../../lib/wf.js" defer></script>
+</head>
+<body>
+  <wf-import src="layout.html"></wf-import>
+
+  <app-layout active="Planning des salles">
+    <wf-heading title="Planning des salles" subtitle="Réservations soumises ou validées, salle par salle"></wf-heading>
+    <wf-calendar label="Planning des salles" view="week" data-wf-attrs='{"from":"debut","to":"fin","lane":"salle","color":"statut","filter":"reservationsPlanifiees","filters":["salle","statut"],"screen":"reservation-detail"}'></wf-calendar>
+  </app-layout>
+
+  <wf-toolbar></wf-toolbar>
+</body>
+</html>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://ismomh.github.io/wf/wf-app.schema.json#/$defs/extensions",
   "name": "defar",
-  "description": "Ajouts de la plateforme defar au format JSON de wf : composant field relié au modèle de données, liaison des composants (bind), actions des boutons (transition, operation, screen), visibilité (roles, when) et alimentation des tableaux.",
+  "description": "Ajouts de la plateforme defar au format JSON de wf : composant field relié au modèle de données, liaison des composants (bind), actions des boutons (transition, operation, screen), visibilité (roles, when), alimentation des tableaux et des calendriers.",
   "version": "1",
   "$defs": {
     "chemin": {
@@ -13,6 +13,7 @@
     "nom": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
     "regle": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[a-z][A-Za-z0-9]*$" },
     "entite": { "type": "string", "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[A-Z][A-Za-z0-9]*$" },
+    "date": { "description": "Attribut direct de type date ou date-heure", "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
     "regroupement": {
       "description": "Colonne de regroupement d'un agrégat : chemin, ou granularité:chemin pour une date (day, month, year)",
       "type": "string",
@@ -85,6 +86,16 @@
       "measure": { "description": "Mesure tracée (une seule par graphique)", "$ref": "#/$defs/mesure" },
       "sort": { "$ref": "#/$defs/triAgregat" },
       "limit": { "$ref": "#/$defs/limit" }
+    },
+    "calendar": {
+      "entity": { "$ref": "#/$defs/entite" },
+      "filter": { "$ref": "#/$defs/regle" },
+      "filters": { "$ref": "#/$defs/chemins" },
+      "screen": { "description": "Écran ouvert par un clic sur un élément", "$ref": "#/$defs/nom" },
+      "from": { "description": "Début de l'élément : attribut date ou date-heure", "$ref": "#/$defs/date" },
+      "to": { "description": "Fin de l'élément, du même type que from (incluse pour une date, exclue pour une date-heure) ; absente : un jour ou un instant", "$ref": "#/$defs/date" },
+      "lane": { "description": "Une ligne par valeur : le calendrier devient un planning", "$ref": "#/$defs/chemin" },
+      "color": { "description": "Énumération dont la valeur donne la couleur de l'élément (rang dans sa déclaration)", "$ref": "#/$defs/chemin" }
     }
   },
   "components": {

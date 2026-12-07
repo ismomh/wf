@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Application wf v0.9.0 + extensions defar",
+  "title": "Application wf v0.10.0 + extensions defar",
   "description": "Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML et la carte des écrans.",
   "type": "object",
   "required": [
@@ -7291,6 +7291,647 @@
         }
       ]
     },
+    "wf-calendar": {
+      "description": "Calendrier : éléments placés sur des jours (vue mois, semaine ou liste) ; avec lanes, planning (une rangée par ligne, les jours en colonnes). Contenu : une ligne par élément, « début | fin | libellé [| ligne] [| série] » (AAAA-MM-JJ, ou AAAA-MM-JJTHH:MM en heure locale ; fin vide = un jour ou un instant ; fin d'une date incluse, fin d'une date-heure exclue ; Libellé@lien ; * devant = élément sélectionné ; \\| dans un libellé). La cellule « ligne » existe si lanes est donné, « série » si series est donné. Sans contenu : éléments fictifs. Couleurs dans l'ordre des séries (--wf-chart-1 à --wf-chart-6).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "view": {
+              "description": "month (défaut), week, list",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "date": {
+              "description": "Un jour de la période affichée (AAAA-MM-JJ) ; défaut : today, sinon le jour du premier élément",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "today": {
+              "description": "Jour marqué « aujourd'hui » (AAAA-MM-JJ) ; aucun par défaut (rendu déterministe)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "lanes": {
+              "description": "Lignes du planning, dans l'ordre : Baobab|Teranga ; une rangée par ligne, les jours en colonnes",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "series": {
+              "description": "Séries de couleur, dans l'ordre (couleur = rang) : Brouillon|Soumise|Validée",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Titre du calendrier (aussi son nom accessible)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "empty": {
+              "description": "Message si aucun élément (contenu vide)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "bind": {
+              "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/chemin"
+                },
+                {
+                  "$ref": "#/$defs/chemins"
+                }
+              ]
+            },
+            "roles": {
+              "description": "Rôles du module qui voient le composant",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nom"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "when": {
+              "description": "Règle de type condition : le composant n'est affiché que si elle est vraie",
+              "$ref": "#/$defs/regle"
+            },
+            "entity": {
+              "$ref": "#/$defs/entite"
+            },
+            "filter": {
+              "$ref": "#/$defs/regle"
+            },
+            "filters": {
+              "$ref": "#/$defs/chemins"
+            },
+            "screen": {
+              "description": "Écran ouvert par un clic sur un élément",
+              "$ref": "#/$defs/nom"
+            },
+            "from": {
+              "description": "Début de l'élément : attribut date ou date-heure",
+              "$ref": "#/$defs/date"
+            },
+            "to": {
+              "description": "Fin de l'élément, du même type que from (incluse pour une date, exclue pour une date-heure) ; absente : un jour ou un instant",
+              "$ref": "#/$defs/date"
+            },
+            "lane": {
+              "description": "Une ligne par valeur : le calendrier devient un planning",
+              "$ref": "#/$defs/chemin"
+            },
+            "color": {
+              "description": "Énumération dont la valeur donne la couleur de l'élément (rang dans sa déclaration)",
+              "$ref": "#/$defs/chemin"
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "view",
+                  "date",
+                  "today",
+                  "lanes",
+                  "series",
+                  "label",
+                  "empty",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot",
+                  "bind",
+                  "roles",
+                  "when",
+                  "entity",
+                  "filter",
+                  "filters",
+                  "screen",
+                  "from",
+                  "to",
+                  "lane",
+                  "color"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-wizard": {
+      "description": "Assistant : parcours guidé en étapes (enfants wf-step) ; une étape visible à la fois, indicateur d'étapes cliquable, Précédent / Suivant ; à la dernière étape, les boutons du slot actions remplacent Suivant.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "actions": {
+                  "$ref": "#/$defs/nodes",
+                  "description": "Boutons de fin, montrés à la dernière étape à la place de Suivant"
+                }
+              }
+            },
+            "current": {
+              "description": "Étape affichée au départ (à partir de 1)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Titre de l'assistant (aussi son nom accessible)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "previous": {
+              "description": "Libellé du bouton Précédent (défaut « Précédent »)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "next": {
+              "description": "Libellé du bouton Suivant (défaut « Suivant »)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "expanded": {
+              "description": "Toutes les étapes l'une sous l'autre (relecture, impression)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "bind": {
+              "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/chemin"
+                },
+                {
+                  "$ref": "#/$defs/chemins"
+                }
+              ]
+            },
+            "roles": {
+              "description": "Rôles du module qui voient le composant",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nom"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "when": {
+              "description": "Règle de type condition : le composant n'est affiché que si elle est vraie",
+              "$ref": "#/$defs/regle"
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "current",
+                  "label",
+                  "previous",
+                  "next",
+                  "expanded",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot",
+                  "bind",
+                  "roles",
+                  "when"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-step": {
+      "description": "Étape d'un wf-wizard : son contenu est le panneau de l'étape.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "label": {
+              "description": "Nom de l'étape",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "description": {
+              "description": "Ce qu'on y fait (sous le titre de l'étape)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "optional": {
+              "description": "Étape conditionnelle (marquée « si nécessaire »)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "bind": {
+              "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/chemin"
+                },
+                {
+                  "$ref": "#/$defs/chemins"
+                }
+              ]
+            },
+            "roles": {
+              "description": "Rôles du module qui voient le composant",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nom"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "when": {
+              "description": "Règle de type condition : le composant n'est affiché que si elle est vraie",
+              "$ref": "#/$defs/regle"
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "label",
+                  "description",
+                  "optional",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot",
+                  "bind",
+                  "roles",
+                  "when"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
     "wf-timeline": {
       "description": "Chronologie / historique. Contenu : une ligne par événement, « Date | Titre | Détail » (HTML autorisé) ; * devant = événement en cours.",
       "anyOf": [
@@ -8641,6 +9282,24 @@
         "wf-chart": {
           "$ref": "#/$defs/wf-chart"
         },
+        "calendar": {
+          "$ref": "#/$defs/wf-calendar"
+        },
+        "wf-calendar": {
+          "$ref": "#/$defs/wf-calendar"
+        },
+        "wizard": {
+          "$ref": "#/$defs/wf-wizard"
+        },
+        "wf-wizard": {
+          "$ref": "#/$defs/wf-wizard"
+        },
+        "step": {
+          "$ref": "#/$defs/wf-step"
+        },
+        "wf-step": {
+          "$ref": "#/$defs/wf-step"
+        },
         "timeline": {
           "$ref": "#/$defs/wf-timeline"
         },
@@ -8776,6 +9435,11 @@
     "entite": {
       "type": "string",
       "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*:)?[A-Z][A-Za-z0-9]*$"
+    },
+    "date": {
+      "description": "Attribut direct de type date ou date-heure",
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
     },
     "regroupement": {
       "description": "Colonne de regroupement d'un agrégat : chemin, ou granularité:chemin pour une date (day, month, year)",

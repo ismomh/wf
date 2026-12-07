@@ -205,6 +205,60 @@
           }
         },
         {
+          "card": {
+            "title": "Planning de la semaine",
+            "content": [
+              {
+                "calendar": {
+                  "view": "week",
+                  "date": "2026-11-30",
+                  "today": "2026-11-30",
+                  "label": "Planning des salles",
+                  "lanes": [
+                    "Salle du Conseil",
+                    "Salle A1",
+                    "Salle B2"
+                  ],
+                  "series": [
+                    "En attente",
+                    "Confirmée"
+                  ],
+                  "content": [
+                    [
+                      "2026-11-30T09:00",
+                      "2026-11-30T10:30",
+                      "Comité de pilotage@reservation.html",
+                      "Salle du Conseil",
+                      "Confirmée"
+                    ],
+                    [
+                      "2026-12-01T14:00",
+                      "2026-12-01T15:00",
+                      "Point équipe",
+                      "Salle A1",
+                      "En attente"
+                    ],
+                    [
+                      "2026-12-02",
+                      "2026-12-03",
+                      "Formation sécurité",
+                      "Salle B2",
+                      "Confirmée"
+                    ],
+                    [
+                      "2026-12-03T10:00",
+                      "2026-12-03T12:00",
+                      "Revue budgétaire",
+                      "Salle du Conseil",
+                      "En attente"
+                    ]
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
           "app-filter-bar": {
             "rooms": [
               "Toutes les salles",
@@ -277,22 +331,14 @@
           }
         },
         {
-          "stepper": {
-            "steps": [
-              "Informations",
-              "Équipements",
-              "Confirmation"
-            ],
-            "current": 1
-          }
-        },
-        {
-          "columns": {
-            "cols": 2,
+          "wizard": {
+            "label": "Nouvelle réservation",
+            "current": 1,
             "content": [
               {
-                "card": {
-                  "title": "Informations",
+                "step": {
+                  "label": "Informations",
+                  "description": "Objet, salle et créneau",
                   "content": [
                     {
                       "input": {
@@ -337,8 +383,8 @@
                 }
               },
               {
-                "card": {
-                  "title": "Équipements",
+                "step": {
+                  "label": "Équipements",
                   "content": [
                     {
                       "checkbox": {
@@ -359,29 +405,46 @@
                     }
                   ]
                 }
-              }
-            ]
-          }
-        },
-        {
-          "row": {
-            "align": "end",
-            "content": [
-              {
-                "button": {
-                  "href": "index.html",
-                  "content": "Annuler"
-                }
               },
               {
-                "button": {
-                  "primary": true,
-                  "icon": "arrow-right",
-                  "content": "Suivant",
-                  "opens": "confirmation"
+                "step": {
+                  "label": "Confirmation",
+                  "content": [
+                    {
+                      "alert": {
+                        "variant": "info",
+                        "content": "Vérifiez les informations : la demande sera transmise au gestionnaire des salles."
+                      }
+                    },
+                    {
+                      "placeholder": {
+                        "kind": "text",
+                        "lines": 3
+                      }
+                    }
+                  ]
                 }
               }
-            ]
+            ],
+            "slots": {
+              "actions": [
+                {
+                  "button": {
+                    "href": "index.html",
+                    "ghost": true,
+                    "content": "Annuler"
+                  }
+                },
+                {
+                  "button": {
+                    "primary": true,
+                    "icon": "check",
+                    "content": "Envoyer la demande",
+                    "opens": "confirmation"
+                  }
+                }
+              ]
+            }
           }
         },
         {

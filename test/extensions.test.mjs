@@ -109,6 +109,14 @@ test('schéma composé : strict, seuls les attributs et composants déclarés so
   assert.match(errs([{ chart: { measure: 'total:x' } }])[0], /chart\/measure/);
   assert.match(errs([{ table: { group: ['a', 'b', 'c'], measure: 'count' } }])[0], /table\/group/);
   assert.match(errs([{ table: { measure: 'count', limit: 501 } }])[0], /maximum/);
+  // Calendrier de defar : from, to, lane, color ; assistant : when sur une étape
+  assert.deepEqual(errs([{ calendar: { from: 'debut', to: 'fin', lane: 'salle', color: 'statut', bind: ['objet', 'salle.nom'], filter: 'reservationsPlanifiees',
+    filters: ['salle', 'statut'], screen: 'reservation-detail', view: 'week', empty: 'Aucune réservation' } },
+  { wizard: { label: 'Nouvelle demande', content: [{ step: { label: 'Besoin', content: [{ field: { bind: 'objet' } }] } }, { step: { label: 'Devis', when: 'devisExige', content: [] } }],
+    slots: { actions: [{ button: { primary: true, transition: 'soumettre', content: 'Soumettre' } }] } } }]), []);
+  assert.match(errs([{ calendar: { from: 'salle.debut' } }])[0], /calendar\/from/);
+  assert.match(errs([{ calendar: { from: 'debut', lane: ['salle'] } }])[0], /calendar\/lane/);
+  assert.match(errs([{ table: { from: 'debut' } }])[0], /table\/from nom non autorisé/);
   const schema = composeSchema(base, mergeExtensions([vocab]));
   assert.match(schema.title, /\+ extensions defar$/);
   assert.ok(schema.$defs['ext:field'] && schema.$defs.component.properties.field);
