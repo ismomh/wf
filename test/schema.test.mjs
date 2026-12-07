@@ -45,3 +45,16 @@ test('le schéma exporte la liste des icônes connues ($defs.icons)', async () =
   for (const n of ['search', 'edit', 'lock', 'upload', 'file']) assert.ok(s.$defs.icons.enum.includes(n), n);
   assert.ok(s.properties.app.properties.icons);
 });
+
+test('wf-sidebar, wf-segmented, wf-tabs, wf-checkbox : attributs décrits ; badge et collapsible dans l\'application', async () => {
+  const s = JSON.parse(await readFile(new URL('../wf-app.schema.json', import.meta.url), 'utf8'));
+  const obj = (c) => s.$defs[c].anyOf.find((x) => x.type === 'object');
+  for (const a of ['items', 'collapsed', 'collapsible', 'remember']) assert.ok(obj('wf-sidebar').properties[a], a);
+  for (const a of ['items', 'value', 'label', 'disabled', 'block']) assert.ok(obj('wf-segmented').properties[a], a);
+  for (const a of ['items', 'segmented', 'label']) assert.ok(obj('wf-tabs').properties[a], a);
+  assert.ok(obj('wf-checkbox').properties.hint);
+  assert.ok(s.properties.app.properties.collapsible);
+  assert.ok(s.properties.screens.items.properties.badge);
+  assert.ok(s.properties.app.properties.menu.items.properties.badge);
+  for (const i of ['grid', 'list-check', 'box', 'monitor', 'shield', 'message', 'git-branch', 'sidebar']) assert.ok(s.$defs.icons.enum.includes(i), i);
+});

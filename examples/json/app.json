@@ -9,6 +9,7 @@
       "sketch marque"
     ],
     "user": "M. Diallo",
+    "collapsible": "exemple-json",
     "lib": "../../lib/",
     "styles": [
       "../reservation/app.css"
@@ -61,6 +62,7 @@
       "title": "Tableau de bord",
       "icon": "home",
       "group": "Réservations",
+      "badge": "!2",
       "content": [
         {
           "heading": {

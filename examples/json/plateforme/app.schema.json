@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Application wf v0.10.0 + extensions defar",
+  "title": "Application wf v0.11.0 + extensions defar",
   "description": "Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML et la carte des écrans.",
   "type": "object",
   "required": [
@@ -115,6 +115,18 @@
           "$ref": "#/$defs/nodes",
           "description": "Contenu du bas du menu latéral"
         },
+        "collapsible": {
+          "description": "Menu latéral repliable (bouton en bas, Cmd/Ctrl+\\) : true, ou clé de mémorisation de l'état (attribut remember de wf-sidebar)",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
         "menu": {
           "type": "array",
           "items": {
@@ -136,6 +148,13 @@
               "group": {
                 "type": "string",
                 "description": "Groupe du menu latéral"
+              },
+              "badge": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "Compteur dans le menu latéral : 3 (discret), \"!3\" (pastille d'accent), \"!\" (point seul)"
               }
             }
           },
@@ -205,6 +224,13 @@
           "group": {
             "type": "string",
             "description": "Groupe du menu latéral"
+          },
+          "badge": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "Compteur dans le menu latéral : 3 (discret), \"!3\" (pastille d'accent), \"!\" (point seul)"
           },
           "menu": {
             "type": "boolean",
@@ -1424,7 +1450,7 @@
       ]
     },
     "wf-sidebar": {
-      "description": "Menu latéral vertical : logo, groupes d'entrées avec icônes, entrée active, bas de menu (contenu et utilisateur). Se place dans le slot « sidebar » de wf-layout.",
+      "description": "Menu latéral vertical : logo, groupes d'entrées avec icônes et compteurs, entrée active, bas de menu (contenu et utilisateur). Avec collapsible, repliable par un bouton en bas ou Cmd/Ctrl+\\ (icônes seules, nom au survol). Se place dans le slot « sidebar » de wf-layout.",
       "anyOf": [
         {
           "type": "null"
@@ -1451,7 +1477,7 @@
               "$ref": "#/$defs/slots"
             },
             "items": {
-              "description": "Entrées : # Groupe|*[home]Tableau de bord@index.html|[user]Clients@clients.html (« # » = titre de groupe, [icône] optionnelle, * = active)",
+              "description": "Entrées : # Groupe|*[home]Tableau de bord@index.html|[inbox]Demandes@demandes.html{!3}|[user]Clients{12} (« # » = titre de groupe, [icône] optionnelle, * = active, {n} en fin d'entrée = compteur, {!n} = pastille d'accent, {!} = point seul)",
               "anyOf": [
                 {
                   "type": "string"
@@ -1566,7 +1592,53 @@
               ]
             },
             "collapsed": {
-              "description": "Menu replié : icônes seules (libellés en info-bulle)",
+              "description": "Menu replié : icônes seules (nom en info-bulle et en aria-label) ; état initial si collapsible",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "collapsible": {
+              "description": "Repliable : bouton « Replier le panneau » en bas et raccourci Cmd/Ctrl+\\ ; émet wf-toggle (detail.collapsed)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "remember": {
+              "description": "Clé de mémorisation de l'état replié (localStorage « wf-sidebar:<clé> ») ; l'état mémorisé l'emporte sur collapsed",
               "anyOf": [
                 {
                   "type": "string"
@@ -1625,6 +1697,8 @@
                   "icon",
                   "user",
                   "collapsed",
+                  "collapsible",
+                  "remember",
                   "id",
                   "class",
                   "style",
@@ -3021,7 +3095,7 @@
       ]
     },
     "wf-checkbox": {
-      "description": "Case à cocher. Libellé via label ou contenu.",
+      "description": "Case à cocher. Libellé via label ou contenu ; hint ajoute une description sous le libellé (liste de choix détaillés).",
       "anyOf": [
         {
           "type": "null"
@@ -3116,6 +3190,29 @@
                 }
               ]
             },
+            "hint": {
+              "description": "Description sous le libellé (texte secondaire)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
             "bind": {
               "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
               "oneOf": [
@@ -3150,6 +3247,7 @@
                   "label",
                   "checked",
                   "disabled",
+                  "hint",
                   "id",
                   "class",
                   "style",
@@ -5074,7 +5172,7 @@
       ]
     },
     "wf-tabs": {
-      "description": "Onglets cliquables. Enfants <wf-tab label=\"…\">, ou attribut items pour un simple sélecteur.",
+      "description": "Onglets cliquables (flèches du clavier). Enfants <wf-tab label=\"…\">, ou attribut items pour un simple sélecteur. Émet wf-change (detail.index, detail.value) quand l'utilisateur change d'onglet.",
       "anyOf": [
         {
           "type": "null"
@@ -5102,6 +5200,52 @@
             },
             "items": {
               "description": "Onglets sans panneau : A|*B|C",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "segmented": {
+              "description": "Présentation en contrôle segmenté (onglets en pastilles sur un fond)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Nom accessible de la liste d'onglets",
               "anyOf": [
                 {
                   "type": "string"
@@ -5155,6 +5299,8 @@
                   "content",
                   "slots",
                   "items",
+                  "segmented",
+                  "label",
                   "id",
                   "class",
                   "style",
@@ -5282,6 +5428,205 @@
                   "slots",
                   "label",
                   "active",
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "lang",
+                  "hidden",
+                  "href",
+                  "slot",
+                  "bind",
+                  "roles",
+                  "when"
+                ]
+              },
+              {
+                "pattern": "^(data|aria)-"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "wf-segmented": {
+      "description": "Contrôle segmenté : choix exclusif entre quelques options (vue, mode, décision), en boutons accolés. Sans option marquée, rien n'est choisi (décision à prendre). Groupe radio accessible (flèches du clavier) ; émet wf-change (detail.index, detail.value).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "description": "Contenu (HTML)"
+        },
+        {
+          "type": "array",
+          "description": "Contenu (nœuds)"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/nodes",
+              "description": "Contenu (corps / libellé)"
+            },
+            "slots": {
+              "$ref": "#/$defs/slots"
+            },
+            "items": {
+              "description": "Options : [icône]Libellé, * = choisie : Garder|Écarter ou *Discuter|Proposer",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "value": {
+              "description": "Libellé de l'option choisie (alternative à *)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "label": {
+              "description": "Nom accessible du groupe (ce qu'on choisit)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "disabled": {
+              "description": "Désactivé (booléen)",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "block": {
+              "description": "Pleine largeur, options de même largeur",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            },
+            "bind": {
+              "description": "Attribut de l'entité de l'écran relié au composant ; liste pour les colonnes d'un tableau ou d'une liste",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/chemin"
+                },
+                {
+                  "$ref": "#/$defs/chemins"
+                }
+              ]
+            },
+            "roles": {
+              "description": "Rôles du module qui voient le composant",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nom"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "when": {
+              "description": "Règle de type condition : le composant n'est affiché que si elle est vraie",
+              "$ref": "#/$defs/regle"
+            }
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "enum": [
+                  "content",
+                  "slots",
+                  "items",
+                  "value",
+                  "label",
+                  "disabled",
+                  "block",
                   "id",
                   "class",
                   "style",
@@ -9222,6 +9567,12 @@
         "wf-tab": {
           "$ref": "#/$defs/wf-tab"
         },
+        "segmented": {
+          "$ref": "#/$defs/wf-segmented"
+        },
+        "wf-segmented": {
+          "$ref": "#/$defs/wf-segmented"
+        },
         "modal": {
           "$ref": "#/$defs/wf-modal"
         },
@@ -9371,6 +9722,7 @@
         "arrow-left",
         "arrow-right",
         "bell",
+        "box",
         "building",
         "calendar",
         "chart",
@@ -9386,15 +9738,20 @@
         "filter",
         "flow",
         "folder",
+        "git-branch",
+        "grid",
         "home",
         "image",
         "inbox",
         "info",
+        "list-check",
         "lock",
         "logout",
         "mail",
         "map-pin",
         "menu",
+        "message",
+        "monitor",
         "more",
         "phone",
         "play",
@@ -9402,6 +9759,8 @@
         "search",
         "settings",
         "share",
+        "shield",
+        "sidebar",
         "star",
         "trash",
         "upload",

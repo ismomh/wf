@@ -128,7 +128,8 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
         <code>theme</code>, <code>themes</code> | thème des pages, thèmes du projet proposés
         <code>user</code> | utilisateur dans la barre du haut
         <code>header</code>, <code>sidebar</code> | nœuds : barre du haut (à droite), bas du menu
-        <code>menu</code> | entrées sans écran : <code>{ "label", "icon", "href", "group" }</code>
+        <code>menu</code> | entrées sans écran : <code>{ "label", "icon", "href", "group", "badge" }</code>
+        <code>collapsible</code> | menu latéral repliable : <code>true</code>, ou clé de mémorisation de l'état (<code>"studio"</code>)
         <code>layout</code> | attributs de <code>wf-layout</code> (<code>sidebar-width</code>…)
         <code>lib</code> | <code>"cdn"</code> (défaut) ou chemin de <code>wf.js</code> / <code>wf.css</code>
         <code>styles</code>, <code>scripts</code>, <code>imports</code> | CSS, JS et composites du projet
@@ -139,6 +140,7 @@ npm run generate -- app.json -o site/   # ou dans un autre dossier</code></pre>
       <wf-table columns="Clé|Rôle">
         <code>file</code>, <code>title</code> | fichier généré et titre (obligatoires)
         <code>icon</code>, <code>group</code> | icône et groupe dans le menu
+        <code>badge</code> | compteur dans le menu : <code>12</code>, <code>"!3"</code> (pastille d'accent), <code>"!"</code> (point)
         <code>label</code> | libellé du menu, si différent du titre
         <code>menu</code> | <code>false</code> : écran absent du menu
         <code>crumbs</code> | fil d'Ariane : <code>["Accueil@index.html", "Page"]</code>

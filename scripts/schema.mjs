@@ -75,11 +75,13 @@ export function buildSchema(metas, version, icons = []) {
     patternProperties: { '^[a-z][a-z0-9]*-[a-z0-9-]+$': { $ref: '#/$defs/genericBody' } },
     additionalProperties: false,
   };
+  const BADGE = { type: ['string', 'number'], description: 'Compteur dans le menu latéral : 3 (discret), "!3" (pastille d\'accent), "!" (point seul)' };
   const menuEntry = {
     type: 'object', required: ['label'], additionalProperties: false,
     properties: {
       label: { type: 'string' }, icon: { type: 'string' }, href: { type: 'string' },
       group: { type: 'string', description: 'Groupe du menu latéral' },
+      badge: BADGE,
     },
   };
   if (icons.length) {
@@ -123,6 +125,10 @@ export function buildSchema(metas, version, icons = []) {
           },
           header: { $ref: '#/$defs/nodes', description: 'Contenu de la barre du haut, à droite (boutons…)' },
           sidebar: { $ref: '#/$defs/nodes', description: 'Contenu du bas du menu latéral' },
+          collapsible: {
+            description: 'Menu latéral repliable (bouton en bas, Cmd/Ctrl+\\) : true, ou clé de mémorisation de l\'état (attribut remember de wf-sidebar)',
+            anyOf: [{ type: 'boolean' }, { type: 'string', minLength: 1 }],
+          },
           menu: { type: 'array', items: menuEntry, description: 'Entrées de menu sans écran (ajoutées après les écrans)' },
           toolbar: { type: 'boolean', description: 'Ajouter <wf-toolbar> aux pages (défaut true)' },
           flow: {
@@ -143,6 +149,7 @@ export function buildSchema(metas, version, icons = []) {
             label: { type: 'string', description: 'Libellé dans le menu, si différent du titre' },
             icon: { type: 'string', description: 'Icône dans le menu' },
             group: { type: 'string', description: 'Groupe du menu latéral' },
+            badge: BADGE,
             menu: { type: 'boolean', description: 'Afficher dans le menu (défaut true)' },
             theme: { type: 'string', description: 'Thème de cet écran (sinon celui de l\'application)' },
             crumbs: {

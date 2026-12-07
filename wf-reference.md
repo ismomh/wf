@@ -1,4 +1,4 @@
-# Référence wf v0.10.0 — wireframes en HTML
+# Référence wf v0.11.0 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
 Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CSS du projet, puis `<html data-wf-theme="marque" data-wf-themes="marque">` ; `data-wf-theme="sketch marque"` part de sketch.
@@ -72,20 +72,22 @@ Barre de navigation principale. Le contenu est placé à droite.
 
 ### `<wf-sidebar>`
 
-Menu latéral vertical : logo, groupes d'entrées avec icônes, entrée active, bas de menu (contenu et utilisateur). Se place dans le slot « sidebar » de wf-layout.
+Menu latéral vertical : logo, groupes d'entrées avec icônes et compteurs, entrée active, bas de menu (contenu et utilisateur). Avec collapsible, repliable par un bouton en bas ou Cmd/Ctrl+\ (icônes seules, nom au survol). Se place dans le slot « sidebar » de wf-layout.
 
 | Attribut | Description |
 |---|---|
-| `items` | Entrées : # Groupe|*[home]Tableau de bord@index.html|[user]Clients@clients.html (« # » = titre de groupe, [icône] optionnelle, * = active) |
+| `items` | Entrées : # Groupe|*[home]Tableau de bord@index.html|[inbox]Demandes@demandes.html{!3}|[user]Clients{12} (« # » = titre de groupe, [icône] optionnelle, * = active, {n} en fin d'entrée = compteur, {!n} = pastille d'accent, {!} = point seul) |
 | `active` | Libellé de l'entrée active (alternative à *) |
 | `brand` | Nom de l'application en haut du menu |
 | `icon` | Icône du logo |
 | `user` | Utilisateur connecté, en bas du menu |
-| `collapsed` | Menu replié : icônes seules (libellés en info-bulle) |
+| `collapsed` | Menu replié : icônes seules (nom en info-bulle et en aria-label) ; état initial si collapsible |
+| `collapsible` | Repliable : bouton « Replier le panneau » en bas et raccourci Cmd/Ctrl+\ ; émet wf-toggle (detail.collapsed) |
+| `remember` | Clé de mémorisation de l'état replié (localStorage « wf-sidebar:<clé> ») ; l'état mémorisé l'emporte sur collapsed |
 
 ```html
-<wf-sidebar brand="Mon app" icon="home" user="A. Ndiaye"
-  items="# Général|*[home]Tableau de bord@#|[calendar]Planning@#|[mail]Messages@#|# Administration|[user]Utilisateurs|[settings]Paramètres">
+<wf-sidebar brand="Mon app" icon="home" user="A. Ndiaye" collapsible remember="exemple"
+  items="# Général|*[home]Tableau de bord@#|[calendar]Planning@#|[inbox]Demandes@#{!3}|[mail]Messages@#{12}|# Administration|[user]Utilisateurs|[settings]Paramètres">
   <wf-button ghost icon="logout">Déconnexion</wf-button>
 </wf-sidebar>
 ```
@@ -209,16 +211,18 @@ Liste déroulante avec libellé.
 
 ### `<wf-checkbox>`
 
-Case à cocher. Libellé via label ou contenu.
+Case à cocher. Libellé via label ou contenu ; hint ajoute une description sous le libellé (liste de choix détaillés).
 
 | Attribut | Description |
 |---|---|
 | `label` | Libellé |
 | `checked` | Cochée |
 | `disabled` | Désactivée |
+| `hint` | Description sous le libellé (texte secondaire) |
 
 ```html
 <wf-checkbox label="Se souvenir de moi" checked></wf-checkbox><wf-checkbox>J'accepte les conditions</wf-checkbox>
+<wf-checkbox label="Ajouter la liste « Motif de rejet »" hint="Liste de référence : code, libellé" checked></wf-checkbox>
 ```
 
 ### `<wf-radio>`
@@ -428,16 +432,22 @@ Zone réservée (image, graphique, carte, vidéo, avatar) ou lignes de texte fic
 
 ### `<wf-tabs>`
 
-Onglets cliquables. Enfants <wf-tab label="…">, ou attribut items pour un simple sélecteur.
+Onglets cliquables (flèches du clavier). Enfants <wf-tab label="…">, ou attribut items pour un simple sélecteur. Émet wf-change (detail.index, detail.value) quand l'utilisateur change d'onglet.
 
 | Attribut | Description |
 |---|---|
 | `items` | Onglets sans panneau : A|*B|C |
+| `segmented` | Présentation en contrôle segmenté (onglets en pastilles sur un fond) |
+| `label` | Nom accessible de la liste d'onglets |
 
 ```html
 <wf-tabs>
   <wf-tab label="Général" active><wf-placeholder kind="text" lines="2"></wf-placeholder></wf-tab>
   <wf-tab label="Sécurité"><wf-switch label="Double authentification"></wf-switch></wf-tab>
+</wf-tabs>
+<wf-tabs segmented label="Vue">
+  <wf-tab label="Ce que verra l'utilisateur" active><wf-placeholder kind="image" height="80"></wf-placeholder></wf-tab>
+  <wf-tab label="Modèle"><wf-placeholder kind="text" lines="2"></wf-placeholder></wf-tab>
 </wf-tabs>
 ```
 
@@ -449,6 +459,24 @@ Panneau d'onglet (enfant de wf-tabs).
 |---|---|
 | `label` | Libellé de l'onglet |
 | `active` | Onglet affiché au départ |
+
+### `<wf-segmented>`
+
+Contrôle segmenté : choix exclusif entre quelques options (vue, mode, décision), en boutons accolés. Sans option marquée, rien n'est choisi (décision à prendre). Groupe radio accessible (flèches du clavier) ; émet wf-change (detail.index, detail.value).
+
+| Attribut | Description |
+|---|---|
+| `items` | Options : [icône]Libellé, * = choisie : Garder|Écarter ou *Discuter|Proposer |
+| `value` | Libellé de l'option choisie (alternative à *) |
+| `label` | Nom accessible du groupe (ce qu'on choisit) |
+| `disabled` | Désactivé (booléen) |
+| `block` | Pleine largeur, options de même largeur |
+
+```html
+<wf-segmented label="Mode" items="*Discuter|Proposer"></wf-segmented>
+<wf-segmented label="Commentaire obligatoire si le motif est « Autre »" items="[check]Garder|[x]Écarter"></wf-segmented>
+<wf-segmented label="Vue" items="Mois|*Semaine|Liste" disabled></wf-segmented>
+```
 
 ### `<wf-modal>`
 
