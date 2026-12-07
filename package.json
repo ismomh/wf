@@ -1,6 +1,6 @@
 {
   "name": "wf-wireframes",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Wireframes en HTML : Web Components en vanilla JS, light DOM, sans build. Écrans en JSON, export PNG / PDF, serveur MCP.",
   "keywords": [
     "wireframe",

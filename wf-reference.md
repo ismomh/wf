@@ -1,4 +1,4 @@
-# Référence wf v0.11.0 — wireframes en HTML
+# Référence wf v0.11.1 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
 Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CSS du projet, puis `<html data-wf-theme="marque" data-wf-themes="marque">` ; `data-wf-theme="sketch marque"` part de sketch.
@@ -341,7 +341,7 @@ Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et com
 |---|---|
 | `columns` | En-têtes : Nom|E-mail|Statut |
 | `rows` | Nombre de rangées fictives (défaut 3) |
-| `selectable` | Colonne de cases à cocher |
+| `selectable` | Colonne de cases à cocher (nommées « Tout sélectionner » et « Sélectionner la ligne » + texte de la première cellule) |
 | `paged` | Pagination |
 | `total` | Total affiché dans la pagination |
 | `empty` | Message d'état vide (affiché si aucune ligne) |
