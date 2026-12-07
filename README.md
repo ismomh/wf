@@ -34,8 +34,8 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <!doctype html>
 <html lang="fr" data-wf-theme="sketch">        <!-- ou clean -->
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.10.0/lib/wf.css">
-<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.10.0/lib/wf.js" defer></script>   <!-- defer est important -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ismomh/wf@0.11.0/lib/wf.css">
+<script src="https://cdn.jsdelivr.net/gh/ismomh/wf@0.11.0/lib/wf.js" defer></script>   <!-- defer est important -->
 
 <wf-nav brand="Mon app" items="*Clients|Factures@factures.html"></wf-nav>
 <wf-heading title="Clients"><wf-button primary icon="plus">Ajouter</wf-button></wf-heading>
@@ -44,7 +44,7 @@ Copier ceci dans un fichier `maquette.html` et l'ouvrir dans le navigateur (doub
 <wf-toolbar></wf-toolbar>
 ```
 
-`@0.10.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.10` suit automatiquement les correctifs 0.10.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent (pour travailler hors ligne, copiez le dossier `lib/` et pointez vers `lib/wf.css` et `lib/wf.js`).
+`@0.11.0` fige la version (voir les [releases](https://github.com/ismomh/wf/releases)) ; `@0.11` suit automatiquement les correctifs 0.11.x, `@main` la toute dernière version du dépôt (mise en cache jusqu'à 12 h). Les fichiers sont autonomes : `wf.css` et `wf.js` suffisent (pour travailler hors ligne, copiez le dossier `lib/` et pointez vers `lib/wf.css` et `lib/wf.js`).
 
 Ensuite, piochez dans le [catalogue](https://ismomh.github.io/wf/catalog.html) : chaque composant a son exemple à copier.
 
@@ -59,7 +59,7 @@ wf edit --open                    # éditeur visuel dans le navigateur
 
 - Les écrans sont décrits dans `app.json` ([Écrans en JSON](#écrans-en-json)) ; `wf edit` les affiche et permet de les modifier **visuellement** : un clic sur un composant dans l'aperçu ouvre ses propriétés, la mini-barre ajoute, déplace, duplique ou regroupe, et le JSON est mis à jour (Ctrl+S enregistre et régénère les pages).
 - Sans éditeur : `wf serve` (aperçu avec rechargement automatique) et `wf generate app.json --watch`.
-- Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` ; version précise : `npm install -g github:ismomh/wf#v0.10.0`.
+- Sans installation : `npx --package github:ismomh/wf wf init mes-maquettes` ; version précise : `npm install -g github:ismomh/wf#v0.11.0`.
 - `wf init --no-skill` pour ne pas créer le skill Claude Code.
 
 ### Avec Claude Code
