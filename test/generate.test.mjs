@@ -98,3 +98,17 @@ test('signale une icône inconnue, sauf icônes déclarées dans app.icons ou pr
   const declared = await gen(base(screens, { scripts: ['app.js'], icons: ['licorne'] }));
   assert.equal(declared.warnings.length, 2);
 });
+
+test('menu latéral : compteurs (badge), accolade échappée, repli (app.collapsible)', async () => {
+  const { byName, warnings } = await gen(base([
+    { file: 'index.html', title: 'Demandes', icon: 'inbox', badge: '!3', content: 'A' },
+    { file: 'b.html', title: 'Messages', badge: 12, content: 'B' },
+    { file: 'c.html', title: 'Prix {x}', content: 'C' },
+  ], { collapsible: 'studio', menu: [{ label: 'Nouveautés', href: 'b.html', badge: '!' }] }));
+  assert.deepEqual(warnings, []);
+  const l = byName['layout.html'];
+  assert.ok(l.includes('[inbox]Demandes@index.html{!3}|Messages@b.html{12}|Prix \\{x}@c.html|Nouveautés@b.html{!}'), l);
+  assert.match(l, /<wf-sidebar slot="sidebar" brand="Test" collapsible remember="studio" active=/);
+  assert.match((await gen(base([{ file: 'index.html', title: 'A' }], { collapsible: true }))).byName['layout.html'], /brand="Test" collapsible active=/);
+  assert.doesNotMatch((await gen(base([{ file: 'index.html', title: 'A' }]))).byName['layout.html'], /collapsible/);
+});

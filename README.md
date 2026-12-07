@@ -208,9 +208,35 @@ Le layout commun (menu latéral, barre du haut) s'écrit **une fois** dans un co
 ```
 
 - `<wf-layout>` : slots `header`, `sidebar`, `footer` ; le reste est le contenu. Attributs `sidebar-width` (px, défaut 240), `side="right"`, `full-header` (barre du haut au-dessus du menu), `height` (hauteur minimale, défaut 560). Sur écran étroit, le menu passe au-dessus du contenu.
-- `<wf-sidebar>` : `items` avec `# Groupe` pour un titre de groupe, `[icône]` devant le libellé, `*` ou `active="…"` pour l'entrée active ; `brand`, `icon`, `user` ; `collapsed` pour un menu replié (icônes seules). Le contenu se place en bas du menu.
+- `<wf-sidebar>` : `items` avec `# Groupe` pour un titre de groupe, `[icône]` devant le libellé, `*` ou `active="…"` pour l'entrée active (`aria-current="page"`), `{n}` en fin d'entrée pour un compteur discret, `{!n}` pour une pastille d'accent, `{!}` pour un point seul (`\{` : accolade dans un libellé) ; `brand`, `icon`, `user` ; `collapsed` pour un menu replié (icônes seules, nom en info-bulle et en `aria-label`). Le contenu se place en bas du menu.
+- Menu repliable : `collapsible` ajoute en bas un bouton « Replier le panneau » (raccourci Cmd/Ctrl+\\) ; replié, seules les icônes restent, la pastille d'accent devient un point sur l'icône. `remember="clé"` mémorise l'état dans `localStorage` (clé `wf-sidebar:<clé>`, valeur `1` replié, `0` déplié), repris à chaque rendu : il l'emporte sur `collapsed`. Chaque repli émet `wf-toggle` (`event.detail.collapsed`) ; `WF.toggleSidebar(el, replié?)` replie par script. Sur écran étroit, le menu passe au-dessus du contenu et le bouton disparaît.
+
+```html
+<wf-sidebar slot="sidebar" brand="Studio" icon="grid" collapsible remember="studio"
+            items="# Projet|[grid]Vue d'ensemble@#/|[list-check]Besoin@#/besoin{12}|# Travail|*[inbox]Propositions@#/propositions{!1}|[git-branch]Brouillon@#/brouillon{3 étapes}"></wf-sidebar>
+```
 
 Exemple complet : `app-shell` dans `examples/reservation/components.html`.
+
+### Choix exclusifs : onglets et contrôle segmenté
+
+```html
+<!-- Onglets présentés en contrôle segmenté (panneaux) -->
+<wf-tabs segmented label="Vue">
+  <wf-tab label="Ce que verra l'utilisateur" active>…</wf-tab>
+  <wf-tab label="Modèle">…</wf-tab>
+</wf-tabs>
+
+<!-- Contrôle segmenté sans panneau : mode, vue, décision. Sans *, rien n'est choisi (décision à prendre) -->
+<wf-segmented label="Mode" items="*Discuter|Proposer"></wf-segmented>
+<wf-segmented label="Commentaire obligatoire si le motif est « Autre »" items="Garder|Écarter"></wf-segmented>
+
+<!-- Case à cocher avec une description -->
+<wf-checkbox label="Exiger le motif pour rejeter" hint="Transition Rejeter : Soumise → Rejetée" checked></wf-checkbox>
+```
+
+- `wf-tabs` : `role="tablist"`, `aria-selected`, `aria-controls` ; flèches, Début et Fin du clavier ; `label` nomme la liste, `segmented` la présente en pastilles sur un fond. Émet `wf-change` (`detail.index`, `detail.value`) quand l'utilisateur change d'onglet.
+- `wf-segmented` : groupe radio accessible (`role="radiogroup"`, `aria-checked`, flèches du clavier) ; `items` (`[icône]Libellé`, `*` = choisie) ou `value="Libellé"` ; `label` (nom du groupe), `disabled`, `block` (pleine largeur). Émet `wf-change` (`detail.index`, `detail.value`) à chaque choix.
 
 ### Formulaires et listes : états
 
@@ -314,6 +340,8 @@ Autres composants : `wf-stepper`, `wf-dropdown`, `wf-drawer`, `wf-toast`, `wf-av
 ### Icônes
 
 `WF.icons.monicone = '<path d="..."/>'` (viewBox 24×24, trait), puis `<wf-icon name="monicone">` ou `icon="monicone"`.
+
+Icônes de navigation ajoutées en 0.11.0 : `grid`, `list-check`, `box`, `monitor`, `shield`, `message`, `git-branch`, `sidebar` (liste complète dans le catalogue).
 
 ## Catalogue et référence pour LLM
 

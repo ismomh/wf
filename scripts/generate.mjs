@@ -256,15 +256,16 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
 
   // --- layout.html : composite <shell> avec menu latéral et barre du haut -------
   const entries = [
-    ...screens.filter((s) => s.menu !== false).map((s) => { checkIcon(s.icon, `écran ${s.file}`); return { label: s.label || s.title, icon: s.icon, href: s.file, group: s.group }; }),
+    ...screens.filter((s) => s.menu !== false).map((s) => { checkIcon(s.icon, `écran ${s.file}`); return { label: s.label || s.title, icon: s.icon, href: s.file, group: s.group, badge: s.badge }; }),
     ...(app.menu || []).map((m) => { if (m.href) checkLink(m.href, `app.menu « ${m.label} »`); checkIcon(m.icon, `app.menu « ${m.label} »`); return m; }),
   ];
   const groups = new Map();
   for (const e of entries) {
     if (!groups.has(e.group || '')) groups.set(e.group || '', []);
-    // | @ et * en tête sont échappés (\| \@ \*) : le libellé s'affiche tel quel
-    const label = String(e.label).replace(/[|@]/g, '\\$&').replace(/^\*/, '\\*');
-    groups.get(e.group || '').push(`${e.icon ? `[${e.icon}]` : ''}${label}${e.href ? `@${e.href}` : ''}`);
+    // | @ { et * en tête sont échappés (\| \@ \{ \*) : le libellé s'affiche tel quel ; badge → {n} (compteur), {!n} (pastille)
+    const label = String(e.label).replace(/[|@{]/g, '\\$&').replace(/^\*/, '\\*');
+    const badge = e.badge === undefined || e.badge === '' ? '' : `{${String(e.badge).replace(/[{}|]/g, '')}}`;
+    groups.get(e.group || '').push(`${e.icon ? `[${e.icon}]` : ''}${label}${e.href ? `@${e.href}` : ''}${badge}`);
   }
   const items = [...groups].flatMap(([g, list]) => (g ? [`# ${g}`, ...list] : list)).join('|');
   const layoutAttrs = Object.entries(app.layout || {}).map(([k, v]) => attrHtml(k, v, 'app.layout')).join('');
@@ -273,7 +274,7 @@ export async function generateApp(appFile, { out, text: given, annotate } = {}) 
            description="Layout de ${esc(app.name)} : menu latéral, barre du haut, fil d'Ariane, contenu (généré depuis le JSON).">
   <template>
     <wf-layout${layoutAttrs}>
-      <wf-sidebar slot="sidebar"${attrHtml('brand', app.name)}${attrHtml('icon', app.icon)} active="{{active}}"
+      <wf-sidebar slot="sidebar"${attrHtml('brand', app.name)}${attrHtml('icon', app.icon)}${app.collapsible ? ' collapsible' : ''}${typeof app.collapsible === 'string' ? attrHtml('remember', app.collapsible) : ''} active="{{active}}"
                   items="${esc(items)}">
 ${nodes(app.sidebar, 'app.sidebar', 4)}      </wf-sidebar>
       <wf-nav slot="header"${attrHtml('user', app.user)}>
