@@ -86,7 +86,22 @@ for (const theme of THEMES) {
         ok(hrefRow.dataset.href === 'f.html' && hrefRow.tabIndex === 0, 'wf-table : href (rangée atteignable au clavier)');
         ok(rows[0].getAttribute('tabindex') === null && rows[0].querySelector('a.wf-row-link'), 'wf-table : colonne lien sans tabindex sur la rangée');
         ok([...hrefRow.querySelectorAll('option')].map((o) => o.textContent).join(',') === 'P | Q,R', 'wf-table : \\| dans un composant imbriqué');
+        // Cases à cocher de selectable nommées : tête, première cellule (lien, HTML, guillemets), repli sur le numéro, rangées fictives
+        const t0 = box.querySelectorAll('wf-table')[0];
+        const names = (t) => [...t.querySelectorAll('input[type="checkbox"]')].map((x) => x.getAttribute('aria-label')).join(',');
+        ok(names(t0) === 'Tout sélectionner,Sélectionner la ligne x,Sélectionner la ligne y', `wf-table : cases à cocher nommées (${names(t0)})`);
+        const sel = document.createElement('div');
+        sel.innerHTML = `<wf-table columns="A|B" selectable paged>\n <b>Awa</b> « "Dakar" » | 1\n <wf-button icon="edit"></wf-button> | 2\n</wf-table><wf-table columns="A" selectable rows="2"></wf-table>`;
+        document.body.appendChild(sel);
+        await new Promise((r) => setTimeout(r, 50));
+        const [ts1, ts2] = sel.querySelectorAll('wf-table');
+        ok(names(ts1) === 'Tout sélectionner,Sélectionner la ligne Awa « "Dakar" »,Sélectionner la ligne 2', `wf-table : nom tiré du texte de la première cellule (${names(ts1)})`);
+        ok(names(ts2) === 'Tout sélectionner,Sélectionner la ligne 1,Sélectionner la ligne 2', `wf-table : rangées fictives nommées (${names(ts2)})`);
+        const pager = [...ts1.querySelectorAll('.wf-pager button')];
+        ok(pager[0].getAttribute('aria-label') === 'Page précédente' && pager.at(-1).getAttribute('aria-label') === 'Page suivante' && pager[1].getAttribute('aria-current') === 'page', 'wf-table : pagination nommée');
+        sel.remove();
         ok(box.querySelector('.wf-list-item').classList.contains('is-selected') && box.querySelector('.wf-list-title').textContent === 'Choisi', 'wf-list : sélection');
+        ok(box.querySelector('.wf-list-item').getAttribute('aria-current') === 'true' && !box.querySelector('.wf-list [aria-selected]'), 'wf-list : élément sélectionné en aria-current (aria-selected interdit sur un élément de liste)');
         ok(box.querySelector('input[readonly]') && box.querySelector('.is-readonly .wf-input-lock'), 'wf-input : readonly');
         ok(box.querySelector('input[type="file"]') && box.querySelector('.wf-file-name').textContent === 'a.pdf', 'wf-input : file');
         ok(box.querySelector('fieldset[disabled]'), 'wf-radio : disabled');

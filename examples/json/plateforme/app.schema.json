@@ -4210,7 +4210,7 @@
               ]
             },
             "selectable": {
-              "description": "Colonne de cases à cocher",
+              "description": "Colonne de cases à cocher (nommées « Tout sélectionner » et « Sélectionner la ligne » + texte de la première cellule)",
               "anyOf": [
                 {
                   "type": "string"

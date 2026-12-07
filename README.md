@@ -259,6 +259,8 @@ Exemple complet : `app-shell` dans `examples/reservation/components.html`.
 </wf-list>
 ```
 
+- Accessibilité : avec `selectable`, la case d'en-tête s'appelle « Tout sélectionner » et chaque case de rangée « Sélectionner la ligne » suivi du texte de sa première cellule (son numéro si la cellule n'a pas de texte) ; avec `paged`, les boutons ‹ et › s'appellent « Page précédente » et « Page suivante », la page courante porte `aria-current="page"`. L'élément sélectionné d'un `wf-list` porte `aria-current="true"`.
+
 ### Outils de maquettage
 
 ```html

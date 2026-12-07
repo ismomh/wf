@@ -341,7 +341,7 @@ Tableau. Contenu : une ligne par rangée, cellules séparées par | (HTML et com
 |---|---|
 | `columns` | En-têtes : Nom|E-mail|Statut |
 | `rows` | Nombre de rangées fictives (défaut 3) |
-| `selectable` | Colonne de cases à cocher |
+| `selectable` | Colonne de cases à cocher (nommées « Tout sélectionner » et « Sélectionner la ligne » + texte de la première cellule) |
 | `paged` | Pagination |
 | `total` | Total affiché dans la pagination |
 | `empty` | Message d'état vide (affiché si aucune ligne) |
