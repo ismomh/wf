@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Application wf v0.11.0 + extensions defar",
+  "title": "Application wf v0.11.1 + extensions defar",
   "description": "Décrit une application (layout, menu, écrans) ; `npm run generate -- app.json` génère les pages HTML et la carte des écrans.",
   "type": "object",
   "required": [

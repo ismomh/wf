@@ -1,4 +1,4 @@
-# Référence wf v0.11.0 — wireframes en HTML
+# Référence wf v0.11.1 — wireframes en HTML
 
 Page type : `<html data-wf-theme="sketch">` (ou `clean`), `<link rel="stylesheet" href="wf.css">`, `<script src="wf.js" defer></script>`.
 Thème de projet : `[data-wf-theme~="marque"] { --wf-primary: …; }` dans la CSS du projet, puis `<html data-wf-theme="marque" data-wf-themes="marque">` ; `data-wf-theme="sketch marque"` part de sketch.
